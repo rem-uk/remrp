@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock items</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: workshop record card, clinical and quick to key into.
+   IDEA: a stock record card from the stores office, one card per item.
+   PICTURE: the form itself, card on the left, item register on the right.
+   COLOUR and TYPE: white, black, concrete planes, safety yellow on the save action; Hanken Grotesk.
+   LAYOUT: modest title, two columns above 980px, stacked below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#eceae4);--plane:light-dark(#ecece8,#262624);--line:light-dark(#c9c9c3,#3a3a37);--mute:light-dark(#5d5d58,#a3a29b);--acc:#ffe600;--err:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d6b35,#8fd6a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;border-bottom:1px solid var(--line)}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
+#conn{font-size:14px;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0;max-width:1400px}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--plane);padding:clamp(18px,3vw,32px) max(4vw,16px)}
+.card h2,.reg h2{font-size:20px;margin:0 0 4px;font-weight:600}
+.sub{color:var(--mute);font-size:14px;margin:0 0 18px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0 0 6px;padding:14px 0 4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 16px}
+legend{font-size:13px;font-weight:600;color:var(--mute);padding:0 8px 0 0}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+label .req{color:var(--err)}
+.wide{grid-column:1/-1}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:72px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--ink)}
+input[type=number]{text-align:right}
+select:disabled,input:disabled{opacity:.55}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:4px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);color:#111;border-color:#111}
+button:disabled{opacity:.5;cursor:default}
+#msg{font-size:14px}#msg.err{color:var(--err)}#msg.ok{color:var(--ok)}
+.reg{padding:clamp(18px,3vw,32px) max(4vw,16px)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 12px}
+.tools input{flex:1 1 200px}.tools select{flex:0 1 170px}
+.scroll{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--plane)}
+tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
+.sku{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:1px 6px;border:1px solid var(--line);border-radius:3px;white-space:nowrap}
+.off{color:var(--mute)}
+.empty{padding:28px 8px;color:var(--mute)}
+.count{font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){tbody tr.flash{animation:fl 1.2s ease-out}@keyframes fl{from{background:var(--acc)}to{background:transparent}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>Stock items</h1>
+  <span id="conn">Connecting to Supabase…</span>
+</header>
+<main>
+  <section class="card" aria-labelledby="ftitle">
+    <h2 id="ftitle">New stock item</h2>
+    <p class="sub" id="fsub">Fill in the card and save. Click an item in the register to edit it.</p>
+    <form id="f" novalidate>
+      <fieldset>
+        <legend>Item</legend>
+        <label>SKU <span class="req" aria-hidden="true">*</span><input id="sku" required maxlength="40" autocomplete="off"></label>
+        <label>Status <select id="status"></select></label>
+        <label class="wide">Description <span class="req" aria-hidden="true">*</span><input id="description" required maxlength="200" autocomplete="off"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Classification</legend>
+        <label>Type <span class="req" aria-hidden="true">*</span><select id="type" required></select></label>
+        <label>Subtype <select id="subtype"></select><span class="hint" id="subhint"></span></label>
+        <label>Group <select id="group"></select></label>
+        <label>Unit of measure <span class="req" aria-hidden="true">*</span><select id="uom" required></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>Cost (£)</legend>
+        <label>Cost price <span class="req" id="costreq" aria-hidden="true" hidden>*</span><input id="cost" type="number" min="0" step="0.0001" inputmode="decimal"><span class="hint" id="costhint"></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Supply</legend>
+        <label>Supplier <input id="supplier" maxlength="120"><span class="hint" id="supplierhint"></span></label>
+        <label>Supplier part no. <input id="partno" maxlength="60"><span class="hint" id="partnohint"></span></label>
+        <label>Lead time (days) <input id="lead" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label class="wide">Notes <textarea id="notes" maxlength="2000"></textarea></label>
+      </fieldset>
+      <div class="actions">
+        <button class="primary" type="submit" id="save" disabled>Save item</button>
+        <button type="button" id="clear">New item</button>
+        <span id="msg" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </section>
+  <section class="reg" aria-labelledby="rtitle">
+    <h2 id="rtitle">Item register</h2>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search SKU, description or supplier" aria-label="Search">
+      <select id="ftype" aria-label="Filter by type"><option value="">All types</option></select>
+    </div>
+    <div class="count" id="count"></div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Group</th><th>UOM</th><th class="n">Cost £</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = window.REMRP_CONFIG || {};
+let L = {type:[],subtype:[],status:[],group:[],uom:[]}, items = [], editId = null;
+
+// Supabase REST (PostgREST) with the project's public key. No user logins.
+async function api(path, opts = {}) {
+  const sch = C.schema || 'public';
+  const h = {apikey: C.anonKey, Authorization: 'Bearer ' + C.anonKey, 'Accept-Profile': sch, 'Content-Profile': sch};
+  if (opts.body) { h['Content-Type'] = 'application/json'; h.Prefer = 'return=representation'; }
+  const r = await fetch(C.url.replace(/\/$/, '') + '/rest/v1/' + path, {method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined});
+  const txt = await r.text(); let data = null; try { data = txt ? JSON.parse(txt) : null; } catch {}
+  if (!r.ok) throw new Error((data && (data.message || data.hint)) || ('HTTP ' + r.status));
+  return data;
+}
+const numOrNull = (v, whole) => { const s = String(v ?? '').trim(); if (s === '') return null; const n = Number(s);
+  if (!Number.isFinite(n) || n < 0) throw new Error('Numbers must be zero or more.'); if (whole && !Number.isInteger(n)) throw new Error('Lead time must be whole days.'); return n; };
+const txtOrNull = v => { const s = String(v ?? '').trim(); return s === '' ? null : s; };
+const idOrNull = v => { const s = String(v ?? '').trim(); return s === '' ? null : Number(s); };
+function say(text, kind) { const m = $('msg'); m.textContent = text; m.className = kind || ''; }
+const opt = (rows, label, blank) => (blank ? `<option value="">${esc(blank)}</option>` : '') + rows.map(r => `<option value="${esc(r.id)}">${esc(r.code)} · ${esc(r[label])}</option>`).join('');
+
+function fillSubtypes(keep) {
+  const t = Number($('type').value);
+  const subs = L.subtype.filter(s => s.product_type_id === t);
+  const sel = $('subtype');
+  sel.innerHTML = opt(subs, 'label', subs.length ? 'Choose…' : 'None for this type');
+  sel.disabled = !subs.length;
+  $('subhint').textContent = subs.length ? '' : 'This type has no subtypes.';
+  if (keep && subs.some(s => s.id === Number(keep))) sel.value = keep;
+  // Type rules (also enforced in the database): RM/MI cost required; FG/SA no cost and no supplier
+  const code = (L.type.find(x => x.id === t) || {}).code;
+  const made = {need: [], off: ['cost', 'supplier', 'partno']};
+  const rule = {RM: {need: ['cost'], off: [], name: 'raw materials'}, MI: {need: ['cost'], off: [], name: 'manufactured items'},
+    FG: {...made, name: 'finished goods'}, SA: {...made, name: 'sub assemblies'}}[code];
+  for (const k of ['cost', 'supplier', 'partno']) {
+    const off = !!rule && rule.off.includes(k), need = !!rule && rule.need.includes(k);
+    $(k).disabled = off; if (off) $(k).value = '';
+    $(k + 'hint').textContent = off ? 'Not entered for ' + rule.name + '.' : '';
+    $(k).required = need; if ($(k + 'req')) $(k + 'req').hidden = !need;
+  }
+}
+async function loadLookups() {
+  const [type, subtype, status, group, uom] = await Promise.all([
+    api('product_type?select=id,code,label&order=code'), api('product_subtype?select=id,product_type_id,code,label&order=code'),
+    api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=id,code,description&order=code'),
+    api('product_uom?select=id,code,description&order=code')]);
+  L = {type, subtype, status, group, uom};
+  $('type').innerHTML = opt(L.type, 'label', 'Choose…');
+  $('status').innerHTML = opt(L.status, 'description');
+  $('group').innerHTML = opt(L.group, 'description', 'None');
+  $('uom').innerHTML = opt(L.uom, 'description', 'Choose…');
+  $('ftype').innerHTML = '<option value="">All types</option>' + L.type.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
+  const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
+  fillSubtypes();
+}
+async function loadItems(flashId) {
+  const rows = await api('product?select=id,sku,description,product_type_id,product_subtype_id,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,notes,product_type(code),product_group(code),product_uom(description),product_status(code)&order=sku');
+  items = rows.map(p => ({...p, type_code: p.product_type?.code, group_code: p.product_group?.code, uom: p.product_uom?.description, status_code: p.product_status?.code}));
+  render(flashId);
+}
+const money = (v, dp) => v == null || v === '' ? '' : Number(v).toLocaleString('en-GB', {minimumFractionDigits: dp, maximumFractionDigits: 4});
+function render(flashId) {
+  const q = $('q').value.trim().toLowerCase(), ft = $('ftype').value;
+  const list = items.filter(i => (!ft || String(i.product_type_id) === ft) &&
+    (!q || [i.sku, i.description, i.supplier_name].some(v => String(v ?? '').toLowerCase().includes(q))));
+  $('count').textContent = `${list.length} of ${items.length} item${items.length === 1 ? '' : 's'}`;
+  $('rows').innerHTML = list.length ? list.map(i => `<tr data-id="${esc(i.id)}" tabindex="0" class="${i.id === editId ? 'sel' : ''}${i.id === flashId ? ' flash' : ''}${i.status_code === '0' ? ' off' : ''}">
+    <td class="sku">${esc(i.sku)}</td><td>${esc(i.description)}${i.status_code === '0' ? ' <span class="tag">Inactive</span>' : ''}</td>
+    <td><span class="tag">${esc(i.type_code)}</span></td><td>${esc(i.group_code)}</td><td>${esc(i.uom)}</td>
+    <td class="n">${esc(money(i.cost_price, 2))}</td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
+}
+const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',supplier:'supplier_name',partno:'supplier_part_no',lead:'lead_time_days',notes:'notes'};
+function edit(id) {
+  const i = items.find(x => x.id === id); if (!i) return;
+  editId = id;
+  for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
+  fillSubtypes(i.product_subtype_id);
+  $('ftitle').textContent = 'Edit ' + i.sku;
+  $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
+  $('save').textContent = 'Save changes';
+  say(''); render(); $('sku').focus();
+}
+function reset() {
+  editId = null; $('f').reset();
+  const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
+  fillSubtypes();
+  $('ftitle').textContent = 'New stock item';
+  $('fsub').textContent = 'Fill in the card and save. Click an item in the register to edit it.';
+  $('save').textContent = 'Save item';
+  render();
+}
+async function save(e) {
+  e.preventDefault();
+  const missing = ['sku','description','type','uom'].filter(k => !$(k).value.trim());
+  if (!$('subtype').disabled && !$('subtype').value) missing.push('subtype');
+  if ($('cost').required && !$('cost').value.trim()) missing.push('cost price');
+  if (missing.length) { say('Please fill in: ' + missing.join(', ') + '.', 'err'); $(missing[0].split(' ')[0]).focus(); return; }
+  let v;
+  try {
+    v = {sku: txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
+      product_subtype_id: $('subtype').disabled ? null : idOrNull($('subtype').value), product_status_id: idOrNull($('status').value),
+      product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
+      supplier_name: $('supplier').disabled ? null : txtOrNull($('supplier').value), supplier_part_no: $('partno').disabled ? null : txtOrNull($('partno').value),
+      lead_time_days: numOrNull($('lead').value, true), notes: txtOrNull($('notes').value)};
+  } catch (err) { say(err.message, 'err'); return; }
+  $('save').disabled = true; say('Saving…');
+  try {
+    const r = editId == null ? await api('product?select=id', {method: 'POST', body: v}) : await api('product?select=id&id=eq.' + Number(editId), {method: 'PATCH', body: v});
+    if (!r || !r.length) throw new Error('Nothing was saved.');
+    say(editId == null ? 'Saved.' : 'Changes saved.', 'ok');
+    await loadItems(r[0].id); reset();
+  } catch (err) {
+    const m = String(err && (err.message || err));
+    say(/product_sku_key|duplicate key/.test(m) ? 'That SKU is already in use.' : /need a cost price/.test(m) ? (m.match(/(Raw materials|Manufactured items) need a cost price/)?.[0] || 'A cost price is needed') + '.' : 'Could not save: ' + m.slice(0, 200), 'err');
+  } finally { $('save').disabled = false; }
+}
+$('type').addEventListener('change', () => fillSubtypes());
+$('f').addEventListener('submit', save);
+$('clear').addEventListener('click', () => { reset(); say(''); $('sku').focus(); });
+$('q').addEventListener('input', () => render());
+$('ftype').addEventListener('change', () => render());
+$('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) edit(Number(tr.dataset.id)); });
+$('rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) edit(Number(tr.dataset.id)); } });
+
+(async () => {
+  if (!C.url || !C.anonKey) { $('conn').textContent = 'Not configured: set the Supabase URL and public key in config.js.'; $('rows').innerHTML = '<tr><td colspan="6" class="empty">Not connected.</td></tr>'; return; }
+  try {
+    await loadLookups(); await loadItems();
+    $('conn').textContent = 'Live: ' + (C.label || 'Supabase');
+    $('save').disabled = false;
+  } catch (err) {
+    $('conn').textContent = 'Couldn’t load from Supabase: ' + String(err && (err.message || err.code || err)).slice(0, 200);
+    $('rows').innerHTML = '<tr><td colspan="6" class="empty">Not connected.</td></tr>';
+  }
+})();
+}
+</script>
+</body>
+</html>

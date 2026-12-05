@@ -1,0 +1,18 @@
+# remrp
+
+Knowledge, system design and early experiments for a replacement ERP for a salon-furniture manufacturer (manufacturing, material requisitions, delivery scheduling, Xero integration).
+
+## Stock items page (experimental)
+
+`docs/` is a single-page stock item input screen, served by GitHub Pages. It talks straight to a Supabase project through its REST API with the project's public (anon) key. There are no user logins: anyone with the link can view, add and edit stock items.
+
+- `docs/index.html`: the page
+- `docs/config.js`: Supabase URL, public key and schema
+- `supabase/migrations/0001_product_tables.sql`: tables, rules and access for a fresh Supabase project
+
+### Rules the database enforces
+
+- Subtype belongs to type: MTS/MTO for FG, MRP/KB for RM. MI and SA have no subtypes.
+- RM and MI: cost price is required.
+- FG and SA: cost price, supplier and supplier part no. are always empty.
+- The public key can read everything and add or edit products. It cannot delete products or change lookup tables.
