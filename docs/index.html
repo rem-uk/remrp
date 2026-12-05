@@ -44,7 +44,10 @@ table.bt .lg{display:grid;grid-template-columns:3.6em 5.5em minmax(0,1fr);column
 table.bt .no{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}
 table.bt .q{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:5em}
 table.bt th.q{text-align:right}
-table.bt .u,table.bt th:last-child{white-space:nowrap;color:var(--mute);width:4.5em}
+table.bt .c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:6.5em}
+table.bt tfoot td{border-bottom:0;font-weight:600}
+table.bt tfoot td:first-child{width:auto}
+table.bt .u,table.bt th.uh{white-space:nowrap;color:var(--mute);width:4.5em}
 table.bt .tg{display:inline-block;width:1.2em;min-height:0;padding:0;border:0;background:none;color:var(--mute);cursor:pointer;font:inherit;transition:transform .15s}
 table.bt tr.shut .tg{transform:rotate(-90deg)}
 table.bt .tg.none{visibility:hidden;cursor:default}
@@ -470,21 +473,38 @@ function lineLabel(l) {
   if (l.process_id) { const p = procById(l.process_id) || {}; return {name: p.process || 'Process ' + l.process_id, desc: '', type: 'Process', unit: p.uom || 'Hour'}; }
   const c = byId(l.component_product_id) || {}; return {name: c.sku || '#' + l.component_product_id, desc: c.description || '', type: c.type_code || '', unit: c.uom || ''};
 }
+function unitCost(l, seen = new Set()) {
+  if (l.process_id) { const p = procById(l.process_id); return p && p.cost_per_hour != null ? Number(p.cost_per_hour) : null; }
+  return productCost(l.component_product_id, seen);
+}
+function productCost(id, seen = new Set()) {
+  const p = byId(id); if (!p || seen.has(id)) return null;
+  const ls = bomLines.filter(b => b.parent_product_id === id);
+  if (!ls.length) return p.cost_price != null ? Number(p.cost_price) : null;
+  const s2 = new Set([...seen, id]);
+  const cs = ls.map(b => unitCost(b, s2)); if (cs.every(c => c == null)) return null;
+  const sum = ls.reduce((t, b, i) => t + Number(b.qty) * (cs[i] || 0), 0);
+  return p.type_code === 'MI' && Number(p.batch_qty) > 0 ? sum / Number(p.batch_qty) : sum;
+}
+const gbp = v => v == null ? '–' : '£' + Number(v).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function treeRows(parentId, prefix, depth, seen) {
   const ls = bomLines.filter(l => l.parent_product_id === parentId).sort((a, b) => a.sort_order - b.sort_order);
   if (depth > 6) return '';
   return ls.map((l, i) => {
+    const uc = unitCost(l);
     const canBom = l.component_product_id && bomRules.some(r => r.parent_type_code === lineLabel(l).type);
     const x = lineLabel(l), no = prefix ? prefix + '.' + (i + 1) : String(i + 1);
     const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeRows(l.component_product_id, no, depth + 1, new Set([...seen, l.component_product_id])) : '';
     return `<tr data-no="${no}"><td style="padding-left:${8 + depth * 22}px"><span class="lg"><span class="no">${no}</span><span><span class="tag">${esc(x.type)}</span></span>`
       + `<span><button type="button" class="tg${kids ? '' : ' none'}" aria-label="Fold">▾</button><b>${esc(x.name)}</b> ${esc(x.desc)}${canBom ? ` <button type="button" class="bedit sm" data-id="${esc(l.component_product_id)}">${kids ? 'Edit BOM' : 'Add BOM'}</button>` : ''}</span></span></td>`
-      + `<td class="q">${esc(fmtQty(l.qty))}</td><td class="u">${esc(x.unit)}</td></tr>` + kids;
+      + `<td class="q">${esc(fmtQty(l.qty))}</td><td class="u">${esc(x.unit)}</td><td class="c">${esc(gbp(uc))}</td><td class="c">${esc(gbp(uc == null ? null : uc * Number(l.qty)))}</td></tr>` + kids;
   }).join('');
 }
 function treeHtml(parentId, seen) {
   const rows = treeRows(parentId, '', 0, seen);
-  return rows ? `<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th>UOM</th></tr></thead><tbody>${rows}</tbody></table>` : '';
+  const own = byId(parentId) || {}, total = bomLines.filter(b => b.parent_product_id === parentId).reduce((t, b) => t + Number(b.qty) * (unitCost(b, new Set([parentId])) || 0), 0);
+  const per = own.type_code === 'MI' && Number(own.batch_qty) > 0 ? ` <span class="u">(batch of ${esc(Number(own.batch_qty))}, ${esc(gbp(total / Number(own.batch_qty)))} each)</span>` : '';
+  return rows ? `<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Total cost</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4" class="c">Total${per}</td><td class="c"><b>${esc(gbp(total))}</b></td></tr></tfoot></table>` : '';
 }
 function refold(tb) {
   const shut = [...tb.querySelectorAll('tr.shut')].map(r => r.dataset.no + '.');
