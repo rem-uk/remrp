@@ -18,7 +18,7 @@ Which fields each type uses is held as data in the `field_rule` table, not in co
 
 ### Rules the database enforces
 
-- Every item has Tracked (Y/N), default Y. Subtype is no longer used.
+- Every item has Tracked (Y/N), default Y. (Subtype was removed.)
 - RM: cost price is required; lead time is optional. Other types have neither.
 - MI: batch qty (optional). Other types do not have it.
 - FG and SA: cost price is always empty.

@@ -250,7 +250,7 @@ async function save(e) {
   let v;
   try {
     v = {sku: txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
-      tracked: $('tracked').value !== 'N', product_subtype_id: null, product_status_id: idOrNull($('status').value),
+      tracked: $('tracked').value !== 'N', product_status_id: idOrNull($('status').value),
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
       supplier_name: $('supplier').disabled ? null : txtOrNull($('supplier').value), supplier_part_no: $('partno').disabled ? null : txtOrNull($('partno').value),
       lead_time_days: $('lead').disabled ? null : numOrNull($('lead').value, true), batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
