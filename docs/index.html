@@ -46,6 +46,7 @@ table.bt .no{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-n
 table.bt .q{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:5em}
 table.bt th.q{text-align:right}
 table.bt .c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:6.5em}
+table.bt.ps{margin-top:4px}table.bt.ps th:first-child{color:var(--ink,inherit)}
 table.bt tfoot td{border-bottom:0;font-weight:600}
 table.bt tfoot td:first-child{width:auto}
 table.bt .u,table.bt th.uh{white-space:nowrap;color:var(--mute);width:4.5em}
@@ -504,11 +505,31 @@ function treeRows(parentId, prefix, depth, seen) {
       + `<td class="q">${esc(fmtQty(l.qty))}</td><td class="u">${esc(x.unit)}</td><td class="c">${esc(gbp(uc))}</td><td class="c">${esc(gbp(uc == null ? null : uc * Number(l.qty)))}</td></tr>` + kids;
   }).join('');
 }
+function procTotals(id, mult, seen, acc) {
+  for (const b of bomLines.filter(x => x.parent_product_id === id)) {
+    const q = Number(b.qty) * mult;
+    if (b.process_id) { acc.set(b.process_id, (acc.get(b.process_id) || 0) + q); continue; }
+    const c = byId(b.component_product_id);
+    if (!c || seen.has(c.id) || !bomLines.some(x => x.parent_product_id === c.id)) continue;
+    const per = c.type_code === 'MI' && Number(c.batch_qty) > 0 ? q / Number(c.batch_qty) : q;
+    procTotals(c.id, per, new Set([...seen, c.id]), acc);
+  }
+  return acc;
+}
+function procSummary(id) {
+  const acc = procTotals(id, 1, new Set([id]), new Map());
+  if (!acc.size) return '';
+  const rows = procs.filter(p => acc.has(p.id)).map(p => ({p, h: acc.get(p.id), c: p.cost_per_hour == null ? null : acc.get(p.id) * Number(p.cost_per_hour)}));
+  const th = rows.reduce((t, r) => t + r.h, 0), tc = rows.reduce((t, r) => t + (r.c || 0), 0);
+  return `<table class="bt ps"><thead><tr><th>Process summary (all levels)</th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Rate</th><th class="c">Cost</th></tr></thead><tbody>`
+    + rows.map(r => `<tr><td><b>${esc(r.p.process)}</b></td><td class="q">${esc(fmtQty(Math.round(r.h * 10000) / 10000))}</td><td class="u">${esc(r.p.uom)}</td><td class="c">${esc(gbp(r.p.cost_per_hour))}</td><td class="c">${esc(gbp(r.c))}</td></tr>`).join('')
+    + `</tbody><tfoot><tr><td class="c">Total labour</td><td class="q">${esc(fmtQty(Math.round(th * 10000) / 10000))}</td><td class="u">${rows.every(r => r.p.uom === rows[0].p.uom) ? esc(rows[0].p.uom) : ''}</td><td></td><td class="c"><b>${esc(gbp(tc))}</b></td></tr></tfoot></table>`;
+}
 function treeHtml(parentId, seen) {
   const rows = treeRows(parentId, '', 0, seen);
   const own = byId(parentId) || {}, total = bomLines.filter(b => b.parent_product_id === parentId).reduce((t, b) => t + Number(b.qty) * (unitCost(b, new Set([parentId])) || 0), 0);
   const per = own.type_code === 'MI' && Number(own.batch_qty) > 0 ? ` <span class="u">(batch of ${esc(Number(own.batch_qty))}, ${esc(gbp(total / Number(own.batch_qty)))} each)</span>` : '';
-  return rows ? `<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Total cost</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4" class="c">Total${per}</td><td class="c"><b>${esc(gbp(total))}</b></td></tr></tfoot></table>` : '';
+  return rows ? `<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Total cost</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4" class="c">Total${per}</td><td class="c"><b>${esc(gbp(total))}</b></td></tr></tfoot></table>${procSummary(parentId)}` : '';
 }
 function refold(tb) {
   const shut = [...tb.querySelectorAll('tr.shut')].map(r => r.dataset.no + '.');
