@@ -92,8 +92,8 @@ insert into public.product_subtype (product_type_id, code, label)
   join public.product_type t on t.code = v.type_code;
 insert into public.product_status (code, description) values ('0','Inactive'),('1','Active');
 insert into public.product_group (code, description) values
-  ('A','Chairs'),('B','Couches'),('C','Group C (name TBC)'),('D','Group D (name TBC)'),
-  ('E','Group E (name TBC)'),('F','Metalwork'),('G','Wood');
+  ('A','Chairs'),('B','Couches'),('C','Trolleys'),('D','Styling Units'),
+  ('E','Misc'),('F','Metalwork'),('G','Wood');
 insert into public.product_uom (code, description) values
   ('1','Each'),('2','Roll'),('3','Kilo'),('4','Meter');
 
