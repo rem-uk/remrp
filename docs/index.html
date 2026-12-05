@@ -298,6 +298,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
             <label>Tracked <select id="nptracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
             <span id="npdyn" class="npdyn"></span>
           </div>
+          <div class="actions"><button type="button" class="primary" id="baddnew">Add new item</button><button type="button" id="bnpcancel">Cancel new item</button></div>
         </div>
       </fieldset>
       <div class="actions">
@@ -727,6 +728,7 @@ function openBomEditor(fgId) {
   $('betitle').textContent = p ? 'Edit BOM: ' + p.sku : 'New BOM';
   $('bkind').value = 'product'; kindChanged(); $('bqty').value = 1; $('bpick').value = '';
   renderDraft(); show(); (p ? $('bpick') : $('bsku')).focus();
+  bomSnap = bomState();
 }
 function renderDraft() {
   $('blines').innerHTML = draft.length ? draft.map((d, i) => {
@@ -743,7 +745,7 @@ function renderDraft() {
 function kindChanged() {
   const k = $('bkind').value;
   $('bpickwrap').hidden = k !== 'product'; $('bprocwrap').hidden = k !== 'process'; $('bnp').hidden = k !== 'new';
-  $('baddline').textContent = k === 'new' ? 'Add new item' : 'Add line';
+  $('baddline').hidden = k === 'new'; $('bsave').hidden = k === 'new'; // finish or cancel the new item before saving the BOM
   if (k === 'new') npTypeChanged();
 }
 function npTypeChanged() {
@@ -789,10 +791,11 @@ function addLine() {
   if (hasLine(d)) { bmsg('That item is already on this BOM. Change its qty instead.', 'err'); return; }
   draft.push(d); renderDraft(); bmsg('');
   $('bpick').value = ''; $('bqty').value = 1;
-  if (k === 'new') { for (const id of ['npsku', 'npdesc']) $(id).value = ''; npTypeChanged(); $('npsku').focus(); } else (k === 'product' ? $('bpick') : $('bproc')).focus();
+  if (k === 'new') { for (const id of ['npsku', 'npdesc']) $(id).value = ''; $('bkind').value = 'product'; kindChanged(); bmsg('Added ' + d.new_product.sku + '. It is created when you save the BOM.', 'ok'); $('bpick').focus(); }
+  else (k === 'product' ? $('bpick') : $('bproc')).focus();
 }
 async function saveBom(e) {
-  e.preventDefault();
+  if (e) e.preventDefault();
   let batch; try { batch = $('bbatchwrap').hidden ? null : numOrNull($('bbatch').value); } catch (err) { bmsg(err.message, 'err'); return; }
   const fg = {id: bomEdit.fgId || idOrNull($('bfg').value), product_type_id: idOrNull($('btype').value), batch_qty: batch, sku: txtOrNull($('bsku').value), description: txtOrNull($('bdesc').value),
     product_status_id: idOrNull($('bstatus').value), product_group_id: idOrNull($('bgroup').value), product_uom_id: idOrNull($('buom').value),
@@ -809,11 +812,28 @@ async function saveBom(e) {
     bomEdit = null; show(); renderBomList();
     const d = document.querySelector(`#btree details[data-id="${Number(id)}"]`); if (d) { d.open = true; d.classList.add('flash'); d.scrollIntoView({block: 'nearest'}); }
     $('blmsg').textContent = 'Saved BOM for ' + fg.sku + '.'; $('blmsg').className = 'ok';
+    return true;
   } catch (err) {
     const m = String(err.message || err);
     bmsg(/save_bom/.test(m) && /function|schema cache/i.test(m) ? 'The save-BOM function isn’t installed yet: run bom_uom_and_save.sql in Supabase.'
       : /product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : /circular BOM|cannot have|is required for type/.test(m) ? m.replace(/^.*?((That would|A \w+ item|\S[^:]*is required)[^\n]*?)(\s*\(?SQLSTATE.*)?$/s, '$1') : 'Could not save: ' + m.slice(0, 200), 'err');
   } finally { $('bsave').disabled = false; }
+}
+// Unsaved-changes guard for the BOM editor
+const BOM_FIELDS = ['btype', 'bfg', 'bsku', 'bstatus', 'bdesc', 'bgroup', 'buom', 'btracked', 'bbatch', 'bnotes'];
+let bomSnap = '';
+const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.sku, Number(document.querySelectorAll('#blines .dq')[i]?.value ?? d.qty)])]);
+const bomDirty = () => !!bomEdit && bomState() !== bomSnap;
+function leaveChoice() {
+  if (!bomDirty()) return 'leave';
+  if (confirm('This BOM has unsaved changes.\n\nOK = save them now\nCancel = don\'t save')) return 'save';
+  return confirm('Leave without saving? Your changes to this BOM will be lost.') ? 'leave' : 'stay';
+}
+async function guardLeave(go) {
+  const c = leaveChoice();
+  if (c === 'stay') return;
+  if (c === 'save') { if ($('bkind').value === 'new') { bmsg('Add or cancel the new item first, then save.', 'err'); return; } if (!(await saveBom())) return; }
+  bomEdit = null; go();
 }
 $('bnew').addEventListener('click', () => openBomEditor(null));
 const placePop = e => { const m = e.target.closest && e.target.closest('.fl-mat'); if (!m) return; const r = m.getBoundingClientRect(), p = m.querySelector('.fl-pop');
@@ -843,7 +863,15 @@ $('blines').addEventListener('click', e => {
 });
 $('blines').addEventListener('change', e => { if (e.target.matches('.dq')) draft[Number(e.target.closest('tr').dataset.i)].qty = Number(e.target.value); });
 $('bf').addEventListener('submit', saveBom);
-$('bcancel').addEventListener('click', () => { bomEdit = null; show(); });
+$('bcancel').addEventListener('click', () => guardLeave(show));
+$('baddnew').addEventListener('click', addLine);
+$('bnpcancel').addEventListener('click', () => { $('bkind').value = 'product'; kindChanged(); bmsg(''); $('bpick').focus(); });
+document.querySelector('nav').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a || !bomDirty()) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  guardLeave(() => { if (location.hash === a.getAttribute('href')) show(); else location.hash = a.getAttribute('href'); });
+}, true);
+window.addEventListener('beforeunload', e => { if (bomDirty()) { e.preventDefault(); e.returnValue = ''; } });
 async function showBomTab() {
   try { if (!bomLoaded) await loadBom(); renderBomList(); }
   catch (err) { $('btree').innerHTML = '<p class="empty">Couldn’t load BOMs: ' + esc(err.message) + '</p>'; }
