@@ -148,7 +148,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         <legend>Classification</legend>
         <label><span class="lt">Type <span class="req" aria-hidden="true">*</span></span><select id="type" required></select></label>
         <label><span class="lt">Tracked <span class="req" aria-hidden="true">*</span></span><select id="tracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
-        <label>Group <select id="group"></select></label>
+        <label>Group <select id="group" data-field="product_group_id"></select></label>
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="uom" required></select></label>
       </fieldset>
       <p class="hint" id="typehint">Choose a type to see the fields that apply to it.</p>
@@ -265,7 +265,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="bsku" maxlength="40" autocomplete="off"></label>
         <label>Status <select id="bstatus"></select></label>
         <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="bdesc" maxlength="200" autocomplete="off"></label>
-        <label>Group <select id="bgroup"></select></label>
+        <label id="bgroupwrap">Group <select id="bgroup"></select></label>
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="buom"></select></label>
         <label>Tracked <select id="btracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
         <label id="bbatchwrap"><span class="lt">Batch qty <span class="req" id="bbatchreq" aria-hidden="true" hidden>*</span></span><input id="bbatch" type="number" min="0" step="0.001" inputmode="decimal"></label>
@@ -294,7 +294,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
             <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="npsku" maxlength="40" autocomplete="off"></label>
             <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="npdesc" maxlength="200" autocomplete="off"></label>
             <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="npuom"></select></label>
-            <label>Group <select id="npgroup"></select></label>
+            <label id="npgroupwrap">Group <select id="npgroup"></select></label>
             <label>Tracked <select id="nptracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
             <span id="npdyn" class="npdyn"></span>
           </div>
@@ -686,6 +686,7 @@ function fillBomSelects() {
 // Everything that depends on the type of the item that owns the BOM (from bom_rule and field_rule).
 function parentTypeChanged() {
   const code = parentCode(), kinds = allowedKinds(code);
+  $('bgroupwrap').hidden = !fieldOn('product_group_id', code); if ($('bgroupwrap').hidden) $('bgroup').value = '';
   const tl = (L.type.find(t => t.code === code) || {}).label || code;
   $('bnp').hidden = true;
   $('nptype').innerHTML = opt(L.type.filter(t => kinds.has(t.code)), 'label', 'Choose…');
@@ -709,7 +710,7 @@ function fillPick() {
 }
 function setFg(p) {
   $('bsku').value = p ? p.sku : ''; $('bdesc').value = p ? p.description : ''; $('bnotes').value = p ? (p.notes || '') : ''; $('bnoteswrap').hidden = !fieldOn('notes', parentCode()); if ($('bnoteswrap').hidden) $('bnotes').value = '';
-  $('bgroup').value = p && p.product_group_id ? p.product_group_id : ''; $('buom').value = p ? p.product_uom_id : '';
+  $('bgroup').value = p && p.product_group_id && fieldOn('product_group_id', parentCode()) ? p.product_group_id : ''; $('bgroupwrap').hidden = !fieldOn('product_group_id', parentCode()); $('buom').value = p ? p.product_uom_id : '';
   $('btracked').value = p && p.tracked === false ? 'N' : 'Y';
   $('bbatch').value = p && p.batch_qty != null ? Number(p.batch_qty) : '';
   const active = L.status.find(s => s.code === '1'); $('bstatus').value = p ? p.product_status_id : (active ? active.id : '');
@@ -747,7 +748,8 @@ function kindChanged() {
 }
 function npTypeChanged() {
   const code = (L.type.find(x => x.id === Number($('nptype').value)) || {}).code;
-  const rs = code ? RULES.filter(r => r.type_code === code && r.mode !== 'hidden') : [];
+  $('npgroupwrap').hidden = !code || !fieldOn('product_group_id', code); if ($('npgroupwrap').hidden) $('npgroup').value = '';
+  const rs = code ? RULES.filter(r => r.type_code === code && r.mode !== 'hidden' && !['product_group_id', 'notes'].includes(r.field_name)) : []; // those have their own inputs
   $('npdyn').innerHTML = rs.map(r => { const m = FIELD_META[r.field_name] || {};
     if (r.field_name === 'supplier_id') return `<label><span class="lt">${esc(r.label || 'Supplier')}${r.mode === 'required' ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><select data-npf="supplier_id" data-req="${r.mode === 'required' ? 1 : ''}">${'<option value="">None</option>' + SUP.filter(x => x.active).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label>`;
     return `<label><span class="lt">${esc(r.label || r.field_name)}${r.mode === 'required' ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span>
