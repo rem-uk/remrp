@@ -130,7 +130,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Edit</a><a href="#bom" id="tab-bom">BOMs</a><a href="#processes" id="tab-processes">Processes</a></nav>
+  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Edit</a><a href="#bom" id="tab-bom">BOMs</a><a href="#processes" id="tab-processes">Processes</a><a href="#suppliers" id="tab-suppliers">Suppliers</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -158,7 +158,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
       </fieldset>
       <fieldset class="dyn">
         <legend>Supplier</legend>
-        <label><span class="lt">Supplier <span class="req" aria-hidden="true" hidden>*</span></span><input id="supplier" data-field="supplier_name" maxlength="120"></label>
+        <label><span class="lt">Supplier <span class="req" aria-hidden="true" hidden>*</span></span><select id="supplier" data-field="supplier_id"></select></label>
         <label><span class="lt">Supplier part no. <span class="req" aria-hidden="true" hidden>*</span></span><input id="partno" data-field="supplier_part_no" maxlength="60"></label>
       </fieldset>
       <fieldset class="dyn">
@@ -207,6 +207,40 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
           <td><button type="button" class="primary" id="padd">Add</button></td>
         </tr></tfoot>
       </table>
+    </div>
+  </section>
+  <section id="v-sup" hidden>
+    <div class="reg" id="v-suplist">
+      <div class="bhead"><h2 id="sltitle">Suppliers</h2><button type="button" class="primary" id="snew">New supplier</button></div>
+      <p class="sub">Click a supplier to edit it. RMs pick their supplier from this list.</p>
+      <div class="tools"><input id="sq" type="search" placeholder="Search name, contact or email" aria-label="Search suppliers"></div>
+      <div class="count"><span id="scount"></span><span id="smsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Phone</th><th>Currency</th><th class="n">Lead time (days)</th><th class="n">Items</th><th>Status</th></tr></thead>
+        <tbody id="srows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="v-supform" hidden>
+      <h2 id="stitle">New supplier</h2>
+      <p class="sub">Name is required. Lead time is the default for this supplier's items.</p>
+      <form id="sform" novalidate>
+        <fieldset>
+          <legend>Supplier</legend>
+          <label class="wide"><span class="lt">Name <span class="req" aria-hidden="true">*</span></span><input id="sname" maxlength="120" autocomplete="off"></label>
+          <label>Status <select id="sactive"><option value="Y">Active</option><option value="N">Inactive</option></select></label>
+          <label>Currency <input id="scurrency" maxlength="3" autocomplete="off"></label>
+          <label>Lead time (days) <input id="slead" type="number" min="0" step="1" inputmode="numeric"></label>
+          <label>Xero contact id <input id="sxero" maxlength="60" autocomplete="off"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Contact</legend>
+          <label>Contact name <input id="scontact" maxlength="120"></label>
+          <label>Email <input id="semail" type="email" maxlength="200"></label>
+          <label>Phone <input id="sphone" maxlength="40"></label>
+          <label class="wide">Address <textarea id="saddress" maxlength="500"></textarea></label>
+        </fieldset>
+        <div class="actions"><button class="primary" type="submit" id="ssave">Save supplier</button><button type="button" id="sback">Back to list</button><span id="sfmsg" role="status" aria-live="polite"></span></div>
+      </form>
     </div>
   </section>
   <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
@@ -326,7 +360,8 @@ async function loadLookups() {
     api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=id,code,description&order=code'),
     api('product_uom?select=id,code,description&order=code'),
     api('field_rule?select=type_code,field_name,mode,label&table_name=eq.' + RULE_TABLE)]);
-  RULES = rules || [];
+  RULES = (rules || []).filter(r => r.field_name !== 'supplier_name'); // supplier_name is now a mirror of supplier_id
+  await loadSuppliers();
   L = {type, subtype, status, group, uom};
   $('type').innerHTML = opt(L.type, 'label', 'Choose…');
   $('status').innerHTML = opt(L.status, 'description');
@@ -337,7 +372,7 @@ async function loadLookups() {
   applyTypeRules();
 }
 async function loadItems(flashId) {
-  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
+  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,supplier_id,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
   items = rows.map(p => ({...p, type_code: p.product_type?.code, type_label: p.product_type?.label, group_code: p.product_group?.code, group_label: p.product_group?.description, uom: p.product_uom?.description, status_code: p.product_status?.code}));
   render(flashId);
 }
@@ -357,10 +392,11 @@ function render(flashId) {
     <td class="notes colnotes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
     : `<tr><td colspan="13" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
-const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',supplier:'supplier_name',partno:'supplier_part_no',lead:'lead_time_days',batch:'batch_qty',notes:'notes'};
+const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',supplier:'supplier_id',partno:'supplier_part_no',lead:'lead_time_days',batch:'batch_qty',notes:'notes'};
 function edit(id) {
   const i = items.find(x => x.id === id); if (!i) return;
   editId = id;
+  fillSupplierSelect($('supplier'), i.supplier_id);
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
   $('tracked').value = i.tracked === false ? 'N' : 'Y';
   applyTypeRules();
@@ -370,7 +406,7 @@ function edit(id) {
   say(''); $('lmsg').textContent = ''; show(); $('sku').focus();
 }
 function reset() {
-  editId = null; $('f').reset();
+  editId = null; $('f').reset(); fillSupplierSelect($('supplier'), null);
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   applyTypeRules();
   $('ftitle').textContent = 'New stock item';
@@ -391,7 +427,7 @@ async function save(e) {
     v = {sku: txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
       tracked: $('tracked').value !== 'N', product_status_id: idOrNull($('status').value),
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
-      supplier_name: $('supplier').disabled ? null : txtOrNull($('supplier').value), supplier_part_no: $('partno').disabled ? null : txtOrNull($('partno').value),
+      supplier_id: $('supplier').disabled ? null : idOrNull($('supplier').value), supplier_part_no: $('partno').disabled ? null : txtOrNull($('partno').value),
       lead_time_days: $('lead').disabled ? null : numOrNull($('lead').value, true), batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
   } catch (err) { say(err.message, 'err'); return; }
   $('save').disabled = true; say('Saving…');
@@ -411,23 +447,25 @@ $('type').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('sku').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
-const TABS = {edit: 'Edit', bom: 'BOMs', processes: 'Processes'};
+const TABS = {edit: 'Edit', bom: 'BOMs', processes: 'Processes', suppliers: 'Suppliers'};
 let adding = false;
 const tab = () => { const h = location.hash.slice(1); return h in TABS ? h : 'edit'; };
 function show() {
   const t = tab();
   for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
   $('tab-' + t).setAttribute('aria-current', 'page');
-  $('v-form').hidden = t === 'processes' || t === 'bom' || (t === 'edit' && editId == null && !adding);
+  $('v-form').hidden = t !== 'edit' || (editId == null && !adding);
   $('v-bom').hidden = !(t === 'bom' && !bomEdit);
   $('v-bomedit').hidden = !(t === 'bom' && bomEdit);
   if (t === 'bom' && !bomEdit && C.url && items.length + 1) showBomTab();
   $('v-list').hidden = !(t === 'edit' && editId == null && !adding);
   $('v-proc').hidden = t !== 'processes';
+  $('v-sup').hidden = t !== 'suppliers';
+  if (t === 'suppliers' && C.url) { if (supEdit == null && !supAdding) loadSuppliers().then(showSup).catch(e => smsg('Couldn’t load suppliers: ' + e.message, 'err')); else showSup(); }
   document.title = TABS[t] + ' · remrp';
   if (t === 'processes' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { bomEdit = null; adding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+window.addEventListener('hashchange', () => { bomEdit = null; adding = false; supEdit = null; supAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
 $('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('sku').focus(); });
 // Processes tab
@@ -475,6 +513,63 @@ $('padd').addEventListener('click', async () => {
 });
 $('prows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.closest('tr').querySelector('.psave').click(); });
 $('pnewcost').addEventListener('keydown', e => { if (e.key === 'Enter') $('padd').click(); });
+// ---- Suppliers ----
+let SUP = [], supEdit = null, supAdding = false;
+async function loadSuppliers() { SUP = await api('supplier?select=id,name,contact_name,email,phone,address,currency,lead_time_days,xero_contact_id,active&order=name') || []; }
+function fillSupplierSelect(sel, current) {
+  sel.innerHTML = '<option value="">None</option>' + SUP.filter(x => x.active || x.id === current).map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.active ? '' : ' (inactive)'}</option>`).join('');
+  sel.value = current ?? '';
+}
+const SF = {sname: 'name', scontact: 'contact_name', semail: 'email', sphone: 'phone', saddress: 'address', scurrency: 'currency', slead: 'lead_time_days', sxero: 'xero_contact_id'};
+function smsg(t, k) { $('smsg').textContent = t; $('smsg').className = k || ''; }
+function renderSuppliers() {
+  const q = $('sq').value.trim().toLowerCase();
+  const list = SUP.filter(x => !q || [x.name, x.contact_name, x.email].some(v => String(v ?? '').toLowerCase().includes(q)));
+  const used = id => items.filter(i => i.supplier_id === id).length;
+  $('scount').textContent = `${list.length} of ${SUP.length} supplier${SUP.length === 1 ? '' : 's'}`;
+  $('srows').innerHTML = list.length ? list.map(x => `<tr data-id="${esc(x.id)}" tabindex="0" class="${x.active ? '' : 'off'}">
+    <td class="sku">${esc(x.name)}</td><td>${esc(x.contact_name)}</td><td>${esc(x.email)}</td><td class="nw">${esc(x.phone)}</td>
+    <td>${esc(x.currency)}</td><td class="n">${esc(x.lead_time_days)}</td><td class="n">${used(x.id)}</td><td>${x.active ? 'Active' : 'Inactive'}</td></tr>`).join('')
+    : `<tr><td colspan="8" class="empty">${SUP.length ? 'No suppliers match.' : 'No suppliers yet. Use New supplier to add one.'}</td></tr>`;
+}
+function showSup() {
+  const form = supEdit != null || supAdding;
+  $('v-supform').hidden = !form; $('v-suplist').hidden = form;
+  if (!form) renderSuppliers();
+}
+function openSupplier(id) {
+  const x = id != null ? SUP.find(y => y.id === id) : null;
+  supEdit = x ? x.id : null; supAdding = !x;
+  for (const [el, col] of Object.entries(SF)) $(el).value = x ? (x[col] ?? '') : '';
+  if (!x) $('scurrency').value = 'GBP';
+  $('sactive').value = x && !x.active ? 'N' : 'Y';
+  $('stitle').textContent = x ? 'Edit ' + x.name : 'New supplier';
+  $('sfmsg').textContent = ''; showSup(); $('sname').focus();
+}
+async function saveSupplier(e) {
+  e.preventDefault();
+  const name = txtOrNull($('sname').value); if (!name) { $('sfmsg').textContent = 'Enter a supplier name.'; $('sfmsg').className = 'err'; $('sname').focus(); return; }
+  const cur = ($('scurrency').value || 'GBP').trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(cur)) { $('sfmsg').textContent = 'Currency must be a 3-letter code, such as GBP or EUR.'; $('sfmsg').className = 'err'; return; }
+  let b;
+  try { b = {name, contact_name: txtOrNull($('scontact').value), email: txtOrNull($('semail').value), phone: txtOrNull($('sphone').value), address: txtOrNull($('saddress').value),
+    currency: cur, lead_time_days: numOrNull($('slead').value, true), xero_contact_id: txtOrNull($('sxero').value), active: $('sactive').value !== 'N'}; }
+  catch (err) { $('sfmsg').textContent = err.message; $('sfmsg').className = 'err'; return; }
+  $('ssave').disabled = true;
+  try {
+    if (supEdit != null) await api('supplier?id=eq.' + Number(supEdit), {method: 'PATCH', body: b}); else await api('supplier', {method: 'POST', body: b});
+    await loadSuppliers(); if (supEdit != null) await loadItems();
+    supEdit = null; supAdding = false; showSup(); smsg('Saved ' + name + '.', 'ok');
+  } catch (err) { $('sfmsg').textContent = /supplier_name_ci|duplicate key/.test(err.message) ? 'A supplier with that name already exists.' : err.message; $('sfmsg').className = 'err'; }
+  finally { $('ssave').disabled = false; }
+}
+$('snew').addEventListener('click', () => openSupplier(null));
+$('supplier').addEventListener('change', () => { const sp = SUP.find(x => x.id === Number($('supplier').value)); if (sp && sp.lead_time_days != null && !$('lead').disabled && !$('lead').value) $('lead').value = sp.lead_time_days; });
+$('sform').addEventListener('submit', saveSupplier);
+$('sback').addEventListener('click', () => { supEdit = null; supAdding = false; showSup(); });
+$('sq').addEventListener('input', renderSuppliers);
+$('srows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openSupplier(Number(tr.dataset.id)); });
+$('srows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openSupplier(Number(tr.dataset.id)); } });
 // ---- BOMs tab ----
 // bom_rule says which component kinds a parent type may hold (product type codes or PROCESS); bom_line holds the lines.
 let bomRules = [], bomLines = [], bomEdit = null, draft = [], bomLoaded = false;
@@ -653,6 +748,7 @@ function npTypeChanged() {
   const code = (L.type.find(x => x.id === Number($('nptype').value)) || {}).code;
   const rs = code ? RULES.filter(r => r.type_code === code && r.mode !== 'hidden') : [];
   $('npdyn').innerHTML = rs.map(r => { const m = FIELD_META[r.field_name] || {};
+    if (r.field_name === 'supplier_id') return `<label><span class="lt">${esc(r.label || 'Supplier')}${r.mode === 'required' ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><select data-npf="supplier_id" data-req="${r.mode === 'required' ? 1 : ''}">${'<option value="">None</option>' + SUP.filter(x => x.active).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label>`;
     return `<label><span class="lt">${esc(r.label || r.field_name)}${r.mode === 'required' ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span>
       <input data-npf="${esc(r.field_name)}" data-req="${r.mode === 'required' ? 1 : ''}" type="${m.type || 'text'}"${m.step ? ` step="${m.step}" min="0" inputmode="decimal"` : ' maxlength="120"'}></label>`; }).join('');
 }
@@ -678,6 +774,7 @@ function addLine() {
       for (const el of document.querySelectorAll('#npdyn [data-npf]')) {
         const f = el.dataset.npf, m = FIELD_META[f] || {};
         if (el.dataset.req && !el.value.trim()) miss.push(el.closest('label').querySelector('.lt').firstChild.textContent.trim());
+        if (f === 'supplier_id') { const sp = SUP.find(x => x.id === Number(el.value)); np.supplier_name = sp ? sp.name : null; continue; } // save_bom stores the name; the DB links the id
         np[f] = m.type === 'number' ? numOrNull(el.value, m.whole) : txtOrNull(el.value);
       }
     } catch (err) { bmsg(err.message, 'err'); return; }
