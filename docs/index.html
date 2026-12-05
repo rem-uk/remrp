@@ -56,6 +56,11 @@ details.flow>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--m
 .fl-op small,.fl-item small{color:var(--mute);font-size:11px}
 .fl-item{display:inline-block;padding:6px 10px;border:1.5px solid currentColor;border-radius:6px;font-size:13px;line-height:1.35;max-width:16em}
 .fl-d{color:var(--mute)}
+.fl-mat{cursor:help;border-bottom:1px dotted var(--mute)}
+.fl-pop{display:none;position:fixed;z-index:20;background:var(--bg,#fff);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:6px 8px;font-size:12px;max-width:26em}
+.fl-mat:hover .fl-pop,.fl-mat:focus .fl-pop{display:block}
+.fl-pop td{padding:2px 6px;white-space:nowrap;vertical-align:baseline}.fl-pop td.q{text-align:right;font-variant-numeric:tabular-nums}.fl-pop td:last-child{white-space:normal}
+
 table.bt.ps{margin-top:4px}table.bt.ps th:first-child{color:var(--ink,inherit)}
 table.bt tfoot td{border-bottom:0;font-weight:600}
 table.bt tfoot td:first-child{width:auto}
@@ -542,7 +547,7 @@ function flowNode(id, seen, qty) {
   const ops = ls.filter(b => b.process_id), mats = ls.filter(b => b.component_product_id && !subs.includes(b));
   const ins = subs.length ? `<div class="fl-in">${subs.map(b => flowNode(b.component_product_id, new Set([...seen, b.component_product_id]), b.qty)).join('')}</div><span class="fl-ar">→</span>` : '';
   const chain = ops.map(b => { const pr = procById(b.process_id) || {}; return `<span class="fl-op" title="${esc(fmtQty(b.qty))} ${esc(pr.uom || 'Hour')}"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} ${esc((pr.uom || 'Hour').toLowerCase())}</small></span><span class="fl-ar">→</span>`; }).join('');
-  const m = mats.length ? `<small>+ ${mats.length} material${mats.length === 1 ? '' : 's'}</small>` : '';
+  const m = mats.length ? `<span class="fl-mat" tabindex="0"><small>+ ${mats.length} material${mats.length === 1 ? '' : 's'}</small><span class="fl-pop" role="tooltip"><table>${mats.map(b => { const c = byId(b.component_product_id) || {}; return `<tr><td class="q">${esc(fmtQty(b.qty))}</td><td>${esc(c.uom || '')}</td><td><b>${esc(c.sku || '')}</b> ${esc(c.description || '')}</td></tr>`; }).join('')}</table></span></span>` : '';
   return `<div class="fl-node">${ins}${chain}<span class="fl-item"><span class="tag">${esc(p.type_code)}</span> <b>${esc(p.sku)}</b>${qty != null ? ` <small>× ${esc(fmtQty(qty))}</small>` : ''}<br><span class="fl-d">${esc(p.description)}</span>${m ? '<br>' + m : ''}</span></div>`;
 }
 function flowHtml(id) {
@@ -711,6 +716,9 @@ async function saveBom(e) {
   } finally { $('bsave').disabled = false; }
 }
 $('bnew').addEventListener('click', () => openBomEditor(null));
+const placePop = e => { const m = e.target.closest && e.target.closest('.fl-mat'); if (!m) return; const r = m.getBoundingClientRect(), p = m.querySelector('.fl-pop');
+  p.style.left = Math.max(8, Math.min(r.left, innerWidth - 380)) + 'px'; p.style.top = (r.bottom + 4) + 'px'; };
+$('btree').addEventListener('mouseover', placePop); $('btree').addEventListener('focusin', placePop);
 $('btree').addEventListener('click', e => { const b = e.target.closest('.bedit'); if (b) { e.preventDefault(); openBomEditor(Number(b.dataset.id)); return; }
   const t = e.target.closest('.tg:not(.none)'); if (t) { t.closest('tr').classList.toggle('shut'); refold(t.closest('tbody')); } });
 $('bexpand').addEventListener('click', () => { document.querySelectorAll('#btree details').forEach(d => d.open = true); document.querySelectorAll('#btree tr.shut').forEach(r => r.classList.remove('shut')); document.querySelectorAll('#btree tbody').forEach(refold); });
