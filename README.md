@@ -8,9 +8,13 @@ Knowledge, system design and early experiments for a replacement ERP for a salon
 
 - `docs/index.html`: the page
 - `docs/config.js`: Supabase URL, public key and schema
-- `supabase/migrations/0001_product_tables.sql`: tables, rules and access for a fresh Supabase project (for later)
+- `supabase/migrations/0001_product_tables.sql`, `0002_field_rules.sql`: tables, rules and access for a fresh Supabase project (for later)
 
 For now the page uses the `remrp` schema in an existing Supabase project. That schema must be listed under Exposed schemas in the project's Data API settings.
+
+### Field rules
+
+Which fields each type uses is held as data in the `field_rule` table, not in code. Each row is `table_name`, `type_code`, `field_name`, `mode` (`required`, `optional` or `hidden`) and a `label`. A field named in the rules for a table is governed: a type with no row for it gets it hidden. Fields never named are always shown. The input screen reads this table to show, hide and require fields, and a database trigger (`apply_field_rules`) enforces the same rules on every save. To change a rule, edit the rows in Supabase: no code change is needed. To govern another field on the screen, its input needs a `data-field` attribute naming the column.
 
 ### Rules the database enforces
 

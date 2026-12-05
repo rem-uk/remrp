@@ -99,12 +99,12 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
       <p class="hint" id="typehint">Choose a type to see the fields that apply to it.</p>
       <fieldset class="dyn">
         <legend>Cost (£)</legend>
-        <label><span class="lt">Cost price <span class="req" aria-hidden="true">*</span></span><input id="cost" type="number" min="0" step="0.0001" inputmode="decimal"></label>
+        <label><span class="lt">Cost price <span class="req" aria-hidden="true" hidden>*</span></span><input id="cost" data-field="cost_price" type="number" min="0" step="0.0001" inputmode="decimal"></label>
       </fieldset>
       <fieldset class="dyn">
         <legend>Supplier</legend>
-        <label>Supplier <input id="supplier" maxlength="120"></label>
-        <label>Supplier part no. <input id="partno" maxlength="60"></label>
+        <label><span class="lt">Supplier <span class="req" aria-hidden="true" hidden>*</span></span><input id="supplier" data-field="supplier_name" maxlength="120"></label>
+        <label><span class="lt">Supplier part no. <span class="req" aria-hidden="true" hidden>*</span></span><input id="partno" data-field="supplier_part_no" maxlength="60"></label>
       </fieldset>
       <fieldset>
         <legend>Planning</legend>
@@ -159,26 +159,32 @@ const idOrNull = v => { const s = String(v ?? '').trim(); return s === '' ? null
 function say(text, kind) { const m = $('msg'); m.textContent = text; m.className = kind || ''; }
 const opt = (rows, label, blank) => (blank ? `<option value="">${esc(blank)}</option>` : '') + rows.map(r => `<option value="${esc(r.id)}">${esc(r.code)} · ${esc(r[label])}</option>`).join('');
 
-const DYN = ['cost', 'supplier', 'partno'];
-const SHOW = {RM: {cost: 'req', supplier: 1, partno: 1}, MI: {cost: 'req'}, FG: {}, SA: {}};
+// Field rules come from the field_rule table (the database enforces the same rules).
+// A field named in the rules for this table is governed: required, optional or hidden per type; no row = hidden.
+let RULES = [];
+const RULE_TABLE = 'product';
 function applyTypeRules() {
   const t = Number($('type').value);
-  // Which type-dependent fields each type shows ('req' = required). Also enforced in the database.
   const code = (L.type.find(x => x.id === t) || {}).code;
-  const show = SHOW[code] || {};
-  for (const k of DYN) {
-    const on = k in show, lab = $(k).closest('label');
-    lab.hidden = !on; $(k).disabled = !on; $(k).required = show[k] === 'req';
-    if (!on) $(k).value = '';
+  const governed = new Set(RULES.map(r => r.field_name));
+  for (const el of document.querySelectorAll('#f [data-field]')) {
+    const f = el.dataset.field; if (!governed.has(f)) continue;
+    const mode = code ? ((RULES.find(r => r.field_name === f && r.type_code === code) || {}).mode || 'hidden') : 'hidden';
+    const on = mode !== 'hidden', lab = el.closest('label');
+    lab.hidden = !on; el.disabled = !on; el.required = mode === 'required';
+    const star = lab.querySelector('.req'); if (star) star.hidden = mode !== 'required';
+    if (!on) el.value = '';
   }
-  for (const fs of document.querySelectorAll('fieldset.dyn')) fs.hidden = ![...fs.querySelectorAll('label')].some(l => !l.hidden);
-  $('typehint').hidden = !!code;
+  for (const fs of document.querySelectorAll('#f fieldset')) fs.hidden = ![...fs.querySelectorAll('label')].some(l => !l.hidden);
+  $('typehint').hidden = !!code || !governed.size;
 }
 async function loadLookups() {
-  const [type, subtype, status, group, uom] = await Promise.all([
+  const [type, subtype, status, group, uom, rules] = await Promise.all([
     api('product_type?select=id,code,label&order=code'), Promise.resolve([]),
     api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=id,code,description&order=code'),
-    api('product_uom?select=id,code,description&order=code')]);
+    api('product_uom?select=id,code,description&order=code'),
+    api('field_rule?select=type_code,field_name,mode,label&table_name=eq.' + RULE_TABLE)]);
+  RULES = rules || [];
   L = {type, subtype, status, group, uom};
   $('type').innerHTML = opt(L.type, 'label', 'Choose…');
   $('status').innerHTML = opt(L.status, 'description');
@@ -232,8 +238,11 @@ function reset() {
 async function save(e) {
   e.preventDefault();
   const missing = ['sku','description','type','uom'].filter(k => !$(k).value.trim());
-  if ($('cost').required && !$('cost').value.trim()) missing.push('cost price');
-  if (missing.length) { say('Please fill in: ' + missing.join(', ') + '.', 'err'); $(missing[0].split(' ')[0]).focus(); return; }
+  for (const el of document.querySelectorAll('#f [data-field]')) if (el.required && !el.disabled && !el.value.trim()) missing.push(el.id);
+  if (missing.length) {
+    const names = missing.map(id => { const l = $(id).closest('label'); return (l.querySelector('.lt') || l).firstChild.textContent.trim(); });
+    say('Please fill in: ' + names.join(', ') + '.', 'err'); $(missing[0]).focus(); return;
+  }
   let v;
   try {
     v = {sku: txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
@@ -252,7 +261,7 @@ async function save(e) {
     else { say('Saved ' + sku + '. Ready for the next item.', 'ok'); $('sku').focus(); }
   } catch (err) {
     const m = String(err && (err.message || err));
-    say(/product_sku_key|duplicate key/.test(m) ? 'That SKU is already in use.' : /need a cost price/.test(m) ? (m.match(/(Raw materials|Manufactured items) need a cost price/)?.[0] || 'A cost price is needed') + '.' : 'Could not save: ' + m.slice(0, 200), 'err');
+    say(/product_sku_key|duplicate key/.test(m) ? 'That SKU is already in use.' : /is required for type/.test(m) ? m.replace(/^.*?(\S[^:]*is required for type \w+).*$/s, '$1') + '.' : 'Could not save: ' + m.slice(0, 200), 'err');
   } finally { $('save').disabled = false; }
 }
 $('type').addEventListener('change', () => applyTypeRules());
