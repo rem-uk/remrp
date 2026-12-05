@@ -26,6 +26,7 @@ td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:e
 table.hide-notes .colnotes{display:none}
 table.psup{max-width:760px;margin-bottom:10px}table.psup td{vertical-align:middle}table.psup input,table.psup select{min-height:40px}table.psup .pssup{min-width:12em}table.psup .psdef{width:20px;height:20px;min-height:0}table.psup .pscost,table.psup .pslead{max-width:8em}#cost[readonly]{background:transparent;border-style:dashed;color:var(--mute)}table.psup tbody tr{cursor:default}table.psup tbody tr:hover{background:none}.mute{color:var(--mute)}
 .sprods{margin-top:28px}.sprods h3{font-size:16px;font-weight:600;margin:0 0 8px}table.sp tbody tr{cursor:default}table.sp tbody tr:hover{background:none}
+table.proc.setup{max-width:1000px}table.setup .lc,table.setup .tc,#lnewcode,#tnewcode{width:6.5em}table.setup .ln,#lnewname{min-width:14em}table.setup .tn,#tnewname{min-width:10em}table.setup .tr,#tnewref{min-width:9em}table.setup select{min-width:5.5em}table.setup .ts,#tnewsort{width:5em}.sh{font-size:16px;font-weight:600;margin:22px 0 8px}td.neg{color:var(--err)}tr.rev td{color:var(--mute);text-decoration:line-through}
 table.proc{max-width:720px}table.proc input{min-height:40px}table.proc td{vertical-align:middle}table.proc tbody tr{cursor:default}table.proc tbody tr:hover{background:none}#pmsg{font-size:14px;margin-left:10px}#pmsg.ok{color:var(--ok)}#pmsg.err{color:var(--err)}td.dt{white-space:nowrap;color:var(--mute)}
 @media(max-width:600px){td.notes{max-width:none;white-space:normal}}
 [hidden]{display:none!important}
@@ -132,7 +133,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#processes" id="tab-processes">Processes</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a></nav>
+  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#processes" id="tab-processes">Processes</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a><a href="#stock" id="tab-stock">Stock</a><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -151,6 +152,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         <label><span class="lt">Type <span class="req" aria-hidden="true">*</span></span><select id="type" required></select></label>
         <label><span class="lt">Tracked <span class="req" aria-hidden="true">*</span></span><select id="tracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
         <label>Group <select id="group" data-field="product_group_id"></select></label>
+        <label><span class="lt">Serial numbers <span class="req" aria-hidden="true" hidden>*</span></span><select id="serialised" data-field="serialised"><option value="N">N · No</option><option value="Y">Y · Yes</option></select></label>
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="uom" required></select></label>
       </fieldset>
       <p class="hint" id="typehint">Choose a type to see the fields that apply to it.</p>
@@ -281,6 +283,66 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         </fieldset>
         <div class="actions"><button class="primary" type="submit" id="csave">Save customer</button><button type="button" id="cback">Back to list</button><span id="cfmsg" role="status" aria-live="polite"></span></div>
       </form>
+    </div>
+  </section>
+  <section id="v-stock" hidden>
+    <div class="reg" id="v-stocklist">
+      <div class="bhead"><h2>Stock</h2><button type="button" class="primary" id="knew">New movement</button></div>
+      <p class="sub">Stock on hand for tracked items, worked out from their movements. Click an item to see its history. Values are at standard cost.</p>
+      <div class="tools"><input id="kq" type="search" placeholder="Search SKU or description" aria-label="Search stock"><select id="kloc" aria-label="Location"></select><select id="kshow" aria-label="Show"><option value="all">All tracked items</option><option value="held">Only items with stock</option><option value="neg">Only negative stock</option></select></div>
+      <div class="count"><span id="kcount"></span><span id="kmsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="stack">
+        <thead id="khead"></thead><tbody id="krows"><tr><td class="empty">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="v-mvform" hidden>
+      <h2>New stock movement</h2>
+      <p class="sub" id="mvhint">Choose a movement type, item and quantity.</p>
+      <form id="mvf" novalidate>
+        <fieldset>
+          <legend>Movement</legend>
+          <label class="wide"><span class="lt">Type <span class="req" aria-hidden="true">*</span></span><select id="mvtype"></select></label>
+          <label class="wide"><span class="lt">Item (type SKU or description) <span class="req" aria-hidden="true">*</span></span><input id="mvitem" list="mvitemlist" autocomplete="off"><datalist id="mvitemlist"></datalist></label>
+          <label><span class="lt">Qty <span class="req" aria-hidden="true">*</span></span><input id="mvqty" type="number" min="0" step="0.0001" inputmode="decimal" value="1"></label>
+          <label id="mvfromwrap"><span class="lt">From location <span class="req" aria-hidden="true">*</span></span><select id="mvfrom"></select></label>
+          <label id="mvtowrap"><span class="lt">To location <span class="req" aria-hidden="true">*</span></span><select id="mvto"></select></label>
+          <label id="mvserialwrap" hidden><span class="lt">Serial number <span class="req" aria-hidden="true">*</span></span><input id="mvserial" maxlength="60" autocomplete="off"></label>
+          <label id="mvrefwrap"><span class="lt"><span id="mvreflabel">Reference</span> <span class="req" id="mvrefreq" aria-hidden="true" hidden>*</span></span><input id="mvref" maxlength="60" autocomplete="off"></label>
+          <label>Date <input id="mvdate" type="date"></label>
+          <label>Entered by <input id="mvby" maxlength="60" autocomplete="name"></label>
+          <label class="wide">Notes <input id="mvnotes" maxlength="300"></label>
+        </fieldset>
+        <div class="actions"><button class="primary" type="submit" id="mvsave">Post movement</button><button type="button" id="mvback">Back to stock</button><span id="mvmsg" role="status" aria-live="polite"></span></div>
+      </form>
+    </div>
+    <div class="reg" id="v-hist" hidden>
+      <div class="bhead"><h2 id="htitle">History</h2><button type="button" id="hback">Back to stock</button></div>
+      <p class="sub" id="hsub"></p>
+      <div class="count"><span id="hcount"></span><span id="hmsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>#</th><th>Date</th><th>Type</th><th class="n">Qty</th><th>From</th><th>To</th><th>Serial no.</th><th>Reference</th><th class="n">Unit cost</th><th>By</th><th>Notes</th><th></th></tr></thead>
+        <tbody id="hrows"></tbody>
+      </table></div>
+    </div>
+  </section>
+  <section id="v-setup" hidden>
+    <div class="reg">
+      <h2>Setup</h2>
+      <p class="sub">Locations and stock movement types. Change a row and save it, or add one at the bottom. Turn a row off with Active rather than deleting it.</p>
+      <div class="count"><span id="umsg" role="status" aria-live="polite"></span></div>
+      <h3 class="sh">Locations</h3>
+      <div class="scroll"><table class="stack proc setup">
+        <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Active</th><th></th></tr></thead>
+        <tbody id="lrows"></tbody>
+        <tfoot><tr><td><input id="lnewcode" maxlength="12" placeholder="Code" aria-label="New location code"></td><td><input id="lnewname" maxlength="60" placeholder="Name" aria-label="New location name"></td><td><select id="lnewtype" aria-label="New location type"></select></td><td></td><td><button type="button" class="primary" id="ladd">Add</button></td></tr></tfoot>
+      </table></div>
+      <h3 class="sh">Movement types</h3>
+      <p class="hint">In adds stock to the To location, Out takes it from the From location, Transfer moves it between two. The reference label is what the reference field asks for.</p>
+      <div class="scroll"><table class="stack proc setup">
+        <thead><tr><th>Code</th><th>Name</th><th>Effect</th><th>Reference label</th><th>Reference required</th><th class="n">Order</th><th>Active</th><th></th></tr></thead>
+        <tbody id="trows"></tbody>
+        <tfoot><tr><td><input id="tnewcode" maxlength="8" placeholder="Code" aria-label="New type code"></td><td><input id="tnewname" maxlength="60" placeholder="Name" aria-label="New type name"></td><td><select id="tneweffect" aria-label="New type effect"></select></td><td><input id="tnewref" maxlength="40" placeholder="e.g. PO number" aria-label="New type reference label"></td><td><select id="tnewreq" aria-label="Reference required"><option value="N">No</option><option value="Y">Yes</option></select></td><td class="n"><input id="tnewsort" type="number" step="1" value="100" aria-label="Order"></td><td></td><td><button type="button" class="primary" id="tadd">Add</button></td></tr></tfoot>
+      </table></div>
     </div>
   </section>
   <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
@@ -415,7 +477,7 @@ async function loadLookups() {
 }
 async function loadItems(flashId) {
   PS = await api('product_supplier?select=id,product_id,supplier_id,cost_price,supplier_part_no,lead_time_days,is_default&order=id').catch(() => null);
-  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,supplier_id,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
+  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,serialised,supplier_id,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
   items = rows.map(p => ({...p, type_code: p.product_type?.code, type_label: p.product_type?.label, group_code: p.product_group?.code, group_label: p.product_group?.description, uom: p.product_uom?.description, status_code: p.product_status?.code}));
   render(flashId);
 }
@@ -441,7 +503,7 @@ function edit(id) {
   editId = id;
   psDraft = (PS || []).filter(x => x.product_id === id).sort((a, b) => b.is_default - a.is_default || a.id - b.id).map(x => ({...x})); renderPs();
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
-  $('tracked').value = i.tracked === false ? 'N' : 'Y';
+  $('tracked').value = i.tracked === false ? 'N' : 'Y'; $('serialised').value = i.serialised ? 'Y' : 'N';
   applyTypeRules();
   $('ftitle').textContent = 'Edit ' + i.sku;
   $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
@@ -468,7 +530,7 @@ async function save(e) {
   let v;
   try {
     v = {sku: txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
-      tracked: $('tracked').value !== 'N', product_status_id: idOrNull($('status').value),
+      tracked: $('tracked').value !== 'N', serialised: !$('serialised').disabled && $('serialised').value === 'Y', product_status_id: idOrNull($('status').value),
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
       batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
   } catch (err) { say(err.message, 'err'); return; }
@@ -491,7 +553,7 @@ $('type').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('sku').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
-const TABS = {edit: 'Products', bom: 'BOMs', processes: 'Processes', suppliers: 'Suppliers', customers: 'Customers'};
+const TABS = {edit: 'Products', bom: 'BOMs', processes: 'Processes', suppliers: 'Suppliers', customers: 'Customers', stock: 'Stock', setup: 'Setup'};
 let adding = false;
 const tab = () => { const h = location.hash.slice(1); return h in TABS ? h : 'edit'; };
 function show() {
@@ -506,12 +568,15 @@ function show() {
   $('v-proc').hidden = t !== 'processes';
   $('v-sup').hidden = t !== 'suppliers';
   $('v-cus').hidden = t !== 'customers';
+  $('v-stock').hidden = t !== 'stock'; $('v-setup').hidden = t !== 'setup';
+  if (t === 'stock' && C.url) showStockTab().catch(e => kmsg('Couldn’t load stock: ' + e.message, 'err'));
+  if (t === 'setup' && C.url) loadSetup().catch(e => umsg('Couldn’t load setup: ' + e.message, 'err'));
   if (t === 'customers' && C.url) { if (cusEdit == null && !cusAdding) loadCustomers().then(showCus).catch(e => cmsg('Couldn’t load customers: ' + e.message, 'err')); else showCus(); }
   if (t === 'suppliers' && C.url) { if (supEdit == null && !supAdding) loadSuppliers().then(showSup).catch(e => smsg('Couldn’t load suppliers: ' + e.message, 'err')); else showSup(); }
   document.title = TABS[t] + ' · remrp';
   if (t === 'processes' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+window.addEventListener('hashchange', () => { kView = 'list'; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
 $('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('sku').focus(); });
 // Processes tab
@@ -725,6 +790,142 @@ $('cback').addEventListener('click', () => { cusEdit = null; cusAdding = false; 
 $('cq').addEventListener('input', renderCustomers);
 $('crows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openCustomer(Number(tr.dataset.id)); });
 $('crows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openCustomer(Number(tr.dataset.id)); } });
+// ---- Setup: locations and movement types ----
+let LOCS = [], MTYPES = [];
+const LTYPES = [['stores', 'Stores'], ['wip', 'Production / WIP'], ['despatch', 'Despatch'], ['quarantine', 'Quarantine'], ['other', 'Other']];
+const EFFECTS = [['in', 'In'], ['out', 'Out'], ['transfer', 'Transfer']];
+const selOpts = (pairs, v) => pairs.map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l)}</option>`).join('');
+const yn = v => `<option value="Y"${v ? ' selected' : ''}>Yes</option><option value="N"${v ? '' : ' selected'}>No</option>`;
+function umsg(t, k) { $('umsg').textContent = t; $('umsg').className = k || ''; }
+async function loadLocTypes() {
+  [LOCS, MTYPES] = await Promise.all([api('location?select=id,code,name,location_type,active&order=code'), api('movement_type?select=id,code,name,effect,reference_label,reference_required,sort_order,active&order=sort_order,code')]);
+}
+async function loadSetup() {
+  await loadLocTypes();
+  $('lnewtype').innerHTML = selOpts(LTYPES, 'stores'); $('tneweffect').innerHTML = selOpts(EFFECTS, 'in');
+  $('lrows').innerHTML = LOCS.map(l => `<tr data-id="${esc(l.id)}"><td><input class="lc" maxlength="12" value="${esc(l.code)}" aria-label="Code"></td><td><input class="ln" maxlength="60" value="${esc(l.name)}" aria-label="Name"></td>
+    <td><select class="lt2" aria-label="Type">${selOpts(LTYPES, l.location_type)}</select></td><td><select class="la" aria-label="Active">${yn(l.active)}</select></td><td><button type="button" class="lsave">Save</button></td></tr>`).join('');
+  $('trows').innerHTML = MTYPES.map(m => `<tr data-id="${esc(m.id)}"><td><input class="tc" maxlength="8" value="${esc(m.code)}" aria-label="Code"></td><td><input class="tn" maxlength="60" value="${esc(m.name)}" aria-label="Name"></td>
+    <td><select class="te" aria-label="Effect">${selOpts(EFFECTS, m.effect)}</select></td><td><input class="tr" maxlength="40" value="${esc(m.reference_label)}" aria-label="Reference label"></td>
+    <td><select class="tq2" aria-label="Reference required">${yn(m.reference_required)}</select></td><td class="n"><input class="ts" type="number" step="1" value="${esc(m.sort_order)}" aria-label="Order"></td>
+    <td><select class="ta" aria-label="Active">${yn(m.active)}</select></td><td><button type="button" class="tsave">Save</button></td></tr>`).join('');
+}
+const setupErr = m => /duplicate key|_code_key/.test(m) ? 'That code is already in use.' : /code_check/.test(m) ? 'Codes use capital letters, numbers, + - or _ only.' : m;
+async function setupSave(path, body, label) {
+  try { await api(path.startsWith('POST ') ? path.slice(5) : path, {method: path.startsWith('POST ') ? 'POST' : 'PATCH', body}); await loadSetup(); umsg('Saved ' + label + '.', 'ok'); }
+  catch (err) { umsg(setupErr(err.message), 'err'); }
+}
+const locBody = (c, n, t) => { const code = String(c || '').trim().toUpperCase(), name = String(n || '').trim(); if (!code || !name) throw new Error('Enter a code and a name.'); return {code, name, location_type: t}; };
+const typeBody = (c, n, e, r, q, so) => { const code = String(c || '').trim().toUpperCase(), name = String(n || '').trim(); if (!code || !name) throw new Error('Enter a code and a name.'); return {code, name, effect: e, reference_label: txtOrNull(r), reference_required: q === 'Y', sort_order: Number(so) || 0}; };
+$('lrows').addEventListener('click', e => { const b = e.target.closest('.lsave'); if (!b) return; const tr = b.closest('tr'); let body;
+  try { body = {...locBody(tr.querySelector('.lc').value, tr.querySelector('.ln').value, tr.querySelector('.lt2').value), active: tr.querySelector('.la').value === 'Y'}; } catch (err) { umsg(err.message, 'err'); return; }
+  setupSave('location?id=eq.' + Number(tr.dataset.id), body, body.code); });
+$('ladd').addEventListener('click', () => { let body; try { body = locBody($('lnewcode').value, $('lnewname').value, $('lnewtype').value); } catch (err) { umsg(err.message, 'err'); return; }
+  setupSave('POST location', body, body.code); });
+$('trows').addEventListener('click', e => { const b = e.target.closest('.tsave'); if (!b) return; const tr = b.closest('tr'); let body;
+  try { body = {...typeBody(tr.querySelector('.tc').value, tr.querySelector('.tn').value, tr.querySelector('.te').value, tr.querySelector('.tr').value, tr.querySelector('.tq2').value, tr.querySelector('.ts').value), active: tr.querySelector('.ta').value === 'Y'}; } catch (err) { umsg(err.message, 'err'); return; }
+  setupSave('movement_type?id=eq.' + Number(tr.dataset.id), body, body.code); });
+$('tadd').addEventListener('click', () => { let body; try { body = typeBody($('tnewcode').value, $('tnewname').value, $('tneweffect').value, $('tnewref').value, $('tnewreq').value, $('tnewsort').value); } catch (err) { umsg(err.message, 'err'); return; }
+  setupSave('POST movement_type', body, body.code); });
+// ---- Stock: on hand, history, movements ----
+let SOH = [], kView = 'list', histId = null;
+function kmsg(t, k) { $('kmsg').textContent = t; $('kmsg').className = k || ''; }
+const tracked = () => items.filter(i => i.tracked !== false);
+const stdCost = i => { const c = bomLoaded ? productCost(i.id) : null; return c != null ? c : (i.cost_price != null ? Number(i.cost_price) : null); };
+async function showStockTab() {
+  if (!bomLoaded) await loadBom();
+  if (!LOCS.length) await loadLocTypes();
+  SOH = await api('stock_on_hand?select=product_id,location_id,qty') || [];
+  const locSel = $('kloc').value; $('kloc').innerHTML = '<option value="">All locations</option>' + LOCS.map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join(''); $('kloc').value = locSel;
+  showKView(kView);
+}
+function showKView(v) {
+  kView = v; $('v-stocklist').hidden = v !== 'list'; $('v-mvform').hidden = v !== 'form'; $('v-hist').hidden = v !== 'hist';
+  if (v === 'list') renderStock();
+}
+function renderStock() {
+  const q = $('kq').value.trim().toLowerCase(), loc = idOrNull($('kloc').value), show = $('kshow').value;
+  const locs = loc ? LOCS.filter(l => l.id === loc) : LOCS.filter(l => l.active || SOH.some(s => s.location_id === l.id));
+  const qtyAt = (pid, lid) => SOH.filter(s => s.product_id === pid && (lid == null || s.location_id === lid)).reduce((t, s) => t + Number(s.qty), 0);
+  let list = tracked().filter(i => !q || (i.sku + ' ' + i.description).toLowerCase().includes(q)).map(i => ({i, tot: loc ? qtyAt(i.id, loc) : qtyAt(i.id, null)}));
+  if (show === 'held') list = list.filter(x => x.tot !== 0); if (show === 'neg') list = list.filter(x => locs.some(l => qtyAt(x.i.id, l.id) < 0));
+  $('khead').innerHTML = `<tr><th>SKU</th><th>Description</th><th>Type</th>${locs.map(l => `<th class="n">${esc(l.code)}</th>`).join('')}<th class="n">Total</th><th>UOM</th><th class="n">Std cost</th><th class="n">Value</th></tr>`;
+  const tv = list.reduce((t, x) => t + x.tot * (stdCost(x.i) || 0), 0);
+  $('kcount').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · stock value ${gbp(tv)}`;
+  $('krows').innerHTML = list.length ? list.map(({i, tot}) => { const c = stdCost(i);
+    return `<tr data-id="${esc(i.id)}" tabindex="0"><td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td><td><span class="tag">${esc(i.type_code)}</span></td>
+    ${locs.map(l => { const v = qtyAt(i.id, l.id); return `<td class="n${v < 0 ? ' neg' : ''}">${v ? esc(fmtQty(v)) : ''}</td>`; }).join('')}
+    <td class="n${tot < 0 ? ' neg' : ''}"><b>${esc(fmtQty(tot))}</b></td><td>${esc(i.uom)}</td><td class="n">${esc(gbp(c))}</td><td class="n">${esc(gbp(c == null ? null : c * tot))}</td></tr>`; }).join('')
+    : `<tr><td colspan="${locs.length + 7}" class="empty">${tracked().length ? 'No items match.' : 'No tracked items yet.'}</td></tr>`;
+}
+// History
+const locCode = id => (LOCS.find(l => l.id === id) || {}).code || '';
+async function openHistory(pid) {
+  histId = pid; const i = byId(pid) || {};
+  $('htitle').textContent = 'History: ' + i.sku; $('hsub').textContent = i.description + (i.serialised ? ' · serialised' : ''); $('hmsg').textContent = '';
+  showKView('hist'); $('hrows').innerHTML = '<tr><td colspan="12" class="empty">Loading…</td></tr>';
+  const rows = await api('stock_movement?select=id,moved_at,movement_type_id,qty,from_location_id,to_location_id,serial_no,reference,unit_cost,entered_by,notes,reverses_id&product_id=eq.' + Number(pid) + '&order=moved_at.desc,id.desc') || [];
+  const reversed = new Set(rows.filter(r => r.reverses_id).map(r => r.reverses_id));
+  $('hcount').textContent = rows.length + ' movement' + (rows.length === 1 ? '' : 's');
+  $('hrows').innerHTML = rows.length ? rows.map(r => { const mt = MTYPES.find(m => m.id === r.movement_type_id) || {};
+    const sign = r.to_location_id && !r.from_location_id ? '+' : r.from_location_id && !r.to_location_id ? '−' : '';
+    return `<tr class="${reversed.has(r.id) ? 'rev' : ''}"><td class="n">${esc(r.id)}</td><td class="nw">${esc(new Date(r.moved_at).toLocaleDateString('en-GB'))}</td><td title="${esc(mt.name)}">${esc(mt.code)}${r.reverses_id ? ' (reversal)' : ''}</td>
+      <td class="n">${sign}${esc(fmtQty(r.qty))}</td><td>${esc(locCode(r.from_location_id))}</td><td>${esc(locCode(r.to_location_id))}</td><td>${esc(r.serial_no)}</td><td>${esc(r.reference)}</td>
+      <td class="n">${esc(money(r.unit_cost, 2))}</td><td>${esc(r.entered_by)}</td><td>${esc(r.notes)}</td>
+      <td>${r.reverses_id || reversed.has(r.id) ? '' : `<button type="button" class="hrev" data-id="${esc(r.id)}">Reverse</button>`}</td></tr>`; }).join('')
+    : '<tr><td colspan="12" class="empty">No movements yet.</td></tr>';
+}
+$('hrows').addEventListener('click', async e => { const b = e.target.closest('.hrev'); if (!b) return;
+  if (!confirm('Reverse movement #' + b.dataset.id + '? This posts an equal and opposite movement.')) return;
+  b.disabled = true;
+  try { await api('stock_movement', {method: 'POST', body: {reverses_id: Number(b.dataset.id), movement_type_id: 0, product_id: histId, qty: 1, entered_by: txtOrNull(localStorage.getItem('remrp_by'))}}); SOH = await api('stock_on_hand?select=product_id,location_id,qty') || []; await openHistory(histId); $('hmsg').textContent = 'Reversed #' + b.dataset.id + '.'; $('hmsg').className = 'ok'; }
+  catch (err) { $('hmsg').textContent = mvErr(err.message); $('hmsg').className = 'err'; b.disabled = false; } });
+$('hback').addEventListener('click', () => showKView('list'));
+// New movement
+const mvType = () => MTYPES.find(m => m.id === Number($('mvtype').value)) || {};
+const mvItem = () => { const s = $('mvitem').value.trim().toUpperCase(); return tracked().find(i => i.sku.toUpperCase() === s); };
+function mvTypeChanged() {
+  const t = mvType(), e = t.effect;
+  $('mvfromwrap').hidden = e === 'in'; $('mvtowrap').hidden = e === 'out';
+  $('mvrefwrap').hidden = !t.reference_label; $('mvreflabel').textContent = t.reference_label || 'Reference'; $('mvrefreq').hidden = !t.reference_required;
+  $('mvhint').textContent = e === 'in' ? 'Adds stock to the To location.' : e === 'out' ? 'Takes stock from the From location.' : 'Moves stock from one location to another.';
+}
+function mvItemChanged() { const i = mvItem(); $('mvserialwrap').hidden = !(i && i.serialised); if (i && i.serialised) $('mvqty').value = 1; $('mvqty').disabled = !!(i && i.serialised); }
+function openMovement() {
+  const active = MTYPES.filter(m => m.active), locs = LOCS.filter(l => l.active);
+  $('mvtype').innerHTML = active.map(m => `<option value="${esc(m.id)}">${esc(m.code)} · ${esc(m.name)}</option>`).join('');
+  const lo = locs.map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join('');
+  $('mvfrom').innerHTML = lo; $('mvto').innerHTML = lo;
+  $('mvitemlist').innerHTML = tracked().map(i => `<option value="${esc(i.sku)}">${esc(i.description)}</option>`).join('');
+  for (const id of ['mvitem', 'mvserial', 'mvref', 'mvnotes']) $(id).value = '';
+  $('mvqty').value = 1; $('mvqty').disabled = false; $('mvdate').value = new Date().toISOString().slice(0, 10); $('mvby').value = localStorage.getItem('remrp_by') || '';
+  $('mvmsg').textContent = ''; mvTypeChanged(); mvItemChanged(); showKView('form'); $('mvtype').focus();
+}
+const mvErr = m => { const x = String(m).match(/(needs a [^"]*?|is serialised[^"]*?|moves one at a time[^"]*?|is not a tracked item[^"]*?|transfer needs two different locations|has already been reversed|is itself a reversal|cannot be changed[^"]*?)(?:"|$)/); return x ? x[0].replace(/"$/, '') : 'Could not save: ' + String(m).slice(0, 200); };
+async function postMovement(e) {
+  e.preventDefault();
+  const t = mvType(), i = mvItem(), qty = Number($('mvqty').value), m = s => { $('mvmsg').textContent = s; $('mvmsg').className = 'err'; };
+  if (!t.id) return m('Choose a movement type.'); if (!i) return m('Pick a tracked item from the list.'); if (!(qty > 0)) return m('Qty must be more than zero.');
+  if (t.reference_required && !$('mvref').value.trim()) return m('Enter the ' + t.reference_label.toLowerCase() + '.');
+  if (i.serialised && !$('mvserial').value.trim()) return m('Enter the serial number.');
+  if (t.effect === 'transfer' && $('mvfrom').value === $('mvto').value) return m('Choose two different locations.');
+  const by = txtOrNull($('mvby').value); if (by) localStorage.setItem('remrp_by', by);
+  const d = $('mvdate').value, today = new Date().toISOString().slice(0, 10);
+  const body = {movement_type_id: t.id, product_id: i.id, qty, from_location_id: t.effect === 'in' ? null : Number($('mvfrom').value), to_location_id: t.effect === 'out' ? null : Number($('mvto').value),
+    serial_no: i.serialised ? txtOrNull($('mvserial').value) : null, reference: t.reference_label ? txtOrNull($('mvref').value) : null, notes: txtOrNull($('mvnotes').value), entered_by: by,
+    unit_cost: stdCost(i), moved_at: d && d !== today ? new Date(d + 'T12:00:00').toISOString() : undefined};
+  $('mvsave').disabled = true;
+  try { await api('stock_movement', {method: 'POST', body}); SOH = await api('stock_on_hand?select=product_id,location_id,qty') || []; showKView('list'); kmsg('Posted ' + t.code + ' ' + fmtQty(qty) + ' × ' + i.sku + '.', 'ok'); }
+  catch (err) { m(mvErr(err.message)); } finally { $('mvsave').disabled = false; }
+}
+$('knew').addEventListener('click', openMovement);
+$('mvback').addEventListener('click', () => showKView('list'));
+$('mvf').addEventListener('submit', postMovement);
+$('mvtype').addEventListener('change', mvTypeChanged);
+$('mvitem').addEventListener('input', mvItemChanged);
+$('kq').addEventListener('input', renderStock); $('kloc').addEventListener('change', renderStock); $('kshow').addEventListener('change', renderStock);
+$('krows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openHistory(Number(tr.dataset.id)).catch(err => kmsg(err.message, 'err')); });
+$('krows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openHistory(Number(tr.dataset.id)); } });
 // ---- BOMs tab ----
 // bom_rule says which component kinds a parent type may hold (product type codes or PROCESS); bom_line holds the lines.
 let bomRules = [], bomLines = [], bomEdit = null, draft = [], bomLoaded = false;
