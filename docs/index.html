@@ -233,7 +233,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
           <legend>Supplier</legend>
           <label class="wide"><span class="lt">Name <span class="req" aria-hidden="true">*</span></span><input id="sname" maxlength="120" autocomplete="off"></label>
           <label>Status <select id="sactive"><option value="Y">Active</option><option value="N">Inactive</option></select></label>
-          <label>Currency <input id="scurrency" maxlength="3" autocomplete="off"></label>
+          <label>Currency <select id="scurrency"></select></label>
           <label>Xero contact id <input id="sxero" maxlength="60" autocomplete="off"></label>
         </fieldset>
         <fieldset>
@@ -576,7 +576,10 @@ $('psrows').addEventListener('change', psCostLink);
 // ---- Suppliers ----
 let SUP = [], supEdit = null, supAdding = false;
 const supName = i => (SUP.find(x => x.id === i.supplier_id) || {}).name || i.supplier_name || '';
-async function loadSuppliers() { SUP = await api('supplier?select=id,name,contact_name,email,phone,address,currency,xero_contact_id,active&order=name') || []; }
+let CUR = [];
+async function loadSuppliers() {
+  CUR = await api('currency?select=code,name,symbol,active&order=code').catch(() => []) || [];
+  SUP = await api('supplier?select=id,name,contact_name,email,phone,address,currency,xero_contact_id,active&order=name') || []; }
 function fillSupplierSelect(sel, current) {
   sel.innerHTML = '<option value="">None</option>' + SUP.filter(x => x.active || x.id === current).map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.active ? '' : ' (inactive)'}</option>`).join('');
   sel.value = current ?? '';
@@ -600,9 +603,10 @@ function showSup() {
 }
 function openSupplier(id) {
   const x = id != null ? SUP.find(y => y.id === id) : null;
+  $('scurrency').innerHTML = CUR.filter(c => c.active || (x && c.code === x.currency)).map(c => `<option value="${esc(c.code)}">${esc(c.code)} · ${esc(c.name)}</option>`).join('');
   supEdit = x ? x.id : null; supAdding = !x;
   for (const [el, col] of Object.entries(SF)) $(el).value = x ? (x[col] ?? '') : '';
-  if (!x) $('scurrency').value = 'GBP';
+  if (!x || !$('scurrency').value) $('scurrency').value = 'GBP';
   $('sactive').value = x && !x.active ? 'N' : 'Y';
   $('stitle').textContent = x ? 'Edit ' + x.name : 'New supplier';
   $('sfmsg').textContent = ''; showSup(); $('sname').focus();
