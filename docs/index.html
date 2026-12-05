@@ -49,6 +49,7 @@ table.bt .tg{display:inline-block;width:1.2em;min-height:0;padding:0;border:0;ba
 table.bt tr.shut .tg{transform:rotate(-90deg)}
 table.bt .tg.none{visibility:hidden;cursor:default}
 table.bt tr[hidden]{display:none}
+table.bt .bedit.sm{min-height:0;padding:1px 8px;font-size:12px;margin-left:6px;vertical-align:baseline}
 td.mv{white-space:nowrap}td.mv button{min-height:40px;min-width:40px;padding:0;margin-right:4px}
 td.seq{color:var(--mute)}
 details.bom.flash{animation:fl 1.6s ease-out}
@@ -473,10 +474,11 @@ function treeRows(parentId, prefix, depth, seen) {
   const ls = bomLines.filter(l => l.parent_product_id === parentId).sort((a, b) => a.sort_order - b.sort_order);
   if (depth > 6) return '';
   return ls.map((l, i) => {
+    const canBom = l.component_product_id && bomRules.some(r => r.parent_type_code === lineLabel(l).type);
     const x = lineLabel(l), no = prefix ? prefix + '.' + (i + 1) : String(i + 1);
     const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeRows(l.component_product_id, no, depth + 1, new Set([...seen, l.component_product_id])) : '';
     return `<tr data-no="${no}"><td style="padding-left:${8 + depth * 22}px"><span class="lg"><span class="no">${no}</span><span><span class="tag">${esc(x.type)}</span></span>`
-      + `<span><button type="button" class="tg${kids ? '' : ' none'}" aria-label="Fold">▾</button><b>${esc(x.name)}</b> ${esc(x.desc)}</span></span></td>`
+      + `<span><button type="button" class="tg${kids ? '' : ' none'}" aria-label="Fold">▾</button><b>${esc(x.name)}</b> ${esc(x.desc)}${canBom ? ` <button type="button" class="bedit sm" data-id="${esc(l.component_product_id)}">${kids ? 'Edit BOM' : 'Add BOM'}</button>` : ''}</span></span></td>`
       + `<td class="q">${esc(fmtQty(l.qty))}</td><td class="u">${esc(x.unit)}</td></tr>` + kids;
   }).join('');
 }
