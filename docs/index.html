@@ -221,20 +221,19 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
       <div class="tools"><input id="sq" type="search" placeholder="Search name, contact or email" aria-label="Search suppliers"></div>
       <div class="count"><span id="scount"></span><span id="smsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Phone</th><th>Currency</th><th class="n">Lead time (days)</th><th class="n">Items</th><th>Status</th></tr></thead>
-        <tbody id="srows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+        <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Phone</th><th>Currency</th><th class="n">Items</th><th>Status</th></tr></thead>
+        <tbody id="srows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
     <div class="card" id="v-supform" hidden>
       <h2 id="stitle">New supplier</h2>
-      <p class="sub">Name is required. Lead time is the default for this supplier's items.</p>
+      <p class="sub">Name is required. Lead times are set per item, on each item's Suppliers table.</p>
       <form id="sform" novalidate>
         <fieldset>
           <legend>Supplier</legend>
           <label class="wide"><span class="lt">Name <span class="req" aria-hidden="true">*</span></span><input id="sname" maxlength="120" autocomplete="off"></label>
           <label>Status <select id="sactive"><option value="Y">Active</option><option value="N">Inactive</option></select></label>
           <label>Currency <input id="scurrency" maxlength="3" autocomplete="off"></label>
-          <label>Lead time (days) <input id="slead" type="number" min="0" step="1" inputmode="numeric"></label>
           <label>Xero contact id <input id="sxero" maxlength="60" autocomplete="off"></label>
         </fieldset>
         <fieldset>
@@ -573,16 +572,16 @@ async function savePs(pid, rows) {
 $('psadd').addEventListener('click', () => { psSync(); psDraft.push({supplier_id: null, cost_price: '', supplier_part_no: null, lead_time_days: '', is_default: !psDraft.length}); renderPs(); $('psrows').querySelector('tr:last-child .pssup').focus(); });
 $('psrows').addEventListener('click', e => { if (!e.target.closest('.psrm')) return; psSync(); const i = Number(e.target.closest('tr').dataset.i); const wasDef = psDraft[i].is_default; psDraft.splice(i, 1); if (wasDef && psDraft.length) psDraft[0].is_default = true; renderPs(); });
 $('psrows').addEventListener('input', psCostLink);
-$('psrows').addEventListener('change', e => { psCostLink(); if (!e.target.matches('.pssup')) return; const tr = e.target.closest('tr'), sp = SUP.find(y => y.id === Number(e.target.value)), lead = tr.querySelector('.pslead'); if (sp && sp.lead_time_days != null && !lead.value) lead.value = sp.lead_time_days; });
+$('psrows').addEventListener('change', psCostLink);
 // ---- Suppliers ----
 let SUP = [], supEdit = null, supAdding = false;
 const supName = i => (SUP.find(x => x.id === i.supplier_id) || {}).name || i.supplier_name || '';
-async function loadSuppliers() { SUP = await api('supplier?select=id,name,contact_name,email,phone,address,currency,lead_time_days,xero_contact_id,active&order=name') || []; }
+async function loadSuppliers() { SUP = await api('supplier?select=id,name,contact_name,email,phone,address,currency,xero_contact_id,active&order=name') || []; }
 function fillSupplierSelect(sel, current) {
   sel.innerHTML = '<option value="">None</option>' + SUP.filter(x => x.active || x.id === current).map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.active ? '' : ' (inactive)'}</option>`).join('');
   sel.value = current ?? '';
 }
-const SF = {sname: 'name', scontact: 'contact_name', semail: 'email', sphone: 'phone', saddress: 'address', scurrency: 'currency', slead: 'lead_time_days', sxero: 'xero_contact_id'};
+const SF = {sname: 'name', scontact: 'contact_name', semail: 'email', sphone: 'phone', saddress: 'address', scurrency: 'currency', sxero: 'xero_contact_id'};
 function smsg(t, k) { $('smsg').textContent = t; $('smsg').className = k || ''; }
 function renderSuppliers() {
   const q = $('sq').value.trim().toLowerCase();
@@ -591,8 +590,8 @@ function renderSuppliers() {
   $('scount').textContent = `${list.length} of ${SUP.length} supplier${SUP.length === 1 ? '' : 's'}`;
   $('srows').innerHTML = list.length ? list.map(x => `<tr data-id="${esc(x.id)}" tabindex="0" class="${x.active ? '' : 'off'}">
     <td class="sku">${esc(x.name)}</td><td>${esc(x.contact_name)}</td><td>${esc(x.email)}</td><td class="nw">${esc(x.phone)}</td>
-    <td>${esc(x.currency)}</td><td class="n">${esc(x.lead_time_days)}</td><td class="n">${used(x.id)}</td><td>${x.active ? 'Active' : 'Inactive'}</td></tr>`).join('')
-    : `<tr><td colspan="8" class="empty">${SUP.length ? 'No suppliers match.' : 'No suppliers yet. Use New supplier to add one.'}</td></tr>`;
+    <td>${esc(x.currency)}</td><td class="n">${used(x.id)}</td><td>${x.active ? 'Active' : 'Inactive'}</td></tr>`).join('')
+    : `<tr><td colspan="7" class="empty">${SUP.length ? 'No suppliers match.' : 'No suppliers yet. Use New supplier to add one.'}</td></tr>`;
 }
 function showSup() {
   const form = supEdit != null || supAdding;
@@ -615,7 +614,7 @@ async function saveSupplier(e) {
   if (!/^[A-Z]{3}$/.test(cur)) { $('sfmsg').textContent = 'Currency must be a 3-letter code, such as GBP or EUR.'; $('sfmsg').className = 'err'; return; }
   let b;
   try { b = {name, contact_name: txtOrNull($('scontact').value), email: txtOrNull($('semail').value), phone: txtOrNull($('sphone').value), address: txtOrNull($('saddress').value),
-    currency: cur, lead_time_days: numOrNull($('slead').value, true), xero_contact_id: txtOrNull($('sxero').value), active: $('sactive').value !== 'N'}; }
+    currency: cur, xero_contact_id: txtOrNull($('sxero').value), active: $('sactive').value !== 'N'}; }
   catch (err) { $('sfmsg').textContent = err.message; $('sfmsg').className = 'err'; return; }
   $('ssave').disabled = true;
   try {
