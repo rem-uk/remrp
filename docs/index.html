@@ -106,6 +106,10 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         <label><span class="lt">Supplier <span class="req" aria-hidden="true" hidden>*</span></span><input id="supplier" data-field="supplier_name" maxlength="120"></label>
         <label><span class="lt">Supplier part no. <span class="req" aria-hidden="true" hidden>*</span></span><input id="partno" data-field="supplier_part_no" maxlength="60"></label>
       </fieldset>
+      <fieldset class="dyn">
+        <legend>Manufacturing</legend>
+        <label><span class="lt">Batch qty <span class="req" aria-hidden="true" hidden>*</span></span><input id="batch" data-field="batch_qty" type="number" min="0" step="0.001" inputmode="decimal"></label>
+      </fieldset>
       <fieldset>
         <legend>Other</legend>
         <label><span class="lt">Lead time (days) <span class="req" aria-hidden="true" hidden>*</span></span><input id="lead" data-field="lead_time_days" type="number" min="0" step="1" inputmode="numeric"></label>
@@ -128,8 +132,8 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
     <div class="count"><span id="count"></span><span id="lmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
       <table class="stack">
-        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Tracked</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th>Notes</th></tr></thead>
-        <tbody id="rows"><tr><td colspan="12" class="empty">Loading…</td></tr></tbody>
+        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Tracked</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th class="n">Batch qty</th><th>Notes</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="13" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -195,7 +199,7 @@ async function loadLookups() {
   applyTypeRules();
 }
 async function loadItems(flashId) {
-  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
+  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
   items = rows.map(p => ({...p, type_code: p.product_type?.code, type_label: p.product_type?.label, group_code: p.product_group?.code, group_label: p.product_group?.description, uom: p.product_uom?.description, status_code: p.product_status?.code}));
   render(flashId);
 }
@@ -210,11 +214,11 @@ function render(flashId) {
     <td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>
     <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
     <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(i.cost_price, 2))}</td>
-    <td>${esc(i.supplier_name)}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td>
+    <td>${esc(i.supplier_name)}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td><td class="n">${esc(i.batch_qty == null ? '' : Number(i.batch_qty))}</td>
     <td class="notes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
-    : `<tr><td colspan="12" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
+    : `<tr><td colspan="13" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
-const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',supplier:'supplier_name',partno:'supplier_part_no',lead:'lead_time_days',notes:'notes'};
+const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',supplier:'supplier_name',partno:'supplier_part_no',lead:'lead_time_days',batch:'batch_qty',notes:'notes'};
 function edit(id) {
   const i = items.find(x => x.id === id); if (!i) return;
   editId = id;
@@ -249,7 +253,7 @@ async function save(e) {
       tracked: $('tracked').value !== 'N', product_subtype_id: null, product_status_id: idOrNull($('status').value),
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
       supplier_name: $('supplier').disabled ? null : txtOrNull($('supplier').value), supplier_part_no: $('partno').disabled ? null : txtOrNull($('partno').value),
-      lead_time_days: numOrNull($('lead').value, true), notes: txtOrNull($('notes').value)};
+      lead_time_days: $('lead').disabled ? null : numOrNull($('lead').value, true), batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
   } catch (err) { say(err.message, 'err'); return; }
   $('save').disabled = true; say('Saving…');
   try {
@@ -287,14 +291,14 @@ $('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) edit(Number(tr.dataset.id)); } });
 
 (async () => {
-  if (!C.url || !C.anonKey) { $('conn').textContent = 'Not configured: set the Supabase URL and public key in config.js.'; $('rows').innerHTML = '<tr><td colspan="12" class="empty">Not connected.</td></tr>'; return; }
+  if (!C.url || !C.anonKey) { $('conn').textContent = 'Not configured: set the Supabase URL and public key in config.js.'; $('rows').innerHTML = '<tr><td colspan="13" class="empty">Not connected.</td></tr>'; return; }
   try {
     await loadLookups(); await loadItems();
     $('conn').textContent = 'Live: ' + (C.label || 'Supabase');
     $('save').disabled = false;
   } catch (err) {
     $('conn').textContent = 'Couldn’t load from Supabase: ' + String(err && (err.message || err.code || err)).slice(0, 200);
-    $('rows').innerHTML = '<tr><td colspan="12" class="empty">Not connected.</td></tr>';
+    $('rows').innerHTML = '<tr><td colspan="13" class="empty">Not connected.</td></tr>';
   }
 })();
 }
