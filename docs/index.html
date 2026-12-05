@@ -181,9 +181,10 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
   </section>
   <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
     <div class="bhead"><h2 id="btitle">BOMs</h2><button type="button" class="primary" id="bnew">New BOM</button></div>
-    <p class="sub">Finished goods that have a BOM. Open a row to see its tree; Edit to change it. Qty multiplies the item's unit of measure.</p>
+    <p class="sub">Items that have a BOM (finished goods, sub assemblies and manufactured items). Open a row to see its tree; Edit to change it. Qty multiplies the item's unit of measure.</p>
     <div class="tools">
-      <input id="bq" type="search" placeholder="Search finished goods" aria-label="Search finished goods">
+      <input id="bq" type="search" placeholder="Search SKU or description" aria-label="Search BOMs">
+      <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="SA">Sub assemblies</option><option value="MI">Manufactured items</option></select>
       <button type="button" id="bexpand">Expand all</button><button type="button" id="bcollapse">Collapse all</button>
     </div>
     <div class="count"><span id="bcount"></span><span id="blmsg" role="status" aria-live="polite"></span></div>
@@ -191,17 +192,19 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
   </section>
   <section class="card" id="v-bomedit" aria-labelledby="betitle" hidden>
     <h2 id="betitle">New BOM</h2>
-    <p class="sub" id="besub">Set up the finished good, then add its lines: existing items, processes, or new items made on the spot.</p>
+    <p class="sub" id="besub">Choose the item that owns the BOM, then add its lines: existing items, processes, or new items made on the spot.</p>
     <form id="bf" novalidate>
       <fieldset>
-        <legend>Finished good</legend>
-        <label class="wide" id="bfgwrap">Start from <select id="bfg"></select><span class="hint">Pick a finished good that has no BOM yet, or create a new one.</span></label>
+        <legend>Item that owns the BOM</legend>
+        <label>Type <select id="btype"></select></label>
+        <label class="wide" id="bfgwrap">Start from <select id="bfg"></select><span class="hint" id="bfghint"></span></label>
         <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="bsku" maxlength="40" autocomplete="off"></label>
         <label>Status <select id="bstatus"></select></label>
         <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="bdesc" maxlength="200" autocomplete="off"></label>
         <label>Group <select id="bgroup"></select></label>
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="buom"></select></label>
         <label>Tracked <select id="btracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
+        <label id="bbatchwrap"><span class="lt">Batch qty <span class="req" id="bbatchreq" aria-hidden="true" hidden>*</span></span><input id="bbatch" type="number" min="0" step="0.001" inputmode="decimal"></label>
         <label class="wide">Notes <textarea id="bnotes" maxlength="2000"></textarea></label>
       </fieldset>
       <fieldset class="block">
@@ -219,6 +222,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
           <label>Qty <input id="bqty" type="number" min="0" step="0.0001" inputmode="decimal" value="1"></label>
           <button type="button" id="baddline">Add line</button>
         </div>
+        <p class="hint" id="bkindhint"></p>
         <div id="bnp" class="np" hidden>
           <p class="hint">The new item is created when you save the BOM.</p>
           <div class="npgrid">
@@ -465,17 +469,19 @@ function treeHtml(parentId, depth, seen) {
     return `<li><span class="tq">${esc(fmtQty(l.qty))} ${esc(x.unit)}</span> <span class="tag">${esc(x.type)}</span> <b>${esc(x.name)}</b> ${esc(x.desc)}${kids}</li>`;
   }).join('') + '</ul>';
 }
+const parentTypes = () => L.type.filter(t => bomRules.some(r => r.parent_type_code === t.code));
+const parentCode = () => (L.type.find(t => t.id === Number($('btype').value)) || {}).code || 'FG';
 function renderBomList() {
-  const q = $('bq').value.trim().toLowerCase();
-  const parents = [...new Set(bomLines.map(l => l.parent_product_id))].map(byId).filter(p => p && p.type_code === 'FG')
-    .filter(p => !q || (p.sku + ' ' + p.description).toLowerCase().includes(q)).sort((a, b) => a.sku.localeCompare(b.sku));
-  const total = [...new Set(bomLines.map(l => l.parent_product_id))].map(byId).filter(p => p && p.type_code === 'FG').length;
-  $('bcount').textContent = `${parents.length} of ${total} BOM${total === 1 ? '' : 's'}`;
+  const q = $('bq').value.trim().toLowerCase(), ft = $('bftype').value;
+  const all = [...new Set(bomLines.map(l => l.parent_product_id))].map(byId).filter(Boolean);
+  const parents = all.filter(p => (!ft || p.type_code === ft) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
+    .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'SA', 'MI'].indexOf(a.type_code) - ['FG', 'SA', 'MI'].indexOf(b.type_code));
+  $('bcount').textContent = `${parents.length} of ${all.length} BOM${all.length === 1 ? '' : 's'}`;
   $('btree').innerHTML = parents.length ? parents.map(p => `<details class="bom" data-id="${esc(p.id)}"><summary>
-      <span class="sku">${esc(p.sku)}</span> <span class="bdesc">${esc(p.description)}</span>
+      <span class="tag">${esc(p.type_code)}</span> <span class="sku">${esc(p.sku)}</span> <span class="bdesc">${esc(p.description)}</span>
       <span class="count">${bomLines.filter(l => l.parent_product_id === p.id).length} lines</span>
       <button type="button" class="bedit" data-id="${esc(p.id)}">Edit</button></summary>${treeHtml(p.id, 0, new Set([p.id]))}</details>`).join('')
-    : `<p class="empty">${total ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</p>`;
+    : `<p class="empty">${all.length ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</p>`;
 }
 function fillBomSelects() {
   $('bstatus').innerHTML = opt(L.status, 'description');
@@ -483,18 +489,38 @@ function fillBomSelects() {
   $('buom').innerHTML = opt(L.uom, 'description', 'Choose…');
   $('npuom').innerHTML = opt(L.uom, 'description', 'Choose…');
   $('npgroup').innerHTML = opt(L.group, 'description', 'None');
-  const kinds = allowedKinds('FG');
+  $('btype').innerHTML = opt(parentTypes(), 'label');
+  $('bproc').innerHTML = procs.map(p => `<option value="${esc(p.id)}">${esc(p.process)}</option>`).join('');
+}
+// Everything that depends on the type of the item that owns the BOM (from bom_rule and field_rule).
+function parentTypeChanged() {
+  const code = parentCode(), kinds = allowedKinds(code);
+  const tl = (L.type.find(t => t.code === code) || {}).label || code;
+  $('bnp').hidden = true;
   $('nptype').innerHTML = opt(L.type.filter(t => kinds.has(t.code)), 'label', 'Choose…');
   $('bkind').querySelector('[value=process]').hidden = !kinds.has('PROCESS');
-  $('bproc').innerHTML = procs.map(p => `<option value="${esc(p.id)}">${esc(p.process)}</option>`).join('');
-  $('bpicklist').innerHTML = items.filter(i => kinds.has(i.type_code)).map(i => `<option value="${esc(i.sku)}">${esc(i.description)} (${esc(i.type_code)}${i.status_code === '0' ? ', inactive' : ''})</option>`).join('');
+  if ($('bkind').value === 'process' && !kinds.has('PROCESS')) $('bkind').value = 'product';
   const withBom = new Set(bomLines.map(l => l.parent_product_id));
-  $('bfg').innerHTML = '<option value="">New finished good</option>' + items.filter(i => i.type_code === 'FG' && !withBom.has(i.id)).map(i => `<option value="${esc(i.id)}">${esc(i.sku)} · ${esc(i.description)}</option>`).join('');
+  $('bfg').innerHTML = `<option value="">New ${esc(tl.toLowerCase())}</option>` + items.filter(i => i.type_code === code && !withBom.has(i.id)).map(i => `<option value="${esc(i.id)}">${esc(i.sku)} · ${esc(i.description)}</option>`).join('');
+  $('bfghint').textContent = `Pick a ${tl.toLowerCase()} that has no BOM yet, or create a new one.`;
+  fillPick();
+  const bm = (RULES.find(r => r.type_code === code && r.field_name === 'batch_qty') || {}).mode || 'hidden';
+  $('bbatchwrap').hidden = bm === 'hidden'; $('bbatchreq').hidden = bm !== 'required'; if (bm === 'hidden') $('bbatch').value = '';
+  $('bkindhint').textContent = 'Allowed in a ' + code + ' BOM: ' + [...kinds].map(k => k === 'PROCESS' ? 'processes' : k).join(', ') + '.';
+  const before = draft.length;
+  draft = draft.filter(d => d.process_id ? kinds.has('PROCESS') : kinds.has(d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code));
+  if (draft.length < before) bmsg('Removed lines that a ' + code + ' BOM cannot hold.', 'err');
+  kindChanged(); renderDraft();
+}
+function fillPick() {
+  const kinds = allowedKinds(parentCode()), self = (bomEdit && bomEdit.fgId) || idOrNull($('bfg').value);
+  $('bpicklist').innerHTML = items.filter(i => kinds.has(i.type_code) && i.id !== self).map(i => `<option value="${esc(i.sku)}">${esc(i.description)} (${esc(i.type_code)}${i.status_code === '0' ? ', inactive' : ''})</option>`).join('');
 }
 function setFg(p) {
   $('bsku').value = p ? p.sku : ''; $('bdesc').value = p ? p.description : ''; $('bnotes').value = p ? (p.notes || '') : '';
   $('bgroup').value = p && p.product_group_id ? p.product_group_id : ''; $('buom').value = p ? p.product_uom_id : '';
   $('btracked').value = p && p.tracked === false ? 'N' : 'Y';
+  $('bbatch').value = p && p.batch_qty != null ? Number(p.batch_qty) : '';
   const active = L.status.find(s => s.code === '1'); $('bstatus').value = p ? p.product_status_id : (active ? active.id : '');
 }
 function openBomEditor(fgId) {
@@ -502,11 +528,13 @@ function openBomEditor(fgId) {
   bomEdit = {fgId: fgId || null};
   const p = fgId ? byId(fgId) : null;
   draft = fgId ? bomLines.filter(l => l.parent_product_id === fgId).map(l => ({component_product_id: l.component_product_id, process_id: l.process_id, qty: Number(l.qty)})) : [];
-  $('bfgwrap').hidden = !!fgId; $('bfg').value = '';
+  $('btype').value = p ? p.product_type_id : (L.type.find(t => t.code === 'FG') || {}).id; $('btype').disabled = !!p;
+  $('bfgwrap').hidden = !!fgId; bmsg('');
+  parentTypeChanged(); $('bfg').value = '';
   setFg(p);
   $('betitle').textContent = p ? 'Edit BOM: ' + p.sku : 'New BOM';
   $('bkind').value = 'product'; kindChanged(); $('bqty').value = 1; $('bpick').value = '';
-  bmsg(''); renderDraft(); show(); (p ? $('bpick') : $('bsku')).focus();
+  renderDraft(); show(); (p ? $('bpick') : $('bsku')).focus();
 }
 function renderDraft() {
   $('blines').innerHTML = draft.length ? draft.map((d, i) => {
@@ -538,9 +566,10 @@ function addLine() {
   if (!qs || !Number.isFinite(qty) || qty <= 0) { bmsg('Qty must be more than zero.', 'err'); $('bqty').focus(); return; }
   let d;
   if (k === 'product') {
-    const s = $('bpick').value.trim().toUpperCase(), kinds = allowedKinds('FG');
-    const it = items.find(i => i.sku.toUpperCase() === s && kinds.has(i.type_code));
-    if (!it) { bmsg('Pick an item from the list (SA, MI or RM).', 'err'); $('bpick').focus(); return; }
+    const s = $('bpick').value.trim().toUpperCase(), kinds = allowedKinds(parentCode());
+    const self = bomEdit.fgId || idOrNull($('bfg').value);
+    const it = items.find(i => i.sku.toUpperCase() === s && kinds.has(i.type_code) && i.id !== self);
+    if (!it) { bmsg('Pick an item from the list (' + [...kinds].filter(k => k !== 'PROCESS').join(', ') + ').', 'err'); $('bpick').focus(); return; }
     d = {component_product_id: it.id, qty};
   } else if (k === 'process') {
     if (!$('bproc').value) { bmsg('Pick a process.', 'err'); return; }
@@ -568,10 +597,12 @@ function addLine() {
 }
 async function saveBom(e) {
   e.preventDefault();
-  const fg = {id: bomEdit.fgId || idOrNull($('bfg').value), sku: txtOrNull($('bsku').value), description: txtOrNull($('bdesc').value),
+  let batch; try { batch = $('bbatchwrap').hidden ? null : numOrNull($('bbatch').value); } catch (err) { bmsg(err.message, 'err'); return; }
+  const fg = {id: bomEdit.fgId || idOrNull($('bfg').value), product_type_id: idOrNull($('btype').value), batch_qty: batch, sku: txtOrNull($('bsku').value), description: txtOrNull($('bdesc').value),
     product_status_id: idOrNull($('bstatus').value), product_group_id: idOrNull($('bgroup').value), product_uom_id: idOrNull($('buom').value),
     tracked: $('btracked').value !== 'N', notes: txtOrNull($('bnotes').value)};
   const miss = [['SKU', fg.sku], ['description', fg.description], ['unit of measure', fg.product_uom_id]].filter(x => !x[1]).map(x => x[0]);
+  if (!$('bbatchreq').hidden && batch == null) miss.push('batch qty');
   if (miss.length) { bmsg('Please fill in: ' + miss.join(', ') + '.', 'err'); return; }
   if (!draft.length) { bmsg('Add at least one line.', 'err'); return; }
   for (const [i, el] of [...document.querySelectorAll('#blines .dq')].entries()) { const n = Number(el.value); if (!(n > 0)) { bmsg('Every qty must be more than zero.', 'err'); el.focus(); return; } draft[i].qty = n; }
@@ -585,7 +616,7 @@ async function saveBom(e) {
   } catch (err) {
     const m = String(err.message || err);
     bmsg(/save_bom/.test(m) && /function|schema cache/i.test(m) ? 'The save-BOM function isn’t installed yet: run bom_uom_and_save.sql in Supabase.'
-      : /product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : 'Could not save: ' + m.slice(0, 200), 'err');
+      : /product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : /circular BOM|cannot have|is required for type/.test(m) ? m.replace(/^.*?((That would|A \w+ item|\S[^:]*is required)[^\n]*?)(\s*\(?SQLSTATE.*)?$/s, '$1') : 'Could not save: ' + m.slice(0, 200), 'err');
   } finally { $('bsave').disabled = false; }
 }
 $('bnew').addEventListener('click', () => openBomEditor(null));
@@ -593,7 +624,9 @@ $('btree').addEventListener('click', e => { const b = e.target.closest('.bedit')
 $('bexpand').addEventListener('click', () => document.querySelectorAll('#btree details').forEach(d => d.open = true));
 $('bcollapse').addEventListener('click', () => document.querySelectorAll('#btree details').forEach(d => d.open = false));
 $('bq').addEventListener('input', renderBomList);
-$('bfg').addEventListener('change', () => setFg($('bfg').value ? byId(Number($('bfg').value)) : null));
+$('bftype').addEventListener('change', renderBomList);
+$('btype').addEventListener('change', parentTypeChanged);
+$('bfg').addEventListener('change', () => { setFg($('bfg').value ? byId(Number($('bfg').value)) : null); fillPick(); const self = idOrNull($('bfg').value); draft = draft.filter(d => !self || d.component_product_id !== self); renderDraft(); });
 $('bkind').addEventListener('change', kindChanged);
 $('nptype').addEventListener('change', npTypeChanged);
 $('baddline').addEventListener('click', addLine);
