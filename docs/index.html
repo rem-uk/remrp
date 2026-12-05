@@ -35,7 +35,7 @@ nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .card{background:var(--plane);padding:clamp(18px,3vw,32px) max(4vw,16px)}
 .card h2,.reg h2{font-size:20px;margin:0 0 4px;font-weight:600}
 .sub{color:var(--mute);font-size:14px;margin:0 0 18px}
-fieldset{border:0;border-top:1px solid var(--line);margin:0 0 6px;padding:14px 0 4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 16px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0 0 6px;padding:14px 0 4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 16px}
 legend{font-size:13px;font-weight:600;color:var(--mute);padding:0 8px 0 0}
 label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
 label .req{color:var(--err)}
@@ -85,25 +85,29 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
     <form id="f" novalidate>
       <fieldset>
         <legend>Item</legend>
-        <label>SKU <span class="req" aria-hidden="true">*</span><input id="sku" required maxlength="40" autocomplete="off"></label>
+        <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="sku" required maxlength="40" autocomplete="off"></label>
         <label>Status <select id="status"></select></label>
-        <label class="wide">Description <span class="req" aria-hidden="true">*</span><input id="description" required maxlength="200" autocomplete="off"></label>
+        <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="description" required maxlength="200" autocomplete="off"></label>
       </fieldset>
       <fieldset>
         <legend>Classification</legend>
-        <label>Type <span class="req" aria-hidden="true">*</span><select id="type" required></select></label>
-        <label>Tracked <span class="req" aria-hidden="true">*</span><select id="tracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
+        <label><span class="lt">Type <span class="req" aria-hidden="true">*</span></span><select id="type" required></select></label>
+        <label><span class="lt">Tracked <span class="req" aria-hidden="true">*</span></span><select id="tracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
         <label>Group <select id="group"></select></label>
-        <label>Unit of measure <span class="req" aria-hidden="true">*</span><select id="uom" required></select></label>
+        <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="uom" required></select></label>
       </fieldset>
-      <fieldset>
+      <p class="hint" id="typehint">Choose a type to see the fields that apply to it.</p>
+      <fieldset class="dyn">
         <legend>Cost (£)</legend>
-        <label>Cost price <span class="req" id="costreq" aria-hidden="true" hidden>*</span><input id="cost" type="number" min="0" step="0.0001" inputmode="decimal"><span class="hint" id="costhint"></span></label>
+        <label><span class="lt">Cost price <span class="req" aria-hidden="true">*</span></span><input id="cost" type="number" min="0" step="0.0001" inputmode="decimal"></label>
+      </fieldset>
+      <fieldset class="dyn">
+        <legend>Supplier</legend>
+        <label>Supplier <input id="supplier" maxlength="120"></label>
+        <label>Supplier part no. <input id="partno" maxlength="60"></label>
       </fieldset>
       <fieldset>
-        <legend>Supply</legend>
-        <label>Supplier <input id="supplier" maxlength="120"><span class="hint" id="supplierhint"></span></label>
-        <label>Supplier part no. <input id="partno" maxlength="60"><span class="hint" id="partnohint"></span></label>
+        <legend>Planning</legend>
         <label>Lead time (days) <input id="lead" type="number" min="0" step="1" inputmode="numeric"></label>
         <label class="wide">Notes <textarea id="notes" maxlength="2000"></textarea></label>
       </fieldset>
@@ -155,19 +159,20 @@ const idOrNull = v => { const s = String(v ?? '').trim(); return s === '' ? null
 function say(text, kind) { const m = $('msg'); m.textContent = text; m.className = kind || ''; }
 const opt = (rows, label, blank) => (blank ? `<option value="">${esc(blank)}</option>` : '') + rows.map(r => `<option value="${esc(r.id)}">${esc(r.code)} · ${esc(r[label])}</option>`).join('');
 
+const DYN = ['cost', 'supplier', 'partno'];
+const SHOW = {RM: {cost: 'req', supplier: 1, partno: 1}, MI: {cost: 'req'}, FG: {}, SA: {}};
 function applyTypeRules() {
   const t = Number($('type').value);
-  // Type rules (also enforced in the database): RM/MI cost required; FG/SA no cost and no supplier
+  // Which type-dependent fields each type shows ('req' = required). Also enforced in the database.
   const code = (L.type.find(x => x.id === t) || {}).code;
-  const made = {need: [], off: ['cost', 'supplier', 'partno']};
-  const rule = {RM: {need: ['cost'], off: [], name: 'raw materials'}, MI: {need: ['cost'], off: [], name: 'manufactured items'},
-    FG: {...made, name: 'finished goods'}, SA: {...made, name: 'sub assemblies'}}[code];
-  for (const k of ['cost', 'supplier', 'partno']) {
-    const off = !!rule && rule.off.includes(k), need = !!rule && rule.need.includes(k);
-    $(k).disabled = off; if (off) $(k).value = '';
-    $(k + 'hint').textContent = off ? 'Not entered for ' + rule.name + '.' : '';
-    $(k).required = need; if ($(k + 'req')) $(k + 'req').hidden = !need;
+  const show = SHOW[code] || {};
+  for (const k of DYN) {
+    const on = k in show, lab = $(k).closest('label');
+    lab.hidden = !on; $(k).disabled = !on; $(k).required = show[k] === 'req';
+    if (!on) $(k).value = '';
   }
+  for (const fs of document.querySelectorAll('fieldset.dyn')) fs.hidden = ![...fs.querySelectorAll('label')].some(l => !l.hidden);
+  $('typehint').hidden = !!code;
 }
 async function loadLookups() {
   const [type, subtype, status, group, uom] = await Promise.all([

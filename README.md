@@ -16,5 +16,7 @@ For now the page uses the `remrp` schema in an existing Supabase project. That s
 
 - Subtype belongs to type: MTS/MTO for FG, MRP/KB for RM. MI and SA have no subtypes.
 - RM and MI: cost price is required.
-- FG and SA: cost price, supplier and supplier part no. are always empty.
+- FG and SA: cost price is always empty.
+- Supplier and supplier part no. are only for RM.
+- The input screen only shows the fields that apply to the chosen type.
 - The public key can read everything and add or edit products. It cannot delete products or change lookup tables.

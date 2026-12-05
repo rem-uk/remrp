@@ -41,6 +41,7 @@ create table public.product (
   description text not null,
   product_type_id smallint not null references public.product_type(id),
   product_subtype_id smallint,
+  tracked boolean not null default true,
   product_status_id smallint not null references public.product_status(id),
   product_group_id smallint references public.product_group(id),
   product_uom_id smallint not null references public.product_uom(id),
@@ -62,18 +63,19 @@ begin new.updated_at := now(); return new; end $$;
 create trigger product_set_updated_at before update on public.product
   for each row execute function public.set_updated_at();
 
--- RM/MI: cost required. FG/SA: cost and supplier fields always null.
+-- RM/MI: cost required. FG/SA: cost always null. Supplier fields only for RM.
 create function public.check_product_prices() returns trigger
 language plpgsql set search_path = '' as $$
 declare t text;
 begin
   select code into t from public.product_type where id = new.product_type_id;
-  if t in ('RM','MI') then
-    if new.cost_price is null then
-      raise exception '% need a cost price', case t when 'RM' then 'Raw materials' else 'Manufactured items' end using errcode = 'check_violation';
-    end if;
-  elsif t in ('FG','SA') then
+  if t in ('RM','MI') and new.cost_price is null then
+    raise exception '% need a cost price', case t when 'RM' then 'Raw materials' else 'Manufactured items' end using errcode = 'check_violation';
+  end if;
+  if t in ('FG','SA') then
     new.cost_price := null;
+  end if;
+  if t is distinct from 'RM' then
     new.supplier_name := null;
     new.supplier_part_no := null;
   end if;
