@@ -125,7 +125,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Stock items"><a href="#add" id="tab-add">Add</a><a href="#edit" id="tab-edit">Edit</a><a href="#bom" id="tab-bom">BOMs</a><a href="#processes" id="tab-processes">Processes</a></nav>
+  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Edit</a><a href="#bom" id="tab-bom">BOMs</a><a href="#processes" id="tab-processes">Processes</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -173,7 +173,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
     </form>
   </section>
   <section class="reg" id="v-list" aria-labelledby="rtitle" hidden>
-    <h2 id="rtitle">Stock list</h2>
+    <div class="bhead"><h2 id="rtitle">Stock list</h2><button type="button" id="newitem" class="primary">New item</button></div>
     <p class="sub">Click an item to edit it.</p>
     <div class="tools">
       <input id="q" type="search" placeholder="Search SKU, description or supplier" aria-label="Search">
@@ -395,7 +395,7 @@ async function save(e) {
     if (!r || !r.length) throw new Error('Nothing was saved.');
     const wasEdit = editId != null, sku = v.sku;
     await loadItems(r[0].id); reset();
-    if (wasEdit) { say(''); $('lmsg').textContent = 'Saved ' + sku + '.'; $('lmsg').className = 'ok'; show(); }
+    if (wasEdit || adding) { adding = false; say(''); $('lmsg').textContent = 'Saved ' + sku + '.'; $('lmsg').className = 'ok'; show(); }
     else { say('Saved ' + sku + '. Ready for the next item.', 'ok'); $('sku').focus(); }
   } catch (err) {
     const m = String(err && (err.message || err));
@@ -404,26 +404,27 @@ async function save(e) {
 }
 $('type').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
-$('clear').addEventListener('click', () => { const back = editId != null; reset(); say(''); if (back) show(); else $('sku').focus(); });
-// Tabs: #add = input screen, #edit = stock list (row click opens the card in edit mode)
-const TABS = {add: 'Add', edit: 'Edit', bom: 'BOMs', processes: 'Processes'};
-const tab = () => { const h = location.hash.slice(1); return h in TABS ? h : 'add'; };
+$('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('sku').focus(); });
+// Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
+const TABS = {edit: 'Edit', bom: 'BOMs', processes: 'Processes'};
+let adding = false;
+const tab = () => { const h = location.hash.slice(1); return h in TABS ? h : 'edit'; };
 function show() {
   const t = tab();
   for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
   $('tab-' + t).setAttribute('aria-current', 'page');
-  $('v-form').hidden = t === 'processes' || t === 'bom' || (t === 'edit' && editId == null);
+  $('v-form').hidden = t === 'processes' || t === 'bom' || (t === 'edit' && editId == null && !adding);
   $('v-bom').hidden = !(t === 'bom' && !bomEdit);
   $('v-bomedit').hidden = !(t === 'bom' && bomEdit);
   if (t === 'bom' && !bomEdit && C.url && items.length + 1) showBomTab();
-  $('v-list').hidden = !(t === 'edit' && editId == null);
+  $('v-list').hidden = !(t === 'edit' && editId == null && !adding);
   $('v-proc').hidden = t !== 'processes';
   document.title = TABS[t] + ' · remrp';
   if (t === 'processes' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { bomEdit = null; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
-$('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && editId != null) { reset(); show(); } });
-$('tab-add').addEventListener('click', () => { if (tab() === 'add' && editId != null) { reset(); show(); } });
+window.addEventListener('hashchange', () => { bomEdit = null; adding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+$('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
+$('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('sku').focus(); });
 // Processes tab
 let procs = [];
 function pmsg(t, k) { $('pmsg').textContent = t; $('pmsg').className = k || ''; }
