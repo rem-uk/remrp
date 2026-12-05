@@ -428,12 +428,12 @@ $('newitem').addEventListener('click', () => { reset(); adding = true; say(''); 
 // Processes tab
 let procs = [];
 function pmsg(t, k) { $('pmsg').textContent = t; $('pmsg').className = k || ''; }
-let procHasUom = true;
+let procHasUom = false;
 const uomOpts = sel => L.uom.map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(u.description)}</option>`).join('');
 async function loadProcs() {
   let rows;
-  try { rows = await api('process?select=id,process,cost_per_hour,product_uom_id,product_uom(description)&order=id'); procHasUom = true; }
-  catch { procHasUom = false; rows = await api('process?select=id,process,cost_per_hour&order=id'); }
+  // Processes are always time based: no UOM, rate is per hour.
+  procHasUom = false; rows = await api('process?select=id,process,cost_per_hour&order=id');
   procs = rows.map(p => ({...p, uom: p.product_uom?.description || 'Hour'}));
   document.querySelectorAll('.puomcol').forEach(el => el.hidden = !procHasUom);
   const hour = (L.uom.find(u => u.description === 'Hour') || {}).id; $('pnewuom').innerHTML = uomOpts(hour);
