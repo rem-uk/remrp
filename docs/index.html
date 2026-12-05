@@ -41,7 +41,7 @@ ul.tree{list-style:none;margin:0 0 10px 1.6em;padding:0 0 0 14px;border-left:1px
 ul.tree li{position:relative;padding:5px 0 5px 12px}
 ul.tree li::before{content:'';position:absolute;left:-14px;top:16px;width:20px;border-top:1px solid var(--line)}
 ul.tree ul.tree{margin-left:.5em}
-.tseq{display:inline-block;min-width:2.2em;color:var(--mute);font-variant-numeric:tabular-nums}
+.tseq{color:var(--mute);font-variant-numeric:tabular-nums}
 details.sub>summary{cursor:pointer;list-style:none;display:block}
 details.sub>summary::-webkit-details-marker{display:none}
 details.sub>summary::before{content:'▸';display:inline-block;width:1em;margin-left:-1em;color:var(--mute);transition:transform .15s}
@@ -49,7 +49,9 @@ details.sub[open]>summary::before{transform:rotate(90deg)}
 .leaf{display:inline-block;width:0}
 td.mv{white-space:nowrap}td.mv button{min-height:40px;min-width:40px;padding:0;margin-right:4px}
 td.seq{color:var(--mute)}
-.tq{display:inline-block;min-width:6.5em;font-variant-numeric:tabular-nums;color:var(--mute)}
+.trow{display:inline-grid;grid-template-columns:2.2em 5em minmax(0,22em) 7em;column-gap:8px;align-items:baseline;vertical-align:top;max-width:calc(100% - 1em)}
+.tq{font-variant-numeric:tabular-nums;color:var(--mute);text-align:right;white-space:nowrap}
+@media(max-width:600px){.trow{grid-template-columns:1.6em 4.2em minmax(0,1fr) auto}}
 details.bom.flash{animation:fl 1.6s ease-out}
 fieldset.block{display:block}
 table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none}table.blines td{vertical-align:middle}table.blines input{max-width:130px;min-height:40px}
@@ -474,7 +476,7 @@ function treeHtml(parentId, depth, seen) {
   return '<ul class="tree">' + ls.map(l => {
     const x = lineLabel(l);
     const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeHtml(l.component_product_id, depth + 1, new Set([...seen, l.component_product_id])) : '';
-    const row = `<span class="tseq">${esc(l.sort_order)}</span><span class="tq">${esc(fmtQty(l.qty))} ${esc(x.unit)}</span> <span class="tag">${esc(x.type)}</span> <b>${esc(x.name)}</b> ${esc(x.desc)}`;
+    const row = `<span class="trow"><span class="tseq">${esc(l.sort_order)}</span><span><span class="tag">${esc(x.type)}</span></span><span class="tname"><b>${esc(x.name)}</b> ${esc(x.desc)}</span><span class="tq">${esc(fmtQty(l.qty))} ${esc(x.unit)}</span></span>`;
     return kids ? `<li><details class="sub" open><summary>${row}</summary>${kids}</details></li>` : `<li><span class="leaf"></span>${row}</li>`;
   }).join('') + '</ul>';
 }
