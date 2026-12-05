@@ -132,7 +132,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#processes" id="tab-processes">Processes</a><a href="#suppliers" id="tab-suppliers">Suppliers</a></nav>
+  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#processes" id="tab-processes">Processes</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -247,6 +247,40 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         <div class="actions"><button class="primary" type="submit" id="ssave">Save supplier</button><button type="button" id="sback">Back to list</button><span id="sfmsg" role="status" aria-live="polite"></span></div>
       </form>
       <div id="sprods" class="sprods"></div>
+    </div>
+  </section>
+  <section id="v-cus" hidden>
+    <div class="reg" id="v-cuslist">
+      <div class="bhead"><h2>Customers</h2><button type="button" class="primary" id="cnew">New customer</button></div>
+      <p class="sub">Click a customer to edit it.</p>
+      <div class="tools"><input id="cq" type="search" placeholder="Search name, contact or email" aria-label="Search customers"></div>
+      <div class="count"><span id="ccount"></span><span id="cmsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Phone</th><th>Currency</th><th>Status</th></tr></thead>
+        <tbody id="crows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="v-cusform" hidden>
+      <h2 id="ctitle">New customer</h2>
+      <p class="sub">Name is required.</p>
+      <form id="cform" novalidate>
+        <fieldset>
+          <legend>Customer</legend>
+          <label class="wide"><span class="lt">Name <span class="req" aria-hidden="true">*</span></span><input id="cname" maxlength="120" autocomplete="off"></label>
+          <label>Status <select id="cactive"><option value="Y">Active</option><option value="N">Inactive</option></select></label>
+          <label>Currency <select id="ccurrency"></select></label>
+          <label>Xero contact id <input id="cxero" maxlength="60" autocomplete="off"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Contact</legend>
+          <label>Contact name <input id="ccontact" maxlength="120"></label>
+          <label>Email <input id="cemail" type="email" maxlength="200"></label>
+          <label>Phone <input id="cphone" maxlength="40"></label>
+          <label class="wide">Invoice address <textarea id="caddress" maxlength="500"></textarea></label>
+          <label class="wide">Delivery address <textarea id="cdelivery" maxlength="500"></textarea></label>
+        </fieldset>
+        <div class="actions"><button class="primary" type="submit" id="csave">Save customer</button><button type="button" id="cback">Back to list</button><span id="cfmsg" role="status" aria-live="polite"></span></div>
+      </form>
     </div>
   </section>
   <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
@@ -457,7 +491,7 @@ $('type').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('sku').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
-const TABS = {edit: 'Products', bom: 'BOMs', processes: 'Processes', suppliers: 'Suppliers'};
+const TABS = {edit: 'Products', bom: 'BOMs', processes: 'Processes', suppliers: 'Suppliers', customers: 'Customers'};
 let adding = false;
 const tab = () => { const h = location.hash.slice(1); return h in TABS ? h : 'edit'; };
 function show() {
@@ -471,11 +505,13 @@ function show() {
   $('v-list').hidden = !(t === 'edit' && editId == null && !adding);
   $('v-proc').hidden = t !== 'processes';
   $('v-sup').hidden = t !== 'suppliers';
+  $('v-cus').hidden = t !== 'customers';
+  if (t === 'customers' && C.url) { if (cusEdit == null && !cusAdding) loadCustomers().then(showCus).catch(e => cmsg('Couldn’t load customers: ' + e.message, 'err')); else showCus(); }
   if (t === 'suppliers' && C.url) { if (supEdit == null && !supAdding) loadSuppliers().then(showSup).catch(e => smsg('Couldn’t load suppliers: ' + e.message, 'err')); else showSup(); }
   document.title = TABS[t] + ' · remrp';
   if (t === 'processes' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { bomEdit = null; adding = false; supEdit = null; supAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+window.addEventListener('hashchange', () => { bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
 $('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('sku').focus(); });
 // Processes tab
@@ -643,6 +679,52 @@ $('sback').addEventListener('click', () => { supEdit = null; supAdding = false; 
 $('sq').addEventListener('input', renderSuppliers);
 $('srows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openSupplier(Number(tr.dataset.id)); });
 $('srows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openSupplier(Number(tr.dataset.id)); } });
+// ---- Customers (standalone for now; linked only to currency) ----
+let CUS = [], cusEdit = null, cusAdding = false;
+async function loadCustomers() {
+  if (!CUR.length) CUR = await api('currency?select=code,name,symbol,active&order=code').catch(() => []) || [];
+  CUS = await api('customer?select=id,name,contact_name,email,phone,address,delivery_address,currency,xero_contact_id,active&order=name') || [];
+}
+const CF = {cname: 'name', ccontact: 'contact_name', cemail: 'email', cphone: 'phone', caddress: 'address', cdelivery: 'delivery_address', ccurrency: 'currency', cxero: 'xero_contact_id'};
+function cmsg(t, k) { $('cmsg').textContent = t; $('cmsg').className = k || ''; }
+function cfmsg(t, k) { $('cfmsg').textContent = t; $('cfmsg').className = k || ''; }
+function renderCustomers() {
+  const q = $('cq').value.trim().toLowerCase();
+  const list = CUS.filter(x => !q || [x.name, x.contact_name, x.email].some(v => String(v ?? '').toLowerCase().includes(q)));
+  $('ccount').textContent = `${list.length} of ${CUS.length} customer${CUS.length === 1 ? '' : 's'}`;
+  $('crows').innerHTML = list.length ? list.map(x => `<tr data-id="${esc(x.id)}" tabindex="0" class="${x.active ? '' : 'off'}">
+    <td class="sku">${esc(x.name)}</td><td>${esc(x.contact_name)}</td><td>${esc(x.email)}</td><td class="nw">${esc(x.phone)}</td><td>${esc(x.currency)}</td><td>${x.active ? 'Active' : 'Inactive'}</td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty">${CUS.length ? 'No customers match.' : 'No customers yet. Use New customer to add one.'}</td></tr>`;
+}
+function showCus() { const form = cusEdit != null || cusAdding; $('v-cusform').hidden = !form; $('v-cuslist').hidden = form; if (!form) renderCustomers(); }
+function openCustomer(id) {
+  const x = id != null ? CUS.find(y => y.id === id) : null;
+  cusEdit = x ? x.id : null; cusAdding = !x;
+  $('ccurrency').innerHTML = CUR.filter(c => c.active || (x && c.code === x.currency)).map(c => `<option value="${esc(c.code)}">${esc(c.code)} · ${esc(c.name)}</option>`).join('');
+  for (const [el, col] of Object.entries(CF)) $(el).value = x ? (x[col] ?? '') : '';
+  if (!x || !$('ccurrency').value) $('ccurrency').value = 'GBP';
+  $('cactive').value = x && !x.active ? 'N' : 'Y';
+  $('ctitle').textContent = x ? 'Edit ' + x.name : 'New customer';
+  cfmsg(''); showCus(); $('cname').focus();
+}
+async function saveCustomer(e) {
+  e.preventDefault();
+  const name = txtOrNull($('cname').value); if (!name) { cfmsg('Enter a customer name.', 'err'); $('cname').focus(); return; }
+  const b = {name, contact_name: txtOrNull($('ccontact').value), email: txtOrNull($('cemail').value), phone: txtOrNull($('cphone').value), address: txtOrNull($('caddress').value),
+    delivery_address: txtOrNull($('cdelivery').value), currency: $('ccurrency').value || 'GBP', xero_contact_id: txtOrNull($('cxero').value), active: $('cactive').value !== 'N'};
+  $('csave').disabled = true;
+  try {
+    if (cusEdit != null) await api('customer?id=eq.' + Number(cusEdit), {method: 'PATCH', body: b}); else await api('customer', {method: 'POST', body: b});
+    await loadCustomers(); cusEdit = null; cusAdding = false; showCus(); cmsg('Saved ' + name + '.', 'ok');
+  } catch (err) { cfmsg(/customer_name_ci|duplicate key/.test(err.message) ? 'A customer with that name already exists.' : err.message, 'err'); }
+  finally { $('csave').disabled = false; }
+}
+$('cnew').addEventListener('click', () => openCustomer(null));
+$('cform').addEventListener('submit', saveCustomer);
+$('cback').addEventListener('click', () => { cusEdit = null; cusAdding = false; showCus(); });
+$('cq').addEventListener('input', renderCustomers);
+$('crows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openCustomer(Number(tr.dataset.id)); });
+$('crows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openCustomer(Number(tr.dataset.id)); } });
 // ---- BOMs tab ----
 // bom_rule says which component kinds a parent type may hold (product type codes or PROCESS); bom_line holds the lines.
 let bomRules = [], bomLines = [], bomEdit = null, draft = [], bomLoaded = false;
