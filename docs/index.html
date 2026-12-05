@@ -381,14 +381,14 @@ const money = (v, dp) => v == null || v === '' ? '' : Number(v).toLocaleString('
 function render(flashId) {
   const q = $('q').value.trim().toLowerCase(), ft = $('ftype').value;
   const list = items.filter(i => (!ft || String(i.product_type_id) === ft) &&
-    (!q || [i.sku, i.description, i.supplier_name].some(v => String(v ?? '').toLowerCase().includes(q))));
+    (!q || [i.sku, i.description, supName(i)].some(v => String(v ?? '').toLowerCase().includes(q))));
   $('rows').closest('table').classList.toggle('hide-notes', !fieldUsed('notes'));
   $('count').textContent = `${list.length} of ${items.length} item${items.length === 1 ? '' : 's'}`;
   $('rows').innerHTML = list.length ? list.map(i => `<tr data-id="${esc(i.id)}" tabindex="0" class="${i.id === editId ? 'sel' : ''}${i.id === flashId ? ' flash' : ''}${i.status_code === '0' ? ' off' : ''}">
     <td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>
     <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
     <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(i.cost_price, 2))}</td>
-    <td>${esc(i.supplier_name)}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td><td class="n">${esc(i.batch_qty == null ? '' : Number(i.batch_qty))}</td>
+    <td>${esc(supName(i))}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td><td class="n">${esc(i.batch_qty == null ? '' : Number(i.batch_qty))}</td>
     <td class="notes colnotes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
     : `<tr><td colspan="13" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
@@ -515,6 +515,7 @@ $('prows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 $('pnewcost').addEventListener('keydown', e => { if (e.key === 'Enter') $('padd').click(); });
 // ---- Suppliers ----
 let SUP = [], supEdit = null, supAdding = false;
+const supName = i => (SUP.find(x => x.id === i.supplier_id) || {}).name || i.supplier_name || '';
 async function loadSuppliers() { SUP = await api('supplier?select=id,name,contact_name,email,phone,address,currency,lead_time_days,xero_contact_id,active&order=name') || []; }
 function fillSupplierSelect(sel, current) {
   sel.innerHTML = '<option value="">None</option>' + SUP.filter(x => x.active || x.id === current).map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.active ? '' : ' (inactive)'}</option>`).join('');
