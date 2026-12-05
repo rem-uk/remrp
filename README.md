@@ -8,7 +8,7 @@ Knowledge, system design and early experiments for a replacement ERP for a salon
 
 - `docs/index.html`: the page
 - `docs/config.js`: Supabase URL, public key and schema
-- `supabase/migrations/0001_product_tables.sql`, `0002_field_rules.sql`: tables, rules and access for a fresh Supabase project (for later)
+- `supabase/migrations/0001_product_tables.sql`, `0002_field_rules.sql` … `0007_bom.sql`: tables, rules and access for a fresh Supabase project (for later)
 
 For now the page uses the `remrp` schema in an existing Supabase project. That schema must be listed under Exposed schemas in the project's Data API settings.
 
@@ -25,3 +25,7 @@ Which fields each type uses is held as data in the `field_rule` table, not in co
 - Supplier and supplier part no. are only for RM.
 - The input screen only shows the fields that apply to the chosen type.
 - The public key can read everything and add or edit products. It cannot delete products or change lookup tables.
+
+### BOM
+
+`bom_line` links a parent product to component products or processes, each with a `qty` (for a process, assumed to be hours). Each line has exactly one of `component_product_id` or `process_id`, and a component can appear only once per parent. Which links are allowed is data in `bom_rule` (`parent_type_code`, `component_kind`, where the kind is a product type code or `PROCESS`). Today: FG can contain SA, MI, RM and processes. FG cannot contain FG, and no other type has a BOM yet. A trigger enforces the rules on every save.
