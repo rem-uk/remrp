@@ -24,6 +24,7 @@ main{max-width:1100px}
 main:has(#v-list:not([hidden])){max-width:none}
 td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.nw{white-space:nowrap}
 table.hide-notes .colnotes{display:none}
+table.psup{max-width:760px;margin-bottom:10px}table.psup td{vertical-align:middle}table.psup input,table.psup select{min-height:40px}table.psup .pssup{min-width:12em}table.psup .psdef{width:20px;height:20px;min-height:0}table.psup .pscost,table.psup .pslead{max-width:8em}#cost[readonly]{background:transparent;border-style:dashed;color:var(--mute)}table.psup tbody tr{cursor:default}table.psup tbody tr:hover{background:none}.mute{color:var(--mute)}
 table.proc{max-width:720px}table.proc input{min-height:40px}table.proc td{vertical-align:middle}table.proc tbody tr{cursor:default}table.proc tbody tr:hover{background:none}#pmsg{font-size:14px;margin-left:10px}#pmsg.ok{color:var(--ok)}#pmsg.err{color:var(--err)}td.dt{white-space:nowrap;color:var(--mute)}
 @media(max-width:600px){td.notes{max-width:none;white-space:normal}}
 [hidden]{display:none!important}
@@ -156,10 +157,14 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         <legend>Cost (£)</legend>
         <label><span class="lt">Cost price <span class="req" aria-hidden="true" hidden>*</span></span><input id="cost" data-field="cost_price" type="number" min="0" step="0.0001" inputmode="decimal"></label>
       </fieldset>
-      <fieldset class="dyn">
-        <legend>Supplier</legend>
-        <label><span class="lt">Supplier <span class="req" aria-hidden="true" hidden>*</span></span><select id="supplier" data-field="supplier_id"></select></label>
-        <label><span class="lt">Supplier part no. <span class="req" aria-hidden="true" hidden>*</span></span><input id="partno" data-field="supplier_part_no" maxlength="60"></label>
+      <fieldset class="dyn block" data-rule="supplier_id">
+        <legend>Suppliers</legend>
+        <div class="scroll"><table class="psup">
+          <thead><tr><th>Default</th><th>Supplier</th><th class="n">Cost price £</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th></th></tr></thead>
+          <tbody id="psrows"></tbody>
+        </table></div>
+        <button type="button" id="psadd">Add supplier</button>
+        <p class="hint">Lead time and part no. are specific to each supplier. The item's cost price is the default supplier's price.</p>
       </fieldset>
       <fieldset class="dyn">
         <legend>Manufacturing</legend>
@@ -167,7 +172,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
       </fieldset>
       <fieldset>
         <legend>Other</legend>
-        <label><span class="lt">Lead time (days) <span class="req" aria-hidden="true" hidden>*</span></span><input id="lead" data-field="lead_time_days" type="number" min="0" step="1" inputmode="numeric"></label>
+        
         <label class="wide">Notes <textarea id="notes" data-field="notes" maxlength="2000"></textarea></label>
       </fieldset>
       <div class="actions">
@@ -352,8 +357,9 @@ function applyTypeRules() {
     const star = lab.querySelector('.req'); if (star) star.hidden = mode !== 'required';
     if (!on) el.value = '';
   }
-  for (const fs of document.querySelectorAll('#f fieldset')) fs.hidden = ![...fs.querySelectorAll('label')].some(l => !l.hidden);
+  for (const fs of document.querySelectorAll('#f fieldset')) fs.hidden = fs.dataset.rule ? !(code && fieldOn(fs.dataset.rule, code)) : ![...fs.querySelectorAll('label')].some(l => !l.hidden);
   $('typehint').hidden = !!code || !governed.size;
+  if (typeof psCostLink === 'function' && $('psrows')) psCostLink();
 }
 async function loadLookups() {
   const [type, subtype, status, group, uom, rules] = await Promise.all([
@@ -373,6 +379,7 @@ async function loadLookups() {
   applyTypeRules();
 }
 async function loadItems(flashId) {
+  PS = await api('product_supplier?select=id,product_id,supplier_id,cost_price,supplier_part_no,lead_time_days,is_default&order=id').catch(() => null);
   const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,supplier_id,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
   items = rows.map(p => ({...p, type_code: p.product_type?.code, type_label: p.product_type?.label, group_code: p.product_group?.code, group_label: p.product_group?.description, uom: p.product_uom?.description, status_code: p.product_status?.code}));
   render(flashId);
@@ -389,15 +396,15 @@ function render(flashId) {
     <td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>
     <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
     <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(i.cost_price, 2))}</td>
-    <td>${esc(supName(i))}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td><td class="n">${esc(i.batch_qty == null ? '' : Number(i.batch_qty))}</td>
+    <td>${esc(supName(i))}${psCount(i.id) > 1 ? ` <span class="mute">+${psCount(i.id) - 1}</span>` : ''}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td><td class="n">${esc(i.batch_qty == null ? '' : Number(i.batch_qty))}</td>
     <td class="notes colnotes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
     : `<tr><td colspan="13" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
-const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',supplier:'supplier_id',partno:'supplier_part_no',lead:'lead_time_days',batch:'batch_qty',notes:'notes'};
+const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',batch:'batch_qty',notes:'notes'};
 function edit(id) {
   const i = items.find(x => x.id === id); if (!i) return;
   editId = id;
-  fillSupplierSelect($('supplier'), i.supplier_id);
+  psDraft = (PS || []).filter(x => x.product_id === id).sort((a, b) => b.is_default - a.is_default || a.id - b.id).map(x => ({...x})); renderPs();
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
   $('tracked').value = i.tracked === false ? 'N' : 'Y';
   applyTypeRules();
@@ -407,7 +414,7 @@ function edit(id) {
   say(''); $('lmsg').textContent = ''; show(); $('sku').focus();
 }
 function reset() {
-  editId = null; $('f').reset(); fillSupplierSelect($('supplier'), null);
+  editId = null; $('f').reset(); psDraft = []; renderPs();
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   applyTypeRules();
   $('ftitle').textContent = 'New stock item';
@@ -428,14 +435,15 @@ async function save(e) {
     v = {sku: txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
       tracked: $('tracked').value !== 'N', product_status_id: idOrNull($('status').value),
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
-      supplier_id: $('supplier').disabled ? null : idOrNull($('supplier').value), supplier_part_no: $('partno').disabled ? null : txtOrNull($('partno').value),
-      lead_time_days: $('lead').disabled ? null : numOrNull($('lead').value, true), batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
+      batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
   } catch (err) { say(err.message, 'err'); return; }
+  let ps; try { ps = psCollect(); } catch (err) { say(err.message, 'err'); return; }
   $('save').disabled = true; say('Saving…');
   try {
     const r = editId == null ? await api('product?select=id', {method: 'POST', body: v}) : await api('product?select=id&id=eq.' + Number(editId), {method: 'PATCH', body: v});
     if (!r || !r.length) throw new Error('Nothing was saved.');
     const wasEdit = editId != null, sku = v.sku;
+    await savePs(r[0].id, ps);
     await loadItems(r[0].id); reset();
     if (wasEdit || adding) { adding = false; say(''); $('lmsg').textContent = 'Saved ' + sku + '.'; $('lmsg').className = 'ok'; show(); }
     else { say('Saved ' + sku + '. Ready for the next item.', 'ok'); $('sku').focus(); }
@@ -514,6 +522,58 @@ $('padd').addEventListener('click', async () => {
 });
 $('prows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.closest('tr').querySelector('.psave').click(); });
 $('pnewcost').addEventListener('keydown', e => { if (e.key === 'Enter') $('padd').click(); });
+// ---- Product suppliers (several per item, one default; lead time and part no. per supplier) ----
+let PS = null, psDraft = [];
+const psCount = pid => (PS || []).filter(x => x.product_id === pid).length;
+function renderPs() {
+  if (!psDraft.length) { $('psrows').innerHTML = '<tr><td colspan="6" class="empty">No suppliers yet. Use Add supplier.</td></tr>'; psCostLink(); return; }
+  $('psrows').innerHTML = psDraft.map((x, i) => `<tr data-i="${i}">
+    <td><input type="radio" name="psdef" class="psdef" aria-label="Default supplier"${x.is_default ? ' checked' : ''}></td>
+    <td><select class="pssup" aria-label="Supplier"><option value="">Choose…</option>${SUP.filter(y => y.active || y.id === x.supplier_id).map(y => `<option value="${esc(y.id)}"${y.id === x.supplier_id ? ' selected' : ''}>${esc(y.name)}${y.active ? '' : ' (inactive)'}</option>`).join('')}</select></td>
+    <td class="n"><input class="pscost" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(x.cost_price)}" aria-label="Cost price"></td>
+    <td><input class="pspart" maxlength="60" value="${esc(x.supplier_part_no)}" aria-label="Supplier part no."></td>
+    <td class="n"><input class="pslead" type="number" min="0" step="1" inputmode="numeric" value="${esc(x.lead_time_days)}" aria-label="Lead time (days)"></td>
+    <td><button type="button" class="psrm">Remove</button></td></tr>`).join('');
+  psCostLink();
+}
+// With suppliers, the item's cost price is the default supplier's price (read-only on the card).
+function psCostLink() {
+  const tr = [...$('psrows').querySelectorAll('tr[data-i]')].find(r => r.querySelector('.psdef').checked && r.querySelector('.pssup').value);
+  const linked = !!tr && !$('psrows').closest('fieldset').hidden;
+  $('cost').readOnly = linked; $('cost').title = linked ? 'Taken from the default supplier' : '';
+  if (linked) $('cost').value = tr.querySelector('.pscost').value;
+}
+function psSync() { // read the inputs back into psDraft
+  for (const tr of $('psrows').querySelectorAll('tr[data-i]')) { const x = psDraft[Number(tr.dataset.i)];
+    x.supplier_id = idOrNull(tr.querySelector('.pssup').value); x.cost_price = tr.querySelector('.pscost').value; x.supplier_part_no = txtOrNull(tr.querySelector('.pspart').value);
+    x.lead_time_days = tr.querySelector('.pslead').value; x.is_default = tr.querySelector('.psdef').checked; }
+}
+function psCollect() {
+  if ($('psrows').closest('fieldset').hidden) return null;
+  psSync();
+  const rows = psDraft.filter(x => x.supplier_id).map(x => ({...x, lead_time_days: numOrNull(x.lead_time_days, true), cost_price: numOrNull(x.cost_price)}));
+  const noCost = rows.find(x => x.cost_price == null); if (noCost) throw new Error('Enter a cost price for ' + ((SUP.find(y => y.id === noCost.supplier_id) || {}).name || 'each supplier') + '.');
+  const ids = rows.map(x => x.supplier_id); if (new Set(ids).size !== ids.length) throw new Error('Each supplier can only be listed once.');
+  if (rows.length && !rows.some(x => x.is_default)) rows[0].is_default = true;
+  return rows;
+}
+async function savePs(pid, rows) {
+  const old = (PS || []).filter(x => x.product_id === pid);
+  if (rows === null) { for (const o of old) await api('product_supplier?id=eq.' + o.id, {method: 'DELETE'}); return; } // type has no suppliers
+  const body = x => ({supplier_id: x.supplier_id, cost_price: x.cost_price, supplier_part_no: x.supplier_part_no, lead_time_days: x.lead_time_days});
+  for (const o of old) if (!rows.some(x => x.id === o.id)) await api('product_supplier?id=eq.' + o.id, {method: 'DELETE'});
+  for (const x of rows.filter(x => !x.is_default)) {
+    if (x.id) await api('product_supplier?id=eq.' + x.id, {method: 'PATCH', body: {...body(x), is_default: false}});
+    else await api('product_supplier', {method: 'POST', body: {...body(x), product_id: pid, is_default: false}});
+  }
+  const d = rows.find(x => x.is_default); if (!d) return;
+  if (d.id) await api('product_supplier?id=eq.' + d.id, {method: 'PATCH', body: {...body(d), is_default: true}});
+  else await api('product_supplier', {method: 'POST', body: {...body(d), product_id: pid, is_default: true}});
+}
+$('psadd').addEventListener('click', () => { psSync(); psDraft.push({supplier_id: null, cost_price: '', supplier_part_no: null, lead_time_days: '', is_default: !psDraft.length}); renderPs(); $('psrows').querySelector('tr:last-child .pssup').focus(); });
+$('psrows').addEventListener('click', e => { if (!e.target.closest('.psrm')) return; psSync(); const i = Number(e.target.closest('tr').dataset.i); const wasDef = psDraft[i].is_default; psDraft.splice(i, 1); if (wasDef && psDraft.length) psDraft[0].is_default = true; renderPs(); });
+$('psrows').addEventListener('input', psCostLink);
+$('psrows').addEventListener('change', e => { psCostLink(); if (!e.target.matches('.pssup')) return; const tr = e.target.closest('tr'), sp = SUP.find(y => y.id === Number(e.target.value)), lead = tr.querySelector('.pslead'); if (sp && sp.lead_time_days != null && !lead.value) lead.value = sp.lead_time_days; });
 // ---- Suppliers ----
 let SUP = [], supEdit = null, supAdding = false;
 const supName = i => (SUP.find(x => x.id === i.supplier_id) || {}).name || i.supplier_name || '';
@@ -527,7 +587,7 @@ function smsg(t, k) { $('smsg').textContent = t; $('smsg').className = k || ''; 
 function renderSuppliers() {
   const q = $('sq').value.trim().toLowerCase();
   const list = SUP.filter(x => !q || [x.name, x.contact_name, x.email].some(v => String(v ?? '').toLowerCase().includes(q)));
-  const used = id => items.filter(i => i.supplier_id === id).length;
+  const used = id => PS ? PS.filter(x => x.supplier_id === id).length : items.filter(i => i.supplier_id === id).length;
   $('scount').textContent = `${list.length} of ${SUP.length} supplier${SUP.length === 1 ? '' : 's'}`;
   $('srows').innerHTML = list.length ? list.map(x => `<tr data-id="${esc(x.id)}" tabindex="0" class="${x.active ? '' : 'off'}">
     <td class="sku">${esc(x.name)}</td><td>${esc(x.contact_name)}</td><td>${esc(x.email)}</td><td class="nw">${esc(x.phone)}</td>
@@ -566,7 +626,6 @@ async function saveSupplier(e) {
   finally { $('ssave').disabled = false; }
 }
 $('snew').addEventListener('click', () => openSupplier(null));
-$('supplier').addEventListener('change', () => { const sp = SUP.find(x => x.id === Number($('supplier').value)); if (sp && sp.lead_time_days != null && !$('lead').disabled && !$('lead').value) $('lead').value = sp.lead_time_days; });
 $('sform').addEventListener('submit', saveSupplier);
 $('sback').addEventListener('click', () => { supEdit = null; supAdding = false; showSup(); });
 $('sq').addEventListener('input', renderSuppliers);
