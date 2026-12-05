@@ -37,21 +37,20 @@ details.bom[open]>summary::before{transform:rotate(90deg)}
 details.bom>summary:hover{background:var(--plane)}
 details.bom .bdesc{flex:1 1 200px}
 details.bom .bedit{min-height:36px;padding:0 14px;margin-left:auto}
-ul.tree{list-style:none;margin:0 0 10px 1.6em;padding:0 0 0 14px;border-left:1px solid var(--line);font-size:14px}
-ul.tree li{position:relative;padding:5px 0 5px 12px}
-ul.tree li::before{content:'';position:absolute;left:-14px;top:16px;width:20px;border-top:1px solid var(--line)}
-ul.tree ul.tree{margin-left:.5em}
-.tseq{color:var(--mute);font-variant-numeric:tabular-nums}
-details.sub>summary{cursor:pointer;list-style:none;display:block}
-details.sub>summary::-webkit-details-marker{display:none}
-details.sub>summary::before{content:'▸';display:inline-block;width:1em;margin-left:-1em;color:var(--mute);transition:transform .15s}
-details.sub[open]>summary::before{transform:rotate(90deg)}
-.leaf{display:inline-block;width:0}
+table.bt{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;margin:0 0 12px}
+table.bt th{font-size:12px;font-weight:600;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.bt td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:baseline}
+table.bt .no,table.bt th:nth-child(1){white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums;width:4em}
+table.bt th:nth-child(2){width:5.5em}table.bt .ty{white-space:nowrap}
+table.bt .q{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:5em}
+table.bt th.q{text-align:right}
+table.bt .u,table.bt th:nth-child(5){white-space:nowrap;color:var(--mute);width:4.5em}
+table.bt .tg{display:inline-block;width:1.2em;min-height:0;padding:0;border:0;background:none;color:var(--mute);cursor:pointer;font:inherit;transition:transform .15s}
+table.bt tr.shut .tg{transform:rotate(-90deg)}
+table.bt .tg.none{visibility:hidden;cursor:default}
+table.bt tr[hidden]{display:none}
 td.mv{white-space:nowrap}td.mv button{min-height:40px;min-width:40px;padding:0;margin-right:4px}
 td.seq{color:var(--mute)}
-.trow{display:inline-grid;grid-template-columns:2.2em 5em minmax(0,22em) 7em;column-gap:8px;align-items:baseline;vertical-align:top;max-width:calc(100% - 1em)}
-.tq{font-variant-numeric:tabular-nums;color:var(--mute);text-align:right;white-space:nowrap}
-@media(max-width:600px){.trow{grid-template-columns:1.6em 4.2em minmax(0,1fr) auto}}
 details.bom.flash{animation:fl 1.6s ease-out}
 fieldset.block{display:block}
 table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none}table.blines td{vertical-align:middle}table.blines input{max-width:130px;min-height:40px}
@@ -470,15 +469,24 @@ function lineLabel(l) {
   if (l.process_id) { const p = procById(l.process_id) || {}; return {name: p.process || 'Process ' + l.process_id, desc: '', type: 'Process', unit: p.uom || 'Hour'}; }
   const c = byId(l.component_product_id) || {}; return {name: c.sku || '#' + l.component_product_id, desc: c.description || '', type: c.type_code || '', unit: c.uom || ''};
 }
-function treeHtml(parentId, depth, seen) {
+function treeRows(parentId, prefix, depth, seen) {
   const ls = bomLines.filter(l => l.parent_product_id === parentId).sort((a, b) => a.sort_order - b.sort_order);
-  if (!ls.length || depth > 6) return '';
-  return '<ul class="tree">' + ls.map(l => {
-    const x = lineLabel(l);
-    const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeHtml(l.component_product_id, depth + 1, new Set([...seen, l.component_product_id])) : '';
-    const row = `<span class="trow"><span class="tseq">${esc(l.sort_order)}</span><span><span class="tag">${esc(x.type)}</span></span><span class="tname"><b>${esc(x.name)}</b> ${esc(x.desc)}</span><span class="tq">${esc(fmtQty(l.qty))} ${esc(x.unit)}</span></span>`;
-    return kids ? `<li><details class="sub" open><summary>${row}</summary>${kids}</details></li>` : `<li><span class="leaf"></span>${row}</li>`;
-  }).join('') + '</ul>';
+  if (depth > 6) return '';
+  return ls.map((l, i) => {
+    const x = lineLabel(l), no = prefix ? prefix + '.' + (i + 1) : String(i + 1);
+    const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeRows(l.component_product_id, no, depth + 1, new Set([...seen, l.component_product_id])) : '';
+    return `<tr data-no="${no}"><td class="no">${no}</td><td class="ty"><span class="tag">${esc(x.type)}</span></td>`
+      + `<td style="padding-left:${8 + depth * 22}px"><button type="button" class="tg${kids ? '' : ' none'}" aria-label="Fold">▾</button><b>${esc(x.name)}</b> ${esc(x.desc)}</td>`
+      + `<td class="q">${esc(fmtQty(l.qty))}</td><td class="u">${esc(x.unit)}</td></tr>` + kids;
+  }).join('');
+}
+function treeHtml(parentId, seen) {
+  const rows = treeRows(parentId, '', 0, seen);
+  return rows ? `<table class="bt"><thead><tr><th>No.</th><th>Type</th><th>Code / description</th><th class="q">Qty</th><th>UOM</th></tr></thead><tbody>${rows}</tbody></table>` : '';
+}
+function refold(tb) {
+  const shut = [...tb.querySelectorAll('tr.shut')].map(r => r.dataset.no + '.');
+  for (const r of tb.rows) r.hidden = shut.some(p => r.dataset.no.startsWith(p));
 }
 const parentTypes = () => L.type.filter(t => bomRules.some(r => r.parent_type_code === t.code));
 const parentCode = () => (L.type.find(t => t.id === Number($('btype').value)) || {}).code || 'FG';
@@ -491,7 +499,7 @@ function renderBomList() {
   $('btree').innerHTML = parents.length ? parents.map(p => `<details class="bom" data-id="${esc(p.id)}"><summary>
       <span class="tag">${esc(p.type_code)}</span> <span class="sku">${esc(p.sku)}</span> <span class="bdesc">${esc(p.description)}</span>
       <span class="count">${bomLines.filter(l => l.parent_product_id === p.id).length} lines</span>
-      <button type="button" class="bedit" data-id="${esc(p.id)}">Edit</button></summary>${treeHtml(p.id, 0, new Set([p.id]))}</details>`).join('')
+      <button type="button" class="bedit" data-id="${esc(p.id)}">Edit</button></summary>${treeHtml(p.id, new Set([p.id]))}</details>`).join('')
     : `<p class="empty">${all.length ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</p>`;
 }
 function fillBomSelects() {
@@ -632,8 +640,9 @@ async function saveBom(e) {
   } finally { $('bsave').disabled = false; }
 }
 $('bnew').addEventListener('click', () => openBomEditor(null));
-$('btree').addEventListener('click', e => { const b = e.target.closest('.bedit'); if (b) { e.preventDefault(); openBomEditor(Number(b.dataset.id)); } });
-$('bexpand').addEventListener('click', () => document.querySelectorAll('#btree details').forEach(d => d.open = true));
+$('btree').addEventListener('click', e => { const b = e.target.closest('.bedit'); if (b) { e.preventDefault(); openBomEditor(Number(b.dataset.id)); return; }
+  const t = e.target.closest('.tg:not(.none)'); if (t) { t.closest('tr').classList.toggle('shut'); refold(t.closest('tbody')); } });
+$('bexpand').addEventListener('click', () => { document.querySelectorAll('#btree details').forEach(d => d.open = true); document.querySelectorAll('#btree tr.shut').forEach(r => r.classList.remove('shut')); document.querySelectorAll('#btree tbody').forEach(refold); });
 $('bcollapse').addEventListener('click', () => document.querySelectorAll('#btree details').forEach(d => d.open = false));
 $('bq').addEventListener('input', renderBomList);
 $('bftype').addEventListener('change', renderBomList);
