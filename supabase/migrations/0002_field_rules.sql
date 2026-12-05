@@ -49,11 +49,12 @@ comment on function public.check_product_prices() is 'Applies public.field_rule 
 
 insert into public.field_rule (table_name, type_code, field_name, mode, label) values
   ('product','RM','cost_price','required','Cost price'),
-  ('product','MI','cost_price','required','Cost price'),
+  ('product','MI','cost_price','hidden','Cost price'),
   ('product','FG','cost_price','hidden','Cost price'),
   ('product','SA','cost_price','hidden','Cost price'),
   ('product','RM','supplier_name','optional','Supplier'),
-  ('product','RM','supplier_part_no','optional','Supplier part no.');
+  ('product','RM','supplier_part_no','optional','Supplier part no.'),
+  ('product','RM','lead_time_days','optional','Lead time (days)');
 
 alter table public.field_rule enable row level security;
 create policy "anon read" on public.field_rule for select to anon using (true);

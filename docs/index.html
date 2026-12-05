@@ -107,8 +107,8 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         <label><span class="lt">Supplier part no. <span class="req" aria-hidden="true" hidden>*</span></span><input id="partno" data-field="supplier_part_no" maxlength="60"></label>
       </fieldset>
       <fieldset>
-        <legend>Planning</legend>
-        <label>Lead time (days) <input id="lead" type="number" min="0" step="1" inputmode="numeric"></label>
+        <legend>Other</legend>
+        <label><span class="lt">Lead time (days) <span class="req" aria-hidden="true" hidden>*</span></span><input id="lead" data-field="lead_time_days" type="number" min="0" step="1" inputmode="numeric"></label>
         <label class="wide">Notes <textarea id="notes" maxlength="2000"></textarea></label>
       </fieldset>
       <div class="actions">
@@ -128,8 +128,8 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
     <div class="count"><span id="count"></span><span id="lmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
       <table class="stack">
-        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Tracked</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th>Notes</th><th>Created</th><th>Updated</th></tr></thead>
-        <tbody id="rows"><tr><td colspan="14" class="empty">Loading…</td></tr></tbody>
+        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Tracked</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th>Notes</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="12" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -195,7 +195,7 @@ async function loadLookups() {
   applyTypeRules();
 }
 async function loadItems(flashId) {
-  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,notes,created_at,updated_at,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
+  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
   items = rows.map(p => ({...p, type_code: p.product_type?.code, type_label: p.product_type?.label, group_code: p.product_group?.code, group_label: p.product_group?.description, uom: p.product_uom?.description, status_code: p.product_status?.code}));
   render(flashId);
 }
@@ -211,8 +211,8 @@ function render(flashId) {
     <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
     <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(i.cost_price, 2))}</td>
     <td>${esc(i.supplier_name)}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td>
-    <td class="notes" title="${esc(i.notes)}">${esc(i.notes)}</td><td class="dt">${esc(dt(i.created_at))}</td><td class="dt">${esc(dt(i.updated_at))}</td></tr>`).join('')
-    : `<tr><td colspan="14" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
+    <td class="notes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
+    : `<tr><td colspan="12" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
 const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',supplier:'supplier_name',partno:'supplier_part_no',lead:'lead_time_days',notes:'notes'};
 function edit(id) {
@@ -287,14 +287,14 @@ $('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) edit(Number(tr.dataset.id)); } });
 
 (async () => {
-  if (!C.url || !C.anonKey) { $('conn').textContent = 'Not configured: set the Supabase URL and public key in config.js.'; $('rows').innerHTML = '<tr><td colspan="14" class="empty">Not connected.</td></tr>'; return; }
+  if (!C.url || !C.anonKey) { $('conn').textContent = 'Not configured: set the Supabase URL and public key in config.js.'; $('rows').innerHTML = '<tr><td colspan="12" class="empty">Not connected.</td></tr>'; return; }
   try {
     await loadLookups(); await loadItems();
     $('conn').textContent = 'Live: ' + (C.label || 'Supabase');
     $('save').disabled = false;
   } catch (err) {
     $('conn').textContent = 'Couldn’t load from Supabase: ' + String(err && (err.message || err.code || err)).slice(0, 200);
-    $('rows').innerHTML = '<tr><td colspan="14" class="empty">Not connected.</td></tr>';
+    $('rows').innerHTML = '<tr><td colspan="12" class="empty">Not connected.</td></tr>';
   }
 })();
 }

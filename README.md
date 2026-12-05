@@ -19,7 +19,7 @@ Which fields each type uses is held as data in the `field_rule` table, not in co
 ### Rules the database enforces
 
 - Subtype belongs to type: MTS/MTO for FG, MRP/KB for RM. MI and SA have no subtypes.
-- RM and MI: cost price is required.
+- RM: cost price is required; lead time is optional. Other types have neither.
 - FG and SA: cost price is always empty.
 - Supplier and supplier part no. are only for RM.
 - The input screen only shows the fields that apply to the chosen type.
