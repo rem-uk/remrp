@@ -41,6 +41,14 @@ ul.tree{list-style:none;margin:0 0 10px 1.6em;padding:0 0 0 14px;border-left:1px
 ul.tree li{position:relative;padding:5px 0 5px 12px}
 ul.tree li::before{content:'';position:absolute;left:-14px;top:16px;width:20px;border-top:1px solid var(--line)}
 ul.tree ul.tree{margin-left:.5em}
+.tseq{display:inline-block;min-width:2.2em;color:var(--mute);font-variant-numeric:tabular-nums}
+details.sub>summary{cursor:pointer;list-style:none;display:block}
+details.sub>summary::-webkit-details-marker{display:none}
+details.sub>summary::before{content:'▸';display:inline-block;width:1em;margin-left:-1em;color:var(--mute);transition:transform .15s}
+details.sub[open]>summary::before{transform:rotate(90deg)}
+.leaf{display:inline-block;width:0}
+td.mv{white-space:nowrap}td.mv button{min-height:40px;min-width:40px;padding:0;margin-right:4px}
+td.seq{color:var(--mute)}
 .tq{display:inline-block;min-width:6.5em;font-variant-numeric:tabular-nums;color:var(--mute)}
 details.bom.flash{animation:fl 1.6s ease-out}
 fieldset.block{display:block}
@@ -181,7 +189,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
   </section>
   <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
     <div class="bhead"><h2 id="btitle">BOMs</h2><button type="button" class="primary" id="bnew">New BOM</button></div>
-    <p class="sub">Items that have a BOM (finished goods, sub assemblies and manufactured items). Open a row to see its tree; Edit to change it. Qty multiplies the item's unit of measure.</p>
+    <p class="sub">Items that have a BOM (finished goods, sub assemblies and manufactured items). Open a row to see its tree; branches with their own BOM fold too. Lines are in sequence order. Qty multiplies the item's unit of measure.</p>
     <div class="tools">
       <input id="bq" type="search" placeholder="Search SKU or description" aria-label="Search BOMs">
       <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="SA">Sub assemblies</option><option value="MI">Manufactured items</option></select>
@@ -211,7 +219,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         <legend>BOM lines</legend>
         <div class="scroll">
           <table class="stack blines">
-            <thead><tr><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th></th></tr></thead>
+            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th>Move</th><th></th></tr></thead>
             <tbody id="blines"></tbody>
           </table>
         </div>
@@ -461,12 +469,13 @@ function lineLabel(l) {
   const c = byId(l.component_product_id) || {}; return {name: c.sku || '#' + l.component_product_id, desc: c.description || '', type: c.type_code || '', unit: c.uom || ''};
 }
 function treeHtml(parentId, depth, seen) {
-  const ls = bomLines.filter(l => l.parent_product_id === parentId);
+  const ls = bomLines.filter(l => l.parent_product_id === parentId).sort((a, b) => a.sort_order - b.sort_order);
   if (!ls.length || depth > 6) return '';
   return '<ul class="tree">' + ls.map(l => {
     const x = lineLabel(l);
     const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeHtml(l.component_product_id, depth + 1, new Set([...seen, l.component_product_id])) : '';
-    return `<li><span class="tq">${esc(fmtQty(l.qty))} ${esc(x.unit)}</span> <span class="tag">${esc(x.type)}</span> <b>${esc(x.name)}</b> ${esc(x.desc)}${kids}</li>`;
+    const row = `<span class="tseq">${esc(l.sort_order)}</span><span class="tq">${esc(fmtQty(l.qty))} ${esc(x.unit)}</span> <span class="tag">${esc(x.type)}</span> <b>${esc(x.name)}</b> ${esc(x.desc)}`;
+    return kids ? `<li><details class="sub" open><summary>${row}</summary>${kids}</details></li>` : `<li><span class="leaf"></span>${row}</li>`;
   }).join('') + '</ul>';
 }
 const parentTypes = () => L.type.filter(t => bomRules.some(r => r.parent_type_code === t.code));
@@ -542,10 +551,11 @@ function renderDraft() {
     if (d.new_product) { const t = L.type.find(x => x.id === d.new_product.product_type_id) || {}; const u = L.uom.find(x => x.id === d.new_product.product_uom_id) || {};
       name = d.new_product.sku; desc = d.new_product.description + ' (new)'; type = t.code; unit = u.description; }
     else ({name, desc, type, unit} = lineLabel(d));
-    return `<tr data-i="${i}"><td><b>${esc(name)}</b> ${esc(desc)}</td><td><span class="tag">${esc(type)}</span></td>
+    return `<tr data-i="${i}"><td class="n seq">${i + 1}</td><td><b>${esc(name)}</b> ${esc(desc)}</td><td><span class="tag">${esc(type)}</span></td>
       <td class="n"><input class="dq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(d.qty)}" aria-label="Qty"></td><td>${esc(unit)}</td>
+      <td class="mv"><button type="button" class="dup" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="ddn" aria-label="Move down"${i === draft.length - 1 ? ' disabled' : ''}>↓</button></td>
       <td><button type="button" class="drm" aria-label="Remove line">Remove</button></td></tr>`;
-  }).join('') : '<tr><td colspan="5" class="empty">No lines yet. Add items or processes below.</td></tr>';
+  }).join('') : '<tr><td colspan="7" class="empty">No lines yet. Add items or processes below.</td></tr>';
 }
 function kindChanged() {
   const k = $('bkind').value;
@@ -632,7 +642,15 @@ $('nptype').addEventListener('change', npTypeChanged);
 $('baddline').addEventListener('click', addLine);
 $('bqty').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addLine(); } });
 $('bpick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('bqty').focus(); $('bqty').select(); } });
-$('blines').addEventListener('click', e => { const b = e.target.closest('.drm'); if (b) { draft.splice(Number(b.closest('tr').dataset.i), 1); renderDraft(); } });
+$('blines').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = Number(b.closest('tr').dataset.i);
+  if (b.classList.contains('drm')) { draft.splice(i, 1); renderDraft(); return; }
+  const j = b.classList.contains('dup') ? i - 1 : b.classList.contains('ddn') ? i + 1 : -1;
+  if (j < 0 || j >= draft.length) return;
+  [draft[i], draft[j]] = [draft[j], draft[i]]; renderDraft();
+  const btn = $('blines').rows[j]?.querySelector(b.classList.contains('dup') ? '.dup' : '.ddn'); (btn && !btn.disabled ? btn : $('blines').rows[j]?.querySelector('.drm'))?.focus();
+});
 $('blines').addEventListener('change', e => { if (e.target.matches('.dq')) draft[Number(e.target.closest('tr').dataset.i)].qty = Number(e.target.value); });
 $('bf').addEventListener('submit', saveBom);
 $('bcancel').addEventListener('click', () => { bomEdit = null; show(); });
