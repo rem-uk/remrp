@@ -22,7 +22,8 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #conn{font-size:14px;color:var(--mute)}
 main{max-width:1100px}
 main:has(#v-list:not([hidden])){max-width:none}
-td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.nw{white-space:nowrap}td.dt{white-space:nowrap;color:var(--mute)}
+td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.nw{white-space:nowrap}
+table.proc{max-width:560px}table.proc input{min-height:40px}table.proc td{vertical-align:middle}table.proc tbody tr{cursor:default}table.proc tbody tr:hover{background:none}#pmsg{font-size:14px;margin-left:10px}#pmsg.ok{color:var(--ok)}#pmsg.err{color:var(--err)}td.dt{white-space:nowrap;color:var(--mute)}
 @media(max-width:600px){td.notes{max-width:none;white-space:normal}}
 [hidden]{display:none!important}
 nav{display:flex;gap:4px;margin-left:auto}
@@ -75,7 +76,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 <body>
 <header>
   <h1>Stock items</h1>
-  <nav aria-label="Stock items"><a href="#add" id="tab-add">Add</a><a href="#edit" id="tab-edit">Edit</a></nav>
+  <nav aria-label="Stock items"><a href="#add" id="tab-add">Add</a><a href="#edit" id="tab-edit">Edit</a><a href="#processes" id="tab-processes">Processes</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -134,6 +135,22 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
       <table class="stack">
         <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Tracked</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th class="n">Batch qty</th><th>Notes</th></tr></thead>
         <tbody id="rows"><tr><td colspan="13" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="reg" id="v-proc" aria-labelledby="ptitle" hidden>
+    <h2 id="ptitle">Processes</h2>
+    <p class="sub">Change a name or rate, then save that row. Add a new process at the bottom.</p>
+    <div class="count"><span id="pcount"></span><span id="pmsg" role="status" aria-live="polite"></span></div>
+    <div class="scroll">
+      <table class="stack proc">
+        <thead><tr><th>Process</th><th class="n">Cost/hour £</th><th></th></tr></thead>
+        <tbody id="prows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody>
+        <tfoot><tr>
+          <td><input id="pnew" maxlength="20" aria-label="New process" placeholder="New process" autocomplete="off"></td>
+          <td class="n"><input id="pnewcost" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Cost per hour" placeholder="0.00"></td>
+          <td><button type="button" class="primary" id="padd">Add</button></td>
+        </tr></tfoot>
       </table>
     </div>
   </section>
@@ -272,18 +289,56 @@ $('type').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null; reset(); say(''); if (back) show(); else $('sku').focus(); });
 // Tabs: #add = input screen, #edit = stock list (row click opens the card in edit mode)
-const tab = () => location.hash === '#edit' ? 'edit' : 'add';
+const TABS = {add: 'Add', edit: 'Edit', processes: 'Processes'};
+const tab = () => { const h = location.hash.slice(1); return h in TABS ? h : 'add'; };
 function show() {
   const t = tab();
-  $('tab-add').toggleAttribute('aria-current', false); $('tab-edit').toggleAttribute('aria-current', false);
+  for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
   $('tab-' + t).setAttribute('aria-current', 'page');
-  $('v-form').hidden = t === 'edit' && editId == null;
+  $('v-form').hidden = t === 'processes' || (t === 'edit' && editId == null);
   $('v-list').hidden = !(t === 'edit' && editId == null);
-  document.title = (t === 'edit' ? 'Edit' : 'Add') + ' · Stock items';
+  $('v-proc').hidden = t !== 'processes';
+  document.title = TABS[t] + ' · Stock items';
+  if (t === 'processes' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
 window.addEventListener('hashchange', () => { if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && editId != null) { reset(); show(); } });
 $('tab-add').addEventListener('click', () => { if (tab() === 'add' && editId != null) { reset(); show(); } });
+// Processes tab
+let procs = [];
+function pmsg(t, k) { $('pmsg').textContent = t; $('pmsg').className = k || ''; }
+async function loadProcs() {
+  procs = await api('process?select=id,process,cost_per_hour&order=id');
+  $('pcount').textContent = procs.length + ' process' + (procs.length === 1 ? '' : 'es');
+  $('prows').innerHTML = procs.length ? procs.map(p => `<tr data-id="${esc(p.id)}">
+    <td><input class="pn" maxlength="20" value="${esc(p.process)}" aria-label="Process"></td>
+    <td class="n"><input class="pc" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(Number(p.cost_per_hour).toFixed(2))}" aria-label="Cost per hour"></td>
+    <td><button type="button" class="psave">Save</button></td></tr>`).join('') : '<tr><td colspan="3" class="empty">No processes yet.</td></tr>';
+}
+function procBody(name, cost) {
+  const process = String(name || '').trim().toUpperCase();
+  if (!process) throw new Error('Enter a process name.');
+  const c = String(cost ?? '').trim(); const n = Number(c);
+  if (c === '' || !Number.isFinite(n) || n < 0) throw new Error('Enter a cost per hour of zero or more.');
+  return {process, cost_per_hour: Math.round(n * 100) / 100};
+}
+const procErr = m => /duplicate key|process_process_key/.test(m) ? 'That process already exists.' : m;
+$('prows').addEventListener('click', async e => {
+  const b = e.target.closest('.psave'); if (!b) return;
+  const tr = b.closest('tr'); let body;
+  try { body = procBody(tr.querySelector('.pn').value, tr.querySelector('.pc').value); } catch (err) { pmsg(err.message, 'err'); return; }
+  b.disabled = true;
+  try { await api('process?id=eq.' + Number(tr.dataset.id), {method: 'PATCH', body}); await loadProcs(); pmsg('Saved ' + body.process + '.', 'ok'); }
+  catch (err) { pmsg(procErr(err.message), 'err'); } finally { b.disabled = false; }
+});
+$('padd').addEventListener('click', async () => {
+  let body; try { body = procBody($('pnew').value, $('pnewcost').value); } catch (err) { pmsg(err.message, 'err'); return; }
+  $('padd').disabled = true;
+  try { await api('process', {method: 'POST', body}); $('pnew').value = ''; $('pnewcost').value = ''; await loadProcs(); pmsg('Added ' + body.process + '.', 'ok'); }
+  catch (err) { pmsg(procErr(err.message), 'err'); } finally { $('padd').disabled = false; }
+});
+$('prows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.closest('tr').querySelector('.psave').click(); });
+$('pnewcost').addEventListener('keydown', e => { if (e.key === 'Enter') $('padd').click(); });
 show();
 $('q').addEventListener('input', () => render());
 $('ftype').addEventListener('change', () => render());
