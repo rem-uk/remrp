@@ -17,11 +17,21 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
-header{padding:20px max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;border-bottom:1px solid var(--line)}
+header{padding:16px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-bottom:1px solid var(--line)}
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #conn{font-size:14px;color:var(--mute)}
-main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0;max-width:1400px}
-@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+main{max-width:1100px}
+main:has(#v-list:not([hidden])){max-width:none}
+td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.dt{white-space:nowrap;color:var(--mute)}
+@media(max-width:600px){td.notes{max-width:none;white-space:normal}}
+[hidden]{display:none!important}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
+nav a:hover{background:var(--plane)}
+nav a[aria-current=page]{background:var(--acc);color:#111;border-color:#111}
+nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#conn{flex-basis:100%;order:3}
+#lmsg{font-size:14px;margin-left:10px}#lmsg.ok{color:var(--ok)}
 .card{background:var(--plane);padding:clamp(18px,3vw,32px) max(4vw,16px)}
 .card h2,.reg h2{font-size:20px;margin:0 0 4px;font-weight:600}
 .sub{color:var(--mute);font-size:14px;margin:0 0 18px}
@@ -65,12 +75,13 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 <body>
 <header>
   <h1>Stock items</h1>
+  <nav aria-label="Stock items"><a href="#add" id="tab-add">Add</a><a href="#edit" id="tab-edit">Edit</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
-  <section class="card" aria-labelledby="ftitle">
+  <section class="card" id="v-form" aria-labelledby="ftitle">
     <h2 id="ftitle">New stock item</h2>
-    <p class="sub" id="fsub">Fill in the card and save. Click an item in the register to edit it.</p>
+    <p class="sub" id="fsub">Fill in the card and save.</p>
     <form id="f" novalidate>
       <fieldset>
         <legend>Item</legend>
@@ -98,22 +109,23 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
       </fieldset>
       <div class="actions">
         <button class="primary" type="submit" id="save" disabled>Save item</button>
-        <button type="button" id="clear">New item</button>
+        <button type="button" id="clear">Clear</button>
         <span id="msg" role="status" aria-live="polite"></span>
       </div>
     </form>
   </section>
-  <section class="reg" aria-labelledby="rtitle">
-    <h2 id="rtitle">Item register</h2>
+  <section class="reg" id="v-list" aria-labelledby="rtitle" hidden>
+    <h2 id="rtitle">Stock list</h2>
+    <p class="sub">Click an item to edit it.</p>
     <div class="tools">
       <input id="q" type="search" placeholder="Search SKU, description or supplier" aria-label="Search">
       <select id="ftype" aria-label="Filter by type"><option value="">All types</option></select>
     </div>
-    <div class="count" id="count"></div>
+    <div class="count"><span id="count"></span><span id="lmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
       <table class="stack">
-        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Group</th><th>UOM</th><th class="n">Cost £</th></tr></thead>
-        <tbody id="rows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Subtype</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th>Notes</th><th>Created</th><th>Updated</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="14" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -178,10 +190,11 @@ async function loadLookups() {
   fillSubtypes();
 }
 async function loadItems(flashId) {
-  const rows = await api('product?select=id,sku,description,product_type_id,product_subtype_id,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,notes,product_type(code),product_group(code),product_uom(description),product_status(code)&order=sku');
-  items = rows.map(p => ({...p, type_code: p.product_type?.code, group_code: p.product_group?.code, uom: p.product_uom?.description, status_code: p.product_status?.code}));
+  const rows = await api('product?select=id,sku,description,product_type_id,product_subtype_id,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,notes,created_at,updated_at,product_type(code),product_subtype(code),product_group(code),product_uom(description),product_status(code)&order=sku');
+  items = rows.map(p => ({...p, type_code: p.product_type?.code, group_code: p.product_group?.code, uom: p.product_uom?.description, status_code: p.product_status?.code, subtype_code: p.product_subtype?.code}));
   render(flashId);
 }
+const dt = v => v ? new Date(v).toLocaleString('en-GB', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '';
 const money = (v, dp) => v == null || v === '' ? '' : Number(v).toLocaleString('en-GB', {minimumFractionDigits: dp, maximumFractionDigits: 4});
 function render(flashId) {
   const q = $('q').value.trim().toLowerCase(), ft = $('ftype').value;
@@ -189,10 +202,12 @@ function render(flashId) {
     (!q || [i.sku, i.description, i.supplier_name].some(v => String(v ?? '').toLowerCase().includes(q))));
   $('count').textContent = `${list.length} of ${items.length} item${items.length === 1 ? '' : 's'}`;
   $('rows').innerHTML = list.length ? list.map(i => `<tr data-id="${esc(i.id)}" tabindex="0" class="${i.id === editId ? 'sel' : ''}${i.id === flashId ? ' flash' : ''}${i.status_code === '0' ? ' off' : ''}">
-    <td class="sku">${esc(i.sku)}</td><td>${esc(i.description)}${i.status_code === '0' ? ' <span class="tag">Inactive</span>' : ''}</td>
-    <td><span class="tag">${esc(i.type_code)}</span></td><td>${esc(i.group_code)}</td><td>${esc(i.uom)}</td>
-    <td class="n">${esc(money(i.cost_price, 2))}</td></tr>`).join('')
-    : `<tr><td colspan="6" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
+    <td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>
+    <td><span class="tag">${esc(i.type_code)}</span></td><td>${esc(i.subtype_code)}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
+    <td>${esc(i.group_code)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(i.cost_price, 2))}</td>
+    <td>${esc(i.supplier_name)}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td>
+    <td class="notes" title="${esc(i.notes)}">${esc(i.notes)}</td><td class="dt">${esc(dt(i.created_at))}</td><td class="dt">${esc(dt(i.updated_at))}</td></tr>`).join('')
+    : `<tr><td colspan="14" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
 const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',supplier:'supplier_name',partno:'supplier_part_no',lead:'lead_time_days',notes:'notes'};
 function edit(id) {
@@ -202,16 +217,16 @@ function edit(id) {
   fillSubtypes(i.product_subtype_id);
   $('ftitle').textContent = 'Edit ' + i.sku;
   $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
-  $('save').textContent = 'Save changes';
-  say(''); render(); $('sku').focus();
+  $('save').textContent = 'Save changes'; $('clear').textContent = 'Back to list';
+  say(''); $('lmsg').textContent = ''; show(); $('sku').focus();
 }
 function reset() {
   editId = null; $('f').reset();
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   fillSubtypes();
   $('ftitle').textContent = 'New stock item';
-  $('fsub').textContent = 'Fill in the card and save. Click an item in the register to edit it.';
-  $('save').textContent = 'Save item';
+  $('fsub').textContent = 'Fill in the card and save.';
+  $('save').textContent = 'Save item'; $('clear').textContent = 'Clear';
   render();
 }
 async function save(e) {
@@ -232,8 +247,10 @@ async function save(e) {
   try {
     const r = editId == null ? await api('product?select=id', {method: 'POST', body: v}) : await api('product?select=id&id=eq.' + Number(editId), {method: 'PATCH', body: v});
     if (!r || !r.length) throw new Error('Nothing was saved.');
-    say(editId == null ? 'Saved.' : 'Changes saved.', 'ok');
+    const wasEdit = editId != null, sku = v.sku;
     await loadItems(r[0].id); reset();
+    if (wasEdit) { say(''); $('lmsg').textContent = 'Saved ' + sku + '.'; $('lmsg').className = 'ok'; show(); }
+    else { say('Saved ' + sku + '. Ready for the next item.', 'ok'); $('sku').focus(); }
   } catch (err) {
     const m = String(err && (err.message || err));
     say(/product_sku_key|duplicate key/.test(m) ? 'That SKU is already in use.' : /need a cost price/.test(m) ? (m.match(/(Raw materials|Manufactured items) need a cost price/)?.[0] || 'A cost price is needed') + '.' : 'Could not save: ' + m.slice(0, 200), 'err');
@@ -241,21 +258,35 @@ async function save(e) {
 }
 $('type').addEventListener('change', () => fillSubtypes());
 $('f').addEventListener('submit', save);
-$('clear').addEventListener('click', () => { reset(); say(''); $('sku').focus(); });
+$('clear').addEventListener('click', () => { const back = editId != null; reset(); say(''); if (back) show(); else $('sku').focus(); });
+// Tabs: #add = input screen, #edit = stock list (row click opens the card in edit mode)
+const tab = () => location.hash === '#edit' ? 'edit' : 'add';
+function show() {
+  const t = tab();
+  $('tab-add').toggleAttribute('aria-current', false); $('tab-edit').toggleAttribute('aria-current', false);
+  $('tab-' + t).setAttribute('aria-current', 'page');
+  $('v-form').hidden = t === 'edit' && editId == null;
+  $('v-list').hidden = !(t === 'edit' && editId == null);
+  document.title = (t === 'edit' ? 'Edit' : 'Add') + ' · Stock items';
+}
+window.addEventListener('hashchange', () => { if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+$('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && editId != null) { reset(); show(); } });
+$('tab-add').addEventListener('click', () => { if (tab() === 'add' && editId != null) { reset(); show(); } });
+show();
 $('q').addEventListener('input', () => render());
 $('ftype').addEventListener('change', () => render());
 $('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) edit(Number(tr.dataset.id)); });
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) edit(Number(tr.dataset.id)); } });
 
 (async () => {
-  if (!C.url || !C.anonKey) { $('conn').textContent = 'Not configured: set the Supabase URL and public key in config.js.'; $('rows').innerHTML = '<tr><td colspan="6" class="empty">Not connected.</td></tr>'; return; }
+  if (!C.url || !C.anonKey) { $('conn').textContent = 'Not configured: set the Supabase URL and public key in config.js.'; $('rows').innerHTML = '<tr><td colspan="14" class="empty">Not connected.</td></tr>'; return; }
   try {
     await loadLookups(); await loadItems();
     $('conn').textContent = 'Live: ' + (C.label || 'Supabase');
     $('save').disabled = false;
   } catch (err) {
     $('conn').textContent = 'Couldn’t load from Supabase: ' + String(err && (err.message || err.code || err)).slice(0, 200);
-    $('rows').innerHTML = '<tr><td colspan="6" class="empty">Not connected.</td></tr>';
+    $('rows').innerHTML = '<tr><td colspan="14" class="empty">Not connected.</td></tr>';
   }
 })();
 }
