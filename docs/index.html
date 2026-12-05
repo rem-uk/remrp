@@ -40,11 +40,11 @@ details.bom .bedit{min-height:36px;padding:0 14px;margin-left:auto}
 table.bt{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;margin:0 0 12px}
 table.bt th{font-size:12px;font-weight:600;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 table.bt td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:baseline}
-table.bt .no,table.bt th:nth-child(1){white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums;width:4em}
-table.bt th:nth-child(2){width:5.5em}table.bt .ty{white-space:nowrap}
+table.bt .lg{display:grid;grid-template-columns:3.6em 5.5em minmax(0,1fr);column-gap:8px;align-items:baseline}
+table.bt .no{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}
 table.bt .q{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:5em}
 table.bt th.q{text-align:right}
-table.bt .u,table.bt th:nth-child(5){white-space:nowrap;color:var(--mute);width:4.5em}
+table.bt .u,table.bt th:last-child{white-space:nowrap;color:var(--mute);width:4.5em}
 table.bt .tg{display:inline-block;width:1.2em;min-height:0;padding:0;border:0;background:none;color:var(--mute);cursor:pointer;font:inherit;transition:transform .15s}
 table.bt tr.shut .tg{transform:rotate(-90deg)}
 table.bt .tg.none{visibility:hidden;cursor:default}
@@ -475,14 +475,14 @@ function treeRows(parentId, prefix, depth, seen) {
   return ls.map((l, i) => {
     const x = lineLabel(l), no = prefix ? prefix + '.' + (i + 1) : String(i + 1);
     const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeRows(l.component_product_id, no, depth + 1, new Set([...seen, l.component_product_id])) : '';
-    return `<tr data-no="${no}"><td class="no">${no}</td><td class="ty"><span class="tag">${esc(x.type)}</span></td>`
-      + `<td style="padding-left:${8 + depth * 22}px"><button type="button" class="tg${kids ? '' : ' none'}" aria-label="Fold">▾</button><b>${esc(x.name)}</b> ${esc(x.desc)}</td>`
+    return `<tr data-no="${no}"><td style="padding-left:${8 + depth * 22}px"><span class="lg"><span class="no">${no}</span><span><span class="tag">${esc(x.type)}</span></span>`
+      + `<span><button type="button" class="tg${kids ? '' : ' none'}" aria-label="Fold">▾</button><b>${esc(x.name)}</b> ${esc(x.desc)}</span></span></td>`
       + `<td class="q">${esc(fmtQty(l.qty))}</td><td class="u">${esc(x.unit)}</td></tr>` + kids;
   }).join('');
 }
 function treeHtml(parentId, seen) {
   const rows = treeRows(parentId, '', 0, seen);
-  return rows ? `<table class="bt"><thead><tr><th>No.</th><th>Type</th><th>Code / description</th><th class="q">Qty</th><th>UOM</th></tr></thead><tbody>${rows}</tbody></table>` : '';
+  return rows ? `<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th>UOM</th></tr></thead><tbody>${rows}</tbody></table>` : '';
 }
 function refold(tb) {
   const shut = [...tb.querySelectorAll('tr.shut')].map(r => r.dataset.no + '.');
