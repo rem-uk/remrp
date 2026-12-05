@@ -22,7 +22,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #conn{font-size:14px;color:var(--mute)}
 main{max-width:1100px}
 main:has(#v-list:not([hidden])){max-width:none}
-td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.dt{white-space:nowrap;color:var(--mute)}
+td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.nw{white-space:nowrap}td.dt{white-space:nowrap;color:var(--mute)}
 @media(max-width:600px){td.notes{max-width:none;white-space:normal}}
 [hidden]{display:none!important}
 nav{display:flex;gap:4px;margin-left:auto}
@@ -92,7 +92,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
       <fieldset>
         <legend>Classification</legend>
         <label>Type <span class="req" aria-hidden="true">*</span><select id="type" required></select></label>
-        <label>Subtype <select id="subtype"></select><span class="hint" id="subhint"></span></label>
+        <label>Tracked <span class="req" aria-hidden="true">*</span><select id="tracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
         <label>Group <select id="group"></select></label>
         <label>Unit of measure <span class="req" aria-hidden="true">*</span><select id="uom" required></select></label>
       </fieldset>
@@ -124,7 +124,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
     <div class="count"><span id="count"></span><span id="lmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
       <table class="stack">
-        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Subtype</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th>Notes</th><th>Created</th><th>Updated</th></tr></thead>
+        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Tracked</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th>Notes</th><th>Created</th><th>Updated</th></tr></thead>
         <tbody id="rows"><tr><td colspan="14" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
@@ -155,14 +155,8 @@ const idOrNull = v => { const s = String(v ?? '').trim(); return s === '' ? null
 function say(text, kind) { const m = $('msg'); m.textContent = text; m.className = kind || ''; }
 const opt = (rows, label, blank) => (blank ? `<option value="">${esc(blank)}</option>` : '') + rows.map(r => `<option value="${esc(r.id)}">${esc(r.code)} · ${esc(r[label])}</option>`).join('');
 
-function fillSubtypes(keep) {
+function applyTypeRules() {
   const t = Number($('type').value);
-  const subs = L.subtype.filter(s => s.product_type_id === t);
-  const sel = $('subtype');
-  sel.innerHTML = opt(subs, 'label', subs.length ? 'Choose…' : 'None for this type');
-  sel.disabled = !subs.length;
-  $('subhint').textContent = subs.length ? '' : 'This type has no subtypes.';
-  if (keep && subs.some(s => s.id === Number(keep))) sel.value = keep;
   // Type rules (also enforced in the database): RM/MI cost required; FG/SA no cost and no supplier
   const code = (L.type.find(x => x.id === t) || {}).code;
   const made = {need: [], off: ['cost', 'supplier', 'partno']};
@@ -177,7 +171,7 @@ function fillSubtypes(keep) {
 }
 async function loadLookups() {
   const [type, subtype, status, group, uom] = await Promise.all([
-    api('product_type?select=id,code,label&order=code'), api('product_subtype?select=id,product_type_id,code,label&order=code'),
+    api('product_type?select=id,code,label&order=code'), Promise.resolve([]),
     api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=id,code,description&order=code'),
     api('product_uom?select=id,code,description&order=code')]);
   L = {type, subtype, status, group, uom};
@@ -187,11 +181,11 @@ async function loadLookups() {
   $('uom').innerHTML = opt(L.uom, 'description', 'Choose…');
   $('ftype').innerHTML = '<option value="">All types</option>' + L.type.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
-  fillSubtypes();
+  applyTypeRules();
 }
 async function loadItems(flashId) {
-  const rows = await api('product?select=id,sku,description,product_type_id,product_subtype_id,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,notes,created_at,updated_at,product_type(code),product_subtype(code),product_group(code),product_uom(description),product_status(code)&order=sku');
-  items = rows.map(p => ({...p, type_code: p.product_type?.code, group_code: p.product_group?.code, uom: p.product_uom?.description, status_code: p.product_status?.code, subtype_code: p.product_subtype?.code}));
+  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,supplier_name,supplier_part_no,lead_time_days,notes,created_at,updated_at,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
+  items = rows.map(p => ({...p, type_code: p.product_type?.code, type_label: p.product_type?.label, group_code: p.product_group?.code, group_label: p.product_group?.description, uom: p.product_uom?.description, status_code: p.product_status?.code}));
   render(flashId);
 }
 const dt = v => v ? new Date(v).toLocaleString('en-GB', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '';
@@ -203,8 +197,8 @@ function render(flashId) {
   $('count').textContent = `${list.length} of ${items.length} item${items.length === 1 ? '' : 's'}`;
   $('rows').innerHTML = list.length ? list.map(i => `<tr data-id="${esc(i.id)}" tabindex="0" class="${i.id === editId ? 'sel' : ''}${i.id === flashId ? ' flash' : ''}${i.status_code === '0' ? ' off' : ''}">
     <td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>
-    <td><span class="tag">${esc(i.type_code)}</span></td><td>${esc(i.subtype_code)}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
-    <td>${esc(i.group_code)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(i.cost_price, 2))}</td>
+    <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
+    <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(i.cost_price, 2))}</td>
     <td>${esc(i.supplier_name)}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td>
     <td class="notes" title="${esc(i.notes)}">${esc(i.notes)}</td><td class="dt">${esc(dt(i.created_at))}</td><td class="dt">${esc(dt(i.updated_at))}</td></tr>`).join('')
     : `<tr><td colspan="14" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
@@ -214,7 +208,8 @@ function edit(id) {
   const i = items.find(x => x.id === id); if (!i) return;
   editId = id;
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
-  fillSubtypes(i.product_subtype_id);
+  $('tracked').value = i.tracked === false ? 'N' : 'Y';
+  applyTypeRules();
   $('ftitle').textContent = 'Edit ' + i.sku;
   $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
   $('save').textContent = 'Save changes'; $('clear').textContent = 'Back to list';
@@ -223,7 +218,7 @@ function edit(id) {
 function reset() {
   editId = null; $('f').reset();
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
-  fillSubtypes();
+  applyTypeRules();
   $('ftitle').textContent = 'New stock item';
   $('fsub').textContent = 'Fill in the card and save.';
   $('save').textContent = 'Save item'; $('clear').textContent = 'Clear';
@@ -232,13 +227,12 @@ function reset() {
 async function save(e) {
   e.preventDefault();
   const missing = ['sku','description','type','uom'].filter(k => !$(k).value.trim());
-  if (!$('subtype').disabled && !$('subtype').value) missing.push('subtype');
   if ($('cost').required && !$('cost').value.trim()) missing.push('cost price');
   if (missing.length) { say('Please fill in: ' + missing.join(', ') + '.', 'err'); $(missing[0].split(' ')[0]).focus(); return; }
   let v;
   try {
     v = {sku: txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
-      product_subtype_id: $('subtype').disabled ? null : idOrNull($('subtype').value), product_status_id: idOrNull($('status').value),
+      tracked: $('tracked').value !== 'N', product_subtype_id: null, product_status_id: idOrNull($('status').value),
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
       supplier_name: $('supplier').disabled ? null : txtOrNull($('supplier').value), supplier_part_no: $('partno').disabled ? null : txtOrNull($('partno').value),
       lead_time_days: numOrNull($('lead').value, true), notes: txtOrNull($('notes').value)};
@@ -256,7 +250,7 @@ async function save(e) {
     say(/product_sku_key|duplicate key/.test(m) ? 'That SKU is already in use.' : /need a cost price/.test(m) ? (m.match(/(Raw materials|Manufactured items) need a cost price/)?.[0] || 'A cost price is needed') + '.' : 'Could not save: ' + m.slice(0, 200), 'err');
   } finally { $('save').disabled = false; }
 }
-$('type').addEventListener('change', () => fillSubtypes());
+$('type').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null; reset(); say(''); if (back) show(); else $('sku').focus(); });
 // Tabs: #add = input screen, #edit = stock list (row click opens the card in edit mode)
