@@ -8,7 +8,9 @@ Knowledge, system design and early experiments for a replacement ERP for a salon
 
 - `docs/index.html`: the page
 - `docs/config.js`: Supabase URL, public key and schema
-- `supabase/migrations/0001_product_tables.sql`: tables, rules and access for a fresh Supabase project
+- `supabase/migrations/0001_product_tables.sql`: tables, rules and access for a fresh Supabase project (for later)
+
+For now the page uses the `remrp` schema in an existing Supabase project. That schema must be listed under Exposed schemas in the project's Data API settings.
 
 ### Rules the database enforces
 

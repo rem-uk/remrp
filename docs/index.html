@@ -128,7 +128,8 @@ let L = {type:[],subtype:[],status:[],group:[],uom:[]}, items = [], editId = nul
 // Supabase REST (PostgREST) with the project's public key. No user logins.
 async function api(path, opts = {}) {
   const sch = C.schema || 'public';
-  const h = {apikey: C.anonKey, Authorization: 'Bearer ' + C.anonKey, 'Accept-Profile': sch, 'Content-Profile': sch};
+  const h = {apikey: C.anonKey, 'Accept-Profile': sch, 'Content-Profile': sch};
+  if (/^eyJ/.test(C.anonKey)) h.Authorization = 'Bearer ' + C.anonKey; // legacy JWT anon key
   if (opts.body) { h['Content-Type'] = 'application/json'; h.Prefer = 'return=representation'; }
   const r = await fetch(C.url.replace(/\/$/, '') + '/rest/v1/' + path, {method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined});
   const txt = await r.text(); let data = null; try { data = txt ? JSON.parse(txt) : null; } catch {}

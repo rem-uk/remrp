@@ -1,8 +1,8 @@
 // Supabase connection for the stock items page.
-// The anon key is a public key: it is safe to publish, and access is limited by the database's grants and policies.
+// This is the project's publishable (public) key: safe to publish. Access is limited by grants and RLS policies in the remrp schema.
 window.REMRP_CONFIG = {
-  url: '',      // e.g. https://<project-ref>.supabase.co
-  anonKey: '',  // project's anon / publishable key
-  schema: 'public',
-  label: 'Supabase · remrp'
+  url: 'https://wjbogbpeqdurehbkatmf.supabase.co',
+  anonKey: 'sb_publishable_WbpCRTybHW02yrKoPBX1BQ_KAZV3dFg',
+  schema: 'remrp',
+  label: 'Supabase · remrp schema (experimental)'
 };
