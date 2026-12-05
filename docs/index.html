@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stock items</title>
+<title>remrp</title>
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
@@ -23,9 +23,33 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 main{max-width:1100px}
 main:has(#v-list:not([hidden])){max-width:none}
 td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.nw{white-space:nowrap}
-table.proc{max-width:560px}table.proc input{min-height:40px}table.proc td{vertical-align:middle}table.proc tbody tr{cursor:default}table.proc tbody tr:hover{background:none}#pmsg{font-size:14px;margin-left:10px}#pmsg.ok{color:var(--ok)}#pmsg.err{color:var(--err)}td.dt{white-space:nowrap;color:var(--mute)}
+table.proc{max-width:720px}table.proc input{min-height:40px}table.proc td{vertical-align:middle}table.proc tbody tr{cursor:default}table.proc tbody tr:hover{background:none}#pmsg{font-size:14px;margin-left:10px}#pmsg.ok{color:var(--ok)}#pmsg.err{color:var(--err)}td.dt{white-space:nowrap;color:var(--mute)}
 @media(max-width:600px){td.notes{max-width:none;white-space:normal}}
 [hidden]{display:none!important}
+main:has(#v-bom:not([hidden])){max-width:none}
+.bhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.btree{border-top:1px solid var(--line);margin-top:6px}
+details.bom{border-bottom:1px solid var(--line)}
+details.bom>summary{display:flex;align-items:center;gap:12px;padding:10px 4px;cursor:pointer;list-style:none;flex-wrap:wrap}
+details.bom>summary::-webkit-details-marker{display:none}
+details.bom>summary::before{content:'▸';width:1em;color:var(--mute);transition:transform .15s}
+details.bom[open]>summary::before{transform:rotate(90deg)}
+details.bom>summary:hover{background:var(--plane)}
+details.bom .bdesc{flex:1 1 200px}
+details.bom .bedit{min-height:36px;padding:0 14px;margin-left:auto}
+ul.tree{list-style:none;margin:0 0 10px 1.6em;padding:0 0 0 14px;border-left:1px solid var(--line);font-size:14px}
+ul.tree li{position:relative;padding:5px 0 5px 12px}
+ul.tree li::before{content:'';position:absolute;left:-14px;top:16px;width:20px;border-top:1px solid var(--line)}
+ul.tree ul.tree{margin-left:.5em}
+.tq{display:inline-block;min-width:6.5em;font-variant-numeric:tabular-nums;color:var(--mute)}
+details.bom.flash{animation:fl 1.6s ease-out}
+fieldset.block{display:block}
+table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none}table.blines td{vertical-align:middle}table.blines input{max-width:130px;min-height:40px}
+.addline{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:14px}.addline>label:nth-child(1){flex:0 1 180px}#bpickwrap,#bprocwrap{flex:1 1 240px}.addline>label:nth-child(4){flex:0 1 130px}.addline button{flex:0 0 auto}
+.np{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:4px;background:var(--bg)}
+.npgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 16px}
+.npdyn{display:contents}
+#bmsg,#blmsg{font-size:14px;margin-left:10px}#bmsg.err{color:var(--err)}#bmsg.ok,#blmsg.ok{color:var(--ok)}
 nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
 nav a:hover{background:var(--plane)}
@@ -75,8 +99,8 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 </head>
 <body>
 <header>
-  <h1>Stock items</h1>
-  <nav aria-label="Stock items"><a href="#add" id="tab-add">Add</a><a href="#edit" id="tab-edit">Edit</a><a href="#processes" id="tab-processes">Processes</a></nav>
+  <h1>remrp</h1>
+  <nav aria-label="Stock items"><a href="#add" id="tab-add">Add</a><a href="#edit" id="tab-edit">Edit</a><a href="#bom" id="tab-bom">BOMs</a><a href="#processes" id="tab-processes">Processes</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -140,19 +164,80 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
   </section>
   <section class="reg" id="v-proc" aria-labelledby="ptitle" hidden>
     <h2 id="ptitle">Processes</h2>
-    <p class="sub">Change a name or rate, then save that row. Add a new process at the bottom.</p>
+    <p class="sub">Change a name, rate or unit, then save that row. Add a new process at the bottom. The unit is what a BOM qty multiplies.</p>
     <div class="count"><span id="pcount"></span><span id="pmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
       <table class="stack proc">
-        <thead><tr><th>Process</th><th class="n">Cost/hour £</th><th></th></tr></thead>
-        <tbody id="prows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody>
+        <thead><tr><th>Process</th><th class="n">Cost/hour £</th><th class="puomcol">Unit</th><th></th></tr></thead>
+        <tbody id="prows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
         <tfoot><tr>
           <td><input id="pnew" maxlength="20" aria-label="New process" placeholder="New process" autocomplete="off"></td>
           <td class="n"><input id="pnewcost" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Cost per hour" placeholder="0.00"></td>
+          <td class="puomcol"><select id="pnewuom" aria-label="Unit"></select></td>
           <td><button type="button" class="primary" id="padd">Add</button></td>
         </tr></tfoot>
       </table>
     </div>
+  </section>
+  <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
+    <div class="bhead"><h2 id="btitle">BOMs</h2><button type="button" class="primary" id="bnew">New BOM</button></div>
+    <p class="sub">Finished goods that have a BOM. Open a row to see its tree; Edit to change it. Qty multiplies the item's unit of measure.</p>
+    <div class="tools">
+      <input id="bq" type="search" placeholder="Search finished goods" aria-label="Search finished goods">
+      <button type="button" id="bexpand">Expand all</button><button type="button" id="bcollapse">Collapse all</button>
+    </div>
+    <div class="count"><span id="bcount"></span><span id="blmsg" role="status" aria-live="polite"></span></div>
+    <div id="btree" class="btree"><p class="empty">Loading…</p></div>
+  </section>
+  <section class="card" id="v-bomedit" aria-labelledby="betitle" hidden>
+    <h2 id="betitle">New BOM</h2>
+    <p class="sub" id="besub">Set up the finished good, then add its lines: existing items, processes, or new items made on the spot.</p>
+    <form id="bf" novalidate>
+      <fieldset>
+        <legend>Finished good</legend>
+        <label class="wide" id="bfgwrap">Start from <select id="bfg"></select><span class="hint">Pick a finished good that has no BOM yet, or create a new one.</span></label>
+        <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="bsku" maxlength="40" autocomplete="off"></label>
+        <label>Status <select id="bstatus"></select></label>
+        <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="bdesc" maxlength="200" autocomplete="off"></label>
+        <label>Group <select id="bgroup"></select></label>
+        <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="buom"></select></label>
+        <label>Tracked <select id="btracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
+        <label class="wide">Notes <textarea id="bnotes" maxlength="2000"></textarea></label>
+      </fieldset>
+      <fieldset class="block">
+        <legend>BOM lines</legend>
+        <div class="scroll">
+          <table class="stack blines">
+            <thead><tr><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th></th></tr></thead>
+            <tbody id="blines"></tbody>
+          </table>
+        </div>
+        <div class="addline">
+          <label>Add <select id="bkind"><option value="product">Existing item</option><option value="process">Process</option><option value="new">New item</option></select></label>
+          <label id="bpickwrap">Item (type SKU or description) <input id="bpick" list="bpicklist" autocomplete="off"><datalist id="bpicklist"></datalist></label>
+          <label id="bprocwrap" hidden>Process <select id="bproc"></select></label>
+          <label>Qty <input id="bqty" type="number" min="0" step="0.0001" inputmode="decimal" value="1"></label>
+          <button type="button" id="baddline">Add line</button>
+        </div>
+        <div id="bnp" class="np" hidden>
+          <p class="hint">The new item is created when you save the BOM.</p>
+          <div class="npgrid">
+            <label><span class="lt">Type <span class="req" aria-hidden="true">*</span></span><select id="nptype"></select></label>
+            <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="npsku" maxlength="40" autocomplete="off"></label>
+            <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="npdesc" maxlength="200" autocomplete="off"></label>
+            <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="npuom"></select></label>
+            <label>Group <select id="npgroup"></select></label>
+            <label>Tracked <select id="nptracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
+            <span id="npdyn" class="npdyn"></span>
+          </div>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button class="primary" type="submit" id="bsave">Save BOM</button>
+        <button type="button" id="bcancel">Back to BOMs</button>
+        <span id="bmsg" role="status" aria-live="polite"></span>
+      </div>
+    </form>
   </section>
 </main>
 <script>
@@ -289,56 +374,239 @@ $('type').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null; reset(); say(''); if (back) show(); else $('sku').focus(); });
 // Tabs: #add = input screen, #edit = stock list (row click opens the card in edit mode)
-const TABS = {add: 'Add', edit: 'Edit', processes: 'Processes'};
+const TABS = {add: 'Add', edit: 'Edit', bom: 'BOMs', processes: 'Processes'};
 const tab = () => { const h = location.hash.slice(1); return h in TABS ? h : 'add'; };
 function show() {
   const t = tab();
   for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
   $('tab-' + t).setAttribute('aria-current', 'page');
-  $('v-form').hidden = t === 'processes' || (t === 'edit' && editId == null);
+  $('v-form').hidden = t === 'processes' || t === 'bom' || (t === 'edit' && editId == null);
+  $('v-bom').hidden = !(t === 'bom' && !bomEdit);
+  $('v-bomedit').hidden = !(t === 'bom' && bomEdit);
+  if (t === 'bom' && !bomEdit && C.url && items.length + 1) showBomTab();
   $('v-list').hidden = !(t === 'edit' && editId == null);
   $('v-proc').hidden = t !== 'processes';
-  document.title = TABS[t] + ' · Stock items';
+  document.title = TABS[t] + ' · remrp';
   if (t === 'processes' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+window.addEventListener('hashchange', () => { bomEdit = null; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && editId != null) { reset(); show(); } });
 $('tab-add').addEventListener('click', () => { if (tab() === 'add' && editId != null) { reset(); show(); } });
 // Processes tab
 let procs = [];
 function pmsg(t, k) { $('pmsg').textContent = t; $('pmsg').className = k || ''; }
+let procHasUom = true;
+const uomOpts = sel => L.uom.map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(u.description)}</option>`).join('');
 async function loadProcs() {
-  procs = await api('process?select=id,process,cost_per_hour&order=id');
+  let rows;
+  try { rows = await api('process?select=id,process,cost_per_hour,product_uom_id,product_uom(description)&order=id'); procHasUom = true; }
+  catch { procHasUom = false; rows = await api('process?select=id,process,cost_per_hour&order=id'); }
+  procs = rows.map(p => ({...p, uom: p.product_uom?.description || 'Hour'}));
+  document.querySelectorAll('.puomcol').forEach(el => el.hidden = !procHasUom);
+  const hour = (L.uom.find(u => u.description === 'Hour') || {}).id; $('pnewuom').innerHTML = uomOpts(hour);
   $('pcount').textContent = procs.length + ' process' + (procs.length === 1 ? '' : 'es');
   $('prows').innerHTML = procs.length ? procs.map(p => `<tr data-id="${esc(p.id)}">
     <td><input class="pn" maxlength="20" value="${esc(p.process)}" aria-label="Process"></td>
     <td class="n"><input class="pc" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(Number(p.cost_per_hour).toFixed(2))}" aria-label="Cost per hour"></td>
-    <td><button type="button" class="psave">Save</button></td></tr>`).join('') : '<tr><td colspan="3" class="empty">No processes yet.</td></tr>';
+    <td class="puomcol"${procHasUom ? '' : ' hidden'}><select class="pu" aria-label="Unit">${uomOpts(p.product_uom_id)}</select></td>
+    <td><button type="button" class="psave">Save</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty">No processes yet.</td></tr>';
 }
-function procBody(name, cost) {
+function procBody(name, cost, uom) {
   const process = String(name || '').trim().toUpperCase();
   if (!process) throw new Error('Enter a process name.');
   const c = String(cost ?? '').trim(); const n = Number(c);
   if (c === '' || !Number.isFinite(n) || n < 0) throw new Error('Enter a cost per hour of zero or more.');
-  return {process, cost_per_hour: Math.round(n * 100) / 100};
+  const b = {process, cost_per_hour: Math.round(n * 100) / 100};
+  if (procHasUom && uom) b.product_uom_id = Number(uom);
+  return b;
 }
 const procErr = m => /duplicate key|process_process_key/.test(m) ? 'That process already exists.' : m;
 $('prows').addEventListener('click', async e => {
   const b = e.target.closest('.psave'); if (!b) return;
   const tr = b.closest('tr'); let body;
-  try { body = procBody(tr.querySelector('.pn').value, tr.querySelector('.pc').value); } catch (err) { pmsg(err.message, 'err'); return; }
+  try { body = procBody(tr.querySelector('.pn').value, tr.querySelector('.pc').value, tr.querySelector('.pu')?.value); } catch (err) { pmsg(err.message, 'err'); return; }
   b.disabled = true;
   try { await api('process?id=eq.' + Number(tr.dataset.id), {method: 'PATCH', body}); await loadProcs(); pmsg('Saved ' + body.process + '.', 'ok'); }
   catch (err) { pmsg(procErr(err.message), 'err'); } finally { b.disabled = false; }
 });
 $('padd').addEventListener('click', async () => {
-  let body; try { body = procBody($('pnew').value, $('pnewcost').value); } catch (err) { pmsg(err.message, 'err'); return; }
+  let body; try { body = procBody($('pnew').value, $('pnewcost').value, $('pnewuom').value); } catch (err) { pmsg(err.message, 'err'); return; }
   $('padd').disabled = true;
   try { await api('process', {method: 'POST', body}); $('pnew').value = ''; $('pnewcost').value = ''; await loadProcs(); pmsg('Added ' + body.process + '.', 'ok'); }
   catch (err) { pmsg(procErr(err.message), 'err'); } finally { $('padd').disabled = false; }
 });
 $('prows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.closest('tr').querySelector('.psave').click(); });
 $('pnewcost').addEventListener('keydown', e => { if (e.key === 'Enter') $('padd').click(); });
+// ---- BOMs tab ----
+// bom_rule says which component kinds a parent type may hold (product type codes or PROCESS); bom_line holds the lines.
+let bomRules = [], bomLines = [], bomEdit = null, draft = [], bomLoaded = false;
+const FIELD_META = {cost_price: {type: 'number', step: '0.0001'}, lead_time_days: {type: 'number', step: '1', whole: true}, batch_qty: {type: 'number', step: '0.001'}};
+const byId = id => items.find(i => i.id === id);
+const procById = id => procs.find(p => p.id === id);
+const fmtQty = v => Number(v).toLocaleString('en-GB', {maximumFractionDigits: 4});
+const allowedKinds = parentCode => new Set(bomRules.filter(r => r.parent_type_code === parentCode).map(r => r.component_kind));
+function bmsg(t, k) { $('bmsg').textContent = t; $('bmsg').className = k || ''; }
+async function loadBom() {
+  const [rules, lines] = await Promise.all([api('bom_rule?select=parent_type_code,component_kind'), api('bom_line?select=id,parent_product_id,component_product_id,process_id,qty,sort_order&order=sort_order')]);
+  bomRules = rules || []; bomLines = lines || [];
+  if (!procs.length) await loadProcs();
+  bomLoaded = true;
+}
+function lineLabel(l) {
+  if (l.process_id) { const p = procById(l.process_id) || {}; return {name: p.process || 'Process ' + l.process_id, desc: '', type: 'Process', unit: p.uom || 'Hour'}; }
+  const c = byId(l.component_product_id) || {}; return {name: c.sku || '#' + l.component_product_id, desc: c.description || '', type: c.type_code || '', unit: c.uom || ''};
+}
+function treeHtml(parentId, depth, seen) {
+  const ls = bomLines.filter(l => l.parent_product_id === parentId);
+  if (!ls.length || depth > 6) return '';
+  return '<ul class="tree">' + ls.map(l => {
+    const x = lineLabel(l);
+    const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeHtml(l.component_product_id, depth + 1, new Set([...seen, l.component_product_id])) : '';
+    return `<li><span class="tq">${esc(fmtQty(l.qty))} ${esc(x.unit)}</span> <span class="tag">${esc(x.type)}</span> <b>${esc(x.name)}</b> ${esc(x.desc)}${kids}</li>`;
+  }).join('') + '</ul>';
+}
+function renderBomList() {
+  const q = $('bq').value.trim().toLowerCase();
+  const parents = [...new Set(bomLines.map(l => l.parent_product_id))].map(byId).filter(p => p && p.type_code === 'FG')
+    .filter(p => !q || (p.sku + ' ' + p.description).toLowerCase().includes(q)).sort((a, b) => a.sku.localeCompare(b.sku));
+  const total = [...new Set(bomLines.map(l => l.parent_product_id))].map(byId).filter(p => p && p.type_code === 'FG').length;
+  $('bcount').textContent = `${parents.length} of ${total} BOM${total === 1 ? '' : 's'}`;
+  $('btree').innerHTML = parents.length ? parents.map(p => `<details class="bom" data-id="${esc(p.id)}"><summary>
+      <span class="sku">${esc(p.sku)}</span> <span class="bdesc">${esc(p.description)}</span>
+      <span class="count">${bomLines.filter(l => l.parent_product_id === p.id).length} lines</span>
+      <button type="button" class="bedit" data-id="${esc(p.id)}">Edit</button></summary>${treeHtml(p.id, 0, new Set([p.id]))}</details>`).join('')
+    : `<p class="empty">${total ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</p>`;
+}
+function fillBomSelects() {
+  $('bstatus').innerHTML = opt(L.status, 'description');
+  $('bgroup').innerHTML = opt(L.group, 'description', 'None');
+  $('buom').innerHTML = opt(L.uom, 'description', 'Choose…');
+  $('npuom').innerHTML = opt(L.uom, 'description', 'Choose…');
+  $('npgroup').innerHTML = opt(L.group, 'description', 'None');
+  const kinds = allowedKinds('FG');
+  $('nptype').innerHTML = opt(L.type.filter(t => kinds.has(t.code)), 'label', 'Choose…');
+  $('bkind').querySelector('[value=process]').hidden = !kinds.has('PROCESS');
+  $('bproc').innerHTML = procs.map(p => `<option value="${esc(p.id)}">${esc(p.process)}</option>`).join('');
+  $('bpicklist').innerHTML = items.filter(i => kinds.has(i.type_code)).map(i => `<option value="${esc(i.sku)}">${esc(i.description)} (${esc(i.type_code)}${i.status_code === '0' ? ', inactive' : ''})</option>`).join('');
+  const withBom = new Set(bomLines.map(l => l.parent_product_id));
+  $('bfg').innerHTML = '<option value="">New finished good</option>' + items.filter(i => i.type_code === 'FG' && !withBom.has(i.id)).map(i => `<option value="${esc(i.id)}">${esc(i.sku)} · ${esc(i.description)}</option>`).join('');
+}
+function setFg(p) {
+  $('bsku').value = p ? p.sku : ''; $('bdesc').value = p ? p.description : ''; $('bnotes').value = p ? (p.notes || '') : '';
+  $('bgroup').value = p && p.product_group_id ? p.product_group_id : ''; $('buom').value = p ? p.product_uom_id : '';
+  $('btracked').value = p && p.tracked === false ? 'N' : 'Y';
+  const active = L.status.find(s => s.code === '1'); $('bstatus').value = p ? p.product_status_id : (active ? active.id : '');
+}
+function openBomEditor(fgId) {
+  fillBomSelects();
+  bomEdit = {fgId: fgId || null};
+  const p = fgId ? byId(fgId) : null;
+  draft = fgId ? bomLines.filter(l => l.parent_product_id === fgId).map(l => ({component_product_id: l.component_product_id, process_id: l.process_id, qty: Number(l.qty)})) : [];
+  $('bfgwrap').hidden = !!fgId; $('bfg').value = '';
+  setFg(p);
+  $('betitle').textContent = p ? 'Edit BOM: ' + p.sku : 'New BOM';
+  $('bkind').value = 'product'; kindChanged(); $('bqty').value = 1; $('bpick').value = '';
+  bmsg(''); renderDraft(); show(); (p ? $('bpick') : $('bsku')).focus();
+}
+function renderDraft() {
+  $('blines').innerHTML = draft.length ? draft.map((d, i) => {
+    let name, desc, type, unit;
+    if (d.new_product) { const t = L.type.find(x => x.id === d.new_product.product_type_id) || {}; const u = L.uom.find(x => x.id === d.new_product.product_uom_id) || {};
+      name = d.new_product.sku; desc = d.new_product.description + ' (new)'; type = t.code; unit = u.description; }
+    else ({name, desc, type, unit} = lineLabel(d));
+    return `<tr data-i="${i}"><td><b>${esc(name)}</b> ${esc(desc)}</td><td><span class="tag">${esc(type)}</span></td>
+      <td class="n"><input class="dq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(d.qty)}" aria-label="Qty"></td><td>${esc(unit)}</td>
+      <td><button type="button" class="drm" aria-label="Remove line">Remove</button></td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty">No lines yet. Add items or processes below.</td></tr>';
+}
+function kindChanged() {
+  const k = $('bkind').value;
+  $('bpickwrap').hidden = k !== 'product'; $('bprocwrap').hidden = k !== 'process'; $('bnp').hidden = k !== 'new';
+  $('baddline').textContent = k === 'new' ? 'Add new item' : 'Add line';
+  if (k === 'new') npTypeChanged();
+}
+function npTypeChanged() {
+  const code = (L.type.find(x => x.id === Number($('nptype').value)) || {}).code;
+  const rs = code ? RULES.filter(r => r.type_code === code && r.mode !== 'hidden') : [];
+  $('npdyn').innerHTML = rs.map(r => { const m = FIELD_META[r.field_name] || {};
+    return `<label><span class="lt">${esc(r.label || r.field_name)}${r.mode === 'required' ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span>
+      <input data-npf="${esc(r.field_name)}" data-req="${r.mode === 'required' ? 1 : ''}" type="${m.type || 'text'}"${m.step ? ` step="${m.step}" min="0" inputmode="decimal"` : ' maxlength="120"'}></label>`; }).join('');
+}
+const hasLine = d => draft.some(x => (d.component_product_id && x.component_product_id === d.component_product_id) || (d.process_id && x.process_id === d.process_id) || (d.new_product && x.new_product && x.new_product.sku.toUpperCase() === d.new_product.sku.toUpperCase()));
+function addLine() {
+  const k = $('bkind').value, qs = $('bqty').value.trim(), qty = Number(qs);
+  if (!qs || !Number.isFinite(qty) || qty <= 0) { bmsg('Qty must be more than zero.', 'err'); $('bqty').focus(); return; }
+  let d;
+  if (k === 'product') {
+    const s = $('bpick').value.trim().toUpperCase(), kinds = allowedKinds('FG');
+    const it = items.find(i => i.sku.toUpperCase() === s && kinds.has(i.type_code));
+    if (!it) { bmsg('Pick an item from the list (SA, MI or RM).', 'err'); $('bpick').focus(); return; }
+    d = {component_product_id: it.id, qty};
+  } else if (k === 'process') {
+    if (!$('bproc').value) { bmsg('Pick a process.', 'err'); return; }
+    d = {process_id: Number($('bproc').value), qty};
+  } else {
+    const np = {product_type_id: idOrNull($('nptype').value), sku: txtOrNull($('npsku').value), description: txtOrNull($('npdesc').value),
+      product_uom_id: idOrNull($('npuom').value), product_group_id: idOrNull($('npgroup').value), tracked: $('nptracked').value !== 'N'};
+    const miss = [['type', np.product_type_id], ['SKU', np.sku], ['description', np.description], ['unit of measure', np.product_uom_id]].filter(x => !x[1]).map(x => x[0]);
+    try {
+      for (const el of document.querySelectorAll('#npdyn [data-npf]')) {
+        const f = el.dataset.npf, m = FIELD_META[f] || {};
+        if (el.dataset.req && !el.value.trim()) miss.push(el.closest('label').querySelector('.lt').firstChild.textContent.trim());
+        np[f] = m.type === 'number' ? numOrNull(el.value, m.whole) : txtOrNull(el.value);
+      }
+    } catch (err) { bmsg(err.message, 'err'); return; }
+    if (miss.length) { bmsg('New item needs: ' + miss.join(', ') + '.', 'err'); return; }
+    if (items.some(i => i.sku.toUpperCase() === np.sku.toUpperCase())) { bmsg('SKU ' + np.sku + ' already exists. Pick it as an existing item instead.', 'err'); return; }
+    np.product_status_id = (L.status.find(s => s.code === '1') || {}).id;
+    d = {new_product: np, qty};
+  }
+  if (hasLine(d)) { bmsg('That item is already on this BOM. Change its qty instead.', 'err'); return; }
+  draft.push(d); renderDraft(); bmsg('');
+  $('bpick').value = ''; $('bqty').value = 1;
+  if (k === 'new') { for (const id of ['npsku', 'npdesc']) $(id).value = ''; npTypeChanged(); $('npsku').focus(); } else (k === 'product' ? $('bpick') : $('bproc')).focus();
+}
+async function saveBom(e) {
+  e.preventDefault();
+  const fg = {id: bomEdit.fgId || idOrNull($('bfg').value), sku: txtOrNull($('bsku').value), description: txtOrNull($('bdesc').value),
+    product_status_id: idOrNull($('bstatus').value), product_group_id: idOrNull($('bgroup').value), product_uom_id: idOrNull($('buom').value),
+    tracked: $('btracked').value !== 'N', notes: txtOrNull($('bnotes').value)};
+  const miss = [['SKU', fg.sku], ['description', fg.description], ['unit of measure', fg.product_uom_id]].filter(x => !x[1]).map(x => x[0]);
+  if (miss.length) { bmsg('Please fill in: ' + miss.join(', ') + '.', 'err'); return; }
+  if (!draft.length) { bmsg('Add at least one line.', 'err'); return; }
+  for (const [i, el] of [...document.querySelectorAll('#blines .dq')].entries()) { const n = Number(el.value); if (!(n > 0)) { bmsg('Every qty must be more than zero.', 'err'); el.focus(); return; } draft[i].qty = n; }
+  $('bsave').disabled = true; bmsg('Saving…');
+  try {
+    const id = await api('rpc/save_bom', {method: 'POST', body: {p: {fg, lines: draft}}});
+    await loadItems(); await loadBom();
+    bomEdit = null; show(); renderBomList();
+    const d = document.querySelector(`#btree details[data-id="${Number(id)}"]`); if (d) { d.open = true; d.classList.add('flash'); d.scrollIntoView({block: 'nearest'}); }
+    $('blmsg').textContent = 'Saved BOM for ' + fg.sku + '.'; $('blmsg').className = 'ok';
+  } catch (err) {
+    const m = String(err.message || err);
+    bmsg(/save_bom/.test(m) && /function|schema cache/i.test(m) ? 'The save-BOM function isn’t installed yet: run bom_uom_and_save.sql in Supabase.'
+      : /product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : 'Could not save: ' + m.slice(0, 200), 'err');
+  } finally { $('bsave').disabled = false; }
+}
+$('bnew').addEventListener('click', () => openBomEditor(null));
+$('btree').addEventListener('click', e => { const b = e.target.closest('.bedit'); if (b) { e.preventDefault(); openBomEditor(Number(b.dataset.id)); } });
+$('bexpand').addEventListener('click', () => document.querySelectorAll('#btree details').forEach(d => d.open = true));
+$('bcollapse').addEventListener('click', () => document.querySelectorAll('#btree details').forEach(d => d.open = false));
+$('bq').addEventListener('input', renderBomList);
+$('bfg').addEventListener('change', () => setFg($('bfg').value ? byId(Number($('bfg').value)) : null));
+$('bkind').addEventListener('change', kindChanged);
+$('nptype').addEventListener('change', npTypeChanged);
+$('baddline').addEventListener('click', addLine);
+$('bqty').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addLine(); } });
+$('bpick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('bqty').focus(); $('bqty').select(); } });
+$('blines').addEventListener('click', e => { const b = e.target.closest('.drm'); if (b) { draft.splice(Number(b.closest('tr').dataset.i), 1); renderDraft(); } });
+$('blines').addEventListener('change', e => { if (e.target.matches('.dq')) draft[Number(e.target.closest('tr').dataset.i)].qty = Number(e.target.value); });
+$('bf').addEventListener('submit', saveBom);
+$('bcancel').addEventListener('click', () => { bomEdit = null; show(); });
+async function showBomTab() {
+  try { if (!bomLoaded) await loadBom(); renderBomList(); }
+  catch (err) { $('btree').innerHTML = '<p class="empty">Couldn’t load BOMs: ' + esc(err.message) + '</p>'; }
+}
 show();
 $('q').addEventListener('input', () => render());
 $('ftype').addEventListener('change', () => render());
@@ -350,6 +618,7 @@ $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr =
   try {
     await loadLookups(); await loadItems();
     $('conn').textContent = 'Live: ' + (C.label || 'Supabase');
+    show();
     $('save').disabled = false;
   } catch (err) {
     $('conn').textContent = 'Couldn’t load from Supabase: ' + String(err && (err.message || err.code || err)).slice(0, 200);
