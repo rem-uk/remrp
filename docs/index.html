@@ -23,6 +23,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 main{max-width:1100px}
 main:has(#v-list:not([hidden])){max-width:none}
 td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.nw{white-space:nowrap}
+table.hide-notes .colnotes{display:none}
 table.proc{max-width:720px}table.proc input{min-height:40px}table.proc td{vertical-align:middle}table.proc tbody tr{cursor:default}table.proc tbody tr:hover{background:none}#pmsg{font-size:14px;margin-left:10px}#pmsg.ok{color:var(--ok)}#pmsg.err{color:var(--err)}td.dt{white-space:nowrap;color:var(--mute)}
 @media(max-width:600px){td.notes{max-width:none;white-space:normal}}
 [hidden]{display:none!important}
@@ -151,7 +152,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
       <fieldset>
         <legend>Other</legend>
         <label><span class="lt">Lead time (days) <span class="req" aria-hidden="true" hidden>*</span></span><input id="lead" data-field="lead_time_days" type="number" min="0" step="1" inputmode="numeric"></label>
-        <label class="wide">Notes <textarea id="notes" maxlength="2000"></textarea></label>
+        <label class="wide">Notes <textarea id="notes" data-field="notes" maxlength="2000"></textarea></label>
       </fieldset>
       <div class="actions">
         <button class="primary" type="submit" id="save" disabled>Save item</button>
@@ -170,7 +171,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
     <div class="count"><span id="count"></span><span id="lmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
       <table class="stack">
-        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Tracked</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th class="n">Batch qty</th><th>Notes</th></tr></thead>
+        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>Tracked</th><th>Status</th><th>Group</th><th>UOM</th><th class="n">Cost £</th><th>Supplier</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th class="n">Batch qty</th><th class="colnotes">Notes</th></tr></thead>
         <tbody id="rows"><tr><td colspan="13" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
@@ -218,7 +219,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="buom"></select></label>
         <label>Tracked <select id="btracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
         <label id="bbatchwrap"><span class="lt">Batch qty <span class="req" id="bbatchreq" aria-hidden="true" hidden>*</span></span><input id="bbatch" type="number" min="0" step="0.001" inputmode="decimal"></label>
-        <label class="wide">Notes <textarea id="bnotes" maxlength="2000"></textarea></label>
+        <label class="wide" id="bnoteswrap">Notes <textarea id="bnotes" maxlength="2000"></textarea></label>
       </fieldset>
       <fieldset class="block">
         <legend>BOM lines</legend>
@@ -286,6 +287,8 @@ const opt = (rows, label, blank) => (blank ? `<option value="">${esc(blank)}</op
 // A field named in the rules for this table is governed: required, optional or hidden per type; no row = hidden.
 let RULES = [];
 const RULE_TABLE = 'product';
+const fieldOn = (f, code) => !RULES.some(r => r.field_name === f) || RULES.some(r => r.field_name === f && r.type_code === code && r.mode !== 'hidden');
+const fieldUsed = f => !RULES.some(r => r.field_name === f) || RULES.some(r => r.field_name === f && r.mode !== 'hidden');
 function applyTypeRules() {
   const t = Number($('type').value);
   const code = (L.type.find(x => x.id === t) || {}).code;
@@ -328,13 +331,14 @@ function render(flashId) {
   const q = $('q').value.trim().toLowerCase(), ft = $('ftype').value;
   const list = items.filter(i => (!ft || String(i.product_type_id) === ft) &&
     (!q || [i.sku, i.description, i.supplier_name].some(v => String(v ?? '').toLowerCase().includes(q))));
+  $('rows').closest('table').classList.toggle('hide-notes', !fieldUsed('notes'));
   $('count').textContent = `${list.length} of ${items.length} item${items.length === 1 ? '' : 's'}`;
   $('rows').innerHTML = list.length ? list.map(i => `<tr data-id="${esc(i.id)}" tabindex="0" class="${i.id === editId ? 'sel' : ''}${i.id === flashId ? ' flash' : ''}${i.status_code === '0' ? ' off' : ''}">
     <td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>
     <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
     <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(i.cost_price, 2))}</td>
     <td>${esc(i.supplier_name)}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td><td class="n">${esc(i.batch_qty == null ? '' : Number(i.batch_qty))}</td>
-    <td class="notes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
+    <td class="notes colnotes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
     : `<tr><td colspan="13" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
 const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',supplier:'supplier_name',partno:'supplier_part_no',lead:'lead_time_days',batch:'batch_qty',notes:'notes'};
@@ -558,7 +562,7 @@ function fillPick() {
   $('bpicklist').innerHTML = items.filter(i => kinds.has(i.type_code) && i.id !== self).map(i => `<option value="${esc(i.sku)}">${esc(i.description)} (${esc(i.type_code)}${i.status_code === '0' ? ', inactive' : ''})</option>`).join('');
 }
 function setFg(p) {
-  $('bsku').value = p ? p.sku : ''; $('bdesc').value = p ? p.description : ''; $('bnotes').value = p ? (p.notes || '') : '';
+  $('bsku').value = p ? p.sku : ''; $('bdesc').value = p ? p.description : ''; $('bnotes').value = p ? (p.notes || '') : ''; $('bnoteswrap').hidden = !fieldOn('notes', parentCode()); if ($('bnoteswrap').hidden) $('bnotes').value = '';
   $('bgroup').value = p && p.product_group_id ? p.product_group_id : ''; $('buom').value = p ? p.product_uom_id : '';
   $('btracked').value = p && p.tracked === false ? 'N' : 'Y';
   $('bbatch').value = p && p.batch_qty != null ? Number(p.batch_qty) : '';
