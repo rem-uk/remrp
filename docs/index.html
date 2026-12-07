@@ -111,7 +111,7 @@ button.primary{background:var(--acc);color:#111;border-color:#111}
 button:disabled{opacity:.5;cursor:default}
 #msg{font-size:14px}#msg.err{color:var(--err)}#msg.ok{color:var(--ok)}
 .reg{padding:clamp(18px,3vw,32px) max(4vw,16px)}
-.tools{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 12px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 12px}label.showoff{flex-direction:row;align-items:center;gap:6px;font-weight:400;white-space:nowrap}label.showoff input{width:18px;height:18px;min-height:0;margin:0}
 .tools input{flex:1 1 200px}.tools select{flex:0 1 170px}
 .scroll{overflow-x:auto;border-top:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -204,6 +204,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="tools">
       <input id="q" type="search" placeholder="Search SKU, description or supplier" aria-label="Search">
       <select id="ftype" aria-label="Filter by type"><option value="">All types</option></select>
+      <label class="showoff"><input type="checkbox" id="pinact"> Show inactive</label>
     </div>
     <div class="count"><span id="count"></span><span id="lmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
@@ -217,7 +218,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="reg" id="v-suplist">
       <div class="bhead"><h2 id="sltitle">Suppliers</h2><button type="button" class="primary" id="snew">New supplier</button></div>
       <p class="sub">Click a supplier to edit it. RMs pick their supplier from this list.</p>
-      <div class="tools"><input id="sq" type="search" placeholder="Search name, contact or email" aria-label="Search suppliers"></div>
+      <div class="tools"><input id="sq" type="search" placeholder="Search name, contact or email" aria-label="Search suppliers"><label class="showoff"><input type="checkbox" id="sinact"> Show inactive</label></div>
       <div class="count"><span id="scount"></span><span id="smsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
         <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Phone</th><th>Currency</th><th class="n">Items</th><th>Status</th></tr></thead>
@@ -251,7 +252,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="reg" id="v-cuslist">
       <div class="bhead"><h2>Customers</h2><button type="button" class="primary" id="cnew">New customer</button></div>
       <p class="sub">Click a customer to edit it.</p>
-      <div class="tools"><input id="cq" type="search" placeholder="Search name, contact or email" aria-label="Search customers"></div>
+      <div class="tools"><input id="cq" type="search" placeholder="Search name, contact or email" aria-label="Search customers"><label class="showoff"><input type="checkbox" id="cinact"> Show inactive</label></div>
       <div class="count"><span id="ccount"></span><span id="cmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
         <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Phone</th><th>Currency</th><th>Status</th></tr></thead>
@@ -323,7 +324,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="reg" id="v-stocklist">
       <div class="bhead"><h2>Transactions</h2><button type="button" class="primary" id="knew">New movement</button></div>
       <p class="sub">Stock on hand for tracked items, worked out from their movements. Click an item to see its history. Values are at standard cost.</p>
-      <div class="tools"><input id="kq" type="search" placeholder="Search SKU or description" aria-label="Search stock"><select id="kloc" aria-label="Location"></select><select id="kshow" aria-label="Show"><option value="all">All tracked items</option><option value="held">Only items with stock</option><option value="neg">Only negative stock</option></select></div>
+      <div class="tools"><input id="kq" type="search" placeholder="Search SKU or description" aria-label="Search stock"><select id="kloc" aria-label="Location"></select><select id="kshow" aria-label="Show"><option value="all">All tracked items</option><option value="held">Only items with stock</option><option value="neg">Only negative stock</option></select><label class="showoff"><input type="checkbox" id="kinact"> Show inactive</label></div>
       <div class="count"><span id="kcount"></span><span id="kmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
         <thead id="khead"></thead><tbody id="krows"><tr><td class="empty">Loading…</td></tr></tbody>
@@ -426,6 +427,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="tools">
         <input id="bq" type="search" placeholder="Search SKU or description" aria-label="Search BOMs">
         <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="SA">Sub assemblies</option><option value="MI">Manufactured items</option></select>
+        <label class="showoff"><input type="checkbox" id="binact"> Show inactive</label>
       </div>
       <div class="count"><span id="bcount"></span><span id="blmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
@@ -591,7 +593,7 @@ $('phead').addEventListener('click', e => { const th = e.target.closest('th[data
   pSort = pSort.k === th.dataset.k ? {k: th.dataset.k, dir: -pSort.dir} : {k: th.dataset.k, dir: 1}; render(); });
 function render(flashId) {
   const q = $('q').value.trim().toLowerCase(), ft = $('ftype').value;
-  const list = items.filter(i => (!ft || String(i.product_type_id) === ft) &&
+  const list = items.filter(i => ($('pinact').checked || i.status_code !== '0') && (!ft || String(i.product_type_id) === ft) &&
     (!q || [i.sku, i.description, supName(i)].some(v => String(v ?? '').toLowerCase().includes(q))));
   if (pSort.k) { const f = PSORT[pSort.k], num = ['cost', 'lead', 'batch'].includes(pSort.k);
     list.sort((a, b) => { const x = f(a), y = f(b); const ex = x == null || x === '', ey = y == null || y === '';
@@ -888,7 +890,7 @@ const SF = {sname: 'name', scontact: 'contact_name', semail: 'email', sphone: 'p
 function smsg(t, k) { $('smsg').textContent = t; $('smsg').className = k || ''; }
 function renderSuppliers() {
   const q = $('sq').value.trim().toLowerCase();
-  const list = SUP.filter(x => !q || [x.name, x.contact_name, x.email].some(v => String(v ?? '').toLowerCase().includes(q)));
+  const list = SUP.filter(x => ($('sinact').checked || x.active) && (!q || [x.name, x.contact_name, x.email].some(v => String(v ?? '').toLowerCase().includes(q))));
   const used = id => PS ? PS.filter(x => x.supplier_id === id).length : items.filter(i => i.supplier_id === id).length;
   $('scount').textContent = `${list.length} of ${SUP.length} supplier${SUP.length === 1 ? '' : 's'}`;
   $('srows').innerHTML = list.length ? list.map(x => `<tr data-id="${esc(x.id)}" tabindex="0" class="${x.active ? '' : 'off'}">
@@ -938,7 +940,7 @@ async function saveSupplier(e) {
 $('snew').addEventListener('click', () => openSupplier(null));
 $('sform').addEventListener('submit', saveSupplier);
 $('sback').addEventListener('click', () => { supEdit = null; supAdding = false; showSup(); });
-$('sq').addEventListener('input', renderSuppliers);
+$('sq').addEventListener('input', renderSuppliers); $('sinact').addEventListener('change', renderSuppliers);
 $('srows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openSupplier(Number(tr.dataset.id)); });
 $('srows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openSupplier(Number(tr.dataset.id)); } });
 // ---- Customers (standalone for now; linked only to currency) ----
@@ -952,7 +954,7 @@ function cmsg(t, k) { $('cmsg').textContent = t; $('cmsg').className = k || ''; 
 function cfmsg(t, k) { $('cfmsg').textContent = t; $('cfmsg').className = k || ''; }
 function renderCustomers() {
   const q = $('cq').value.trim().toLowerCase();
-  const list = CUS.filter(x => !q || [x.name, x.contact_name, x.email].some(v => String(v ?? '').toLowerCase().includes(q)));
+  const list = CUS.filter(x => ($('cinact').checked || x.active) && (!q || [x.name, x.contact_name, x.email].some(v => String(v ?? '').toLowerCase().includes(q))));
   $('ccount').textContent = `${list.length} of ${CUS.length} customer${CUS.length === 1 ? '' : 's'}`;
   $('crows').innerHTML = list.length ? list.map(x => `<tr data-id="${esc(x.id)}" tabindex="0" class="${x.active ? '' : 'off'}">
     <td class="sku">${esc(x.name)}</td><td>${esc(x.contact_name)}</td><td>${esc(x.email)}</td><td class="nw">${esc(x.phone)}</td><td>${esc(x.currency)}</td><td>${x.active ? 'Active' : 'Inactive'}</td></tr>`).join('')
@@ -984,7 +986,7 @@ async function saveCustomer(e) {
 $('cnew').addEventListener('click', () => openCustomer(null));
 $('cform').addEventListener('submit', saveCustomer);
 $('cback').addEventListener('click', () => { cusEdit = null; cusAdding = false; showCus(); });
-$('cq').addEventListener('input', renderCustomers);
+$('cq').addEventListener('input', renderCustomers); $('cinact').addEventListener('change', renderCustomers);
 $('crows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openCustomer(Number(tr.dataset.id)); });
 $('crows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openCustomer(Number(tr.dataset.id)); } });
 // ---- Setup: locations and movement types ----
@@ -1047,7 +1049,7 @@ function renderStock() {
   const locs = loc ? LOCS.filter(l => l.id === loc) : LOCS.filter(l => l.active || SOH.some(s => s.location_id === l.id));
   const qtyAt = (pid, lid) => SOH.filter(s => s.product_id === pid && (lid == null || s.location_id === lid)).reduce((t, s) => t + Number(s.qty), 0);
   const vq = (vid, lid) => SOH.filter(s => s.variant_id === vid && (lid == null || s.location_id === lid)).reduce((t, s) => t + Number(s.qty), 0);
-  let list = tracked().filter(i => !q || (i.sku + ' ' + i.description).toLowerCase().includes(q) || VARS.some(v => v.product_id === i.id && v.code.toLowerCase().includes(q))).map(i => ({i, tot: loc ? qtyAt(i.id, loc) : qtyAt(i.id, null)}));
+  let list = tracked().filter(i => ($('kinact').checked || i.status_code !== '0' || SOH.some(x => x.product_id === i.id)) && (!q || (i.sku + ' ' + i.description).toLowerCase().includes(q) || VARS.some(v => v.product_id === i.id && v.code.toLowerCase().includes(q)))).map(i => ({i, tot: loc ? qtyAt(i.id, loc) : qtyAt(i.id, null)}));
   if (show === 'held') list = list.filter(x => x.tot !== 0); if (show === 'neg') list = list.filter(x => locs.some(l => qtyAt(x.i.id, l.id) < 0));
   $('khead').innerHTML = `<tr><th>SKU</th><th>Description</th><th>Type</th>${locs.map(l => `<th class="n">${esc(l.code)}</th>`).join('')}<th class="n">Total</th><th>UOM</th><th class="n">Std cost</th><th class="n">Value</th></tr>`;
   const tv = list.reduce((t, x) => t + x.tot * (stdCost(x.i) || 0), 0);
@@ -1134,7 +1136,7 @@ $('mvback').addEventListener('click', () => mvReturn ? openHistory(mvReturn) : s
 $('mvf').addEventListener('submit', postMovement);
 $('mvtype').addEventListener('change', mvTypeChanged);
 $('mvitem').addEventListener('input', mvItemChanged);
-$('kq').addEventListener('input', renderStock); $('kloc').addEventListener('change', renderStock); $('kshow').addEventListener('change', renderStock);
+$('kq').addEventListener('input', renderStock); $('kinact').addEventListener('change', renderStock); $('kloc').addEventListener('change', renderStock); $('kshow').addEventListener('change', renderStock);
 $('krows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openHistory(Number(tr.dataset.id)).catch(err => kmsg(err.message, 'err')); });
 $('krows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openHistory(Number(tr.dataset.id)); } });
 // ---- Sales orders ----
@@ -1394,7 +1396,7 @@ function renderBomList() {
   if (bomView != null) return renderBomView();
   const q = $('bq').value.trim().toLowerCase(), ft = $('bftype').value;
   const all = [...new Set(bomLines.map(l => l.parent_product_id))].map(byId).filter(Boolean);
-  let list = all.filter(p => (!ft || p.type_code === ft) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
+  let list = all.filter(p => ($('binact').checked || p.status_code !== '0') && (!ft || p.type_code === ft) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
     .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'SA', 'MI'].indexOf(a.type_code) - ['FG', 'SA', 'MI'].indexOf(b.type_code))
     .map(p => ({p, n: bomLines.filter(l => l.parent_product_id === p.id).length, c: bomCosts(p)}));
   if (bSort.k) { const f = BSORT[bSort.k], num = ['lines', 'mat', 'proc', 'total'].includes(bSort.k);
@@ -1598,6 +1600,7 @@ const placePop = e => { const m = e.target.closest && e.target.closest('.fl-mat'
 $('btree').addEventListener('mouseover', placePop); $('btree').addEventListener('focusin', placePop);
 $('btree').addEventListener('click', e => { const b = e.target.closest('.bedit'); if (b) { e.preventDefault(); openBomEditor(Number(b.dataset.id)); } });
 $('bq').addEventListener('input', renderBomList);
+$('binact').addEventListener('change', renderBomList);
 $('bftype').addEventListener('change', renderBomList);
 $('btype').addEventListener('change', parentTypeChanged);
 $('bfg').addEventListener('change', () => { setFg($('bfg').value ? byId(Number($('bfg').value)) : null); fillPick(); const self = idOrNull($('bfg').value); draft = draft.filter(d => !self || d.component_product_id !== self); renderDraft(); });
@@ -1632,6 +1635,7 @@ async function showBomTab() {
 }
 show();
 $('q').addEventListener('input', () => render());
+$('pinact').addEventListener('change', () => render());
 $('ftype').addEventListener('change', () => render());
 $('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) edit(Number(tr.dataset.id)); });
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) edit(Number(tr.dataset.id)); } });
