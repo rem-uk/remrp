@@ -34,14 +34,6 @@ table.proc{max-width:720px}table.proc input{min-height:40px}table.proc td{vertic
 main:has(#v-bom:not([hidden])){max-width:none}
 .bhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .btree{margin-top:6px}.bvcard{background:var(--plane);padding:14px 18px;margin:4px 0 18px;border-radius:6px}.bvcard dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 24px;margin:0}.bvcard dl .wide{grid-column:span 2}.bvcard dt{font-size:12px;color:var(--mute)}.bvcard dd{margin:2px 0 0;font-weight:500}.bvcard .hint{margin:10px 0 0}.btree .flow{margin:0 0 18px}table.bt.tot{margin-top:4px}table.bt.tot td{font-size:15px;border-top:2px solid var(--ink);font-weight:600}table.bt.tot td:first-child{text-align:right !important}
-details.bom{border-bottom:1px solid var(--line)}
-details.bom>summary{display:flex;align-items:center;gap:12px;padding:10px 4px;cursor:pointer;list-style:none;flex-wrap:wrap}
-details.bom>summary::-webkit-details-marker{display:none}
-details.bom>summary::before{content:'▸';width:1em;color:var(--mute);transition:transform .15s}
-details.bom[open]>summary::before{transform:rotate(90deg)}
-details.bom>summary:hover{background:var(--plane)}
-details.bom .bdesc{flex:1 1 200px}
-details.bom .bedit{min-height:36px;padding:0 14px;margin-left:auto}
 table.bt{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;margin:0 0 12px}
 table.bt th{font-size:12px;font-weight:600;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 table.bt td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:baseline}
@@ -69,14 +61,10 @@ table.bt.ps{margin-top:4px}table.bt.ps th:first-child{color:var(--ink,inherit)}
 table.bt tfoot td{border-bottom:0;font-weight:600}
 table.bt tfoot td:first-child{width:auto}
 table.bt .u,table.bt th.uh{white-space:nowrap;color:var(--mute);width:4.5em}
-table.bt .tg{display:inline-block;width:1.2em;min-height:0;padding:0;border:0;background:none;color:var(--mute);cursor:pointer;font:inherit;transition:transform .15s}
-table.bt tr.shut .tg{transform:rotate(-90deg)}
-table.bt .tg.none{visibility:hidden;cursor:default}
 table.bt tr[hidden]{display:none}
 table.bt .bedit.sm{min-height:0;padding:1px 8px;font-size:12px;margin-left:6px;vertical-align:baseline}
 td.mv{white-space:nowrap}td.mv button{min-height:40px;min-width:40px;padding:0;margin-right:4px}
 td.seq{color:var(--mute)}
-details.bom.flash{animation:fl 1.6s ease-out}
 fieldset.block{display:block}
 table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none}table.blines td{vertical-align:middle}table.blines input{max-width:130px;min-height:40px}
 .addline{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:14px}.addline>label:nth-child(1){flex:0 1 180px}#bpickwrap,#bprocwrap{flex:1 1 240px}.addline>label:nth-child(4){flex:0 1 130px}.addline button{flex:0 0 auto}
@@ -524,7 +512,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const C = window.REMRP_CONFIG || {};
-let L = {type:[],subtype:[],status:[],group:[],uom:[]}, items = [], editId = null;
+let L = {type:[],status:[],group:[],uom:[]}, items = [], editId = null;
 
 // Supabase REST (PostgREST) with the project's public key. No user logins.
 async function api(path, opts = {}) {
@@ -572,14 +560,14 @@ function applyTypeRules() {
   if (typeof psCostLink === 'function' && $('psrows')) psCostLink();
 }
 async function loadLookups() {
-  const [type, subtype, status, group, uom, rules] = await Promise.all([
-    api('product_type?select=id,code,label,sku_prefix&order=code'), Promise.resolve([]),
+  const [type, status, group, uom, rules] = await Promise.all([
+    api('product_type?select=id,code,label,sku_prefix&order=code'),
     api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=id,code,description&order=code'),
     api('product_uom?select=id,code,description&order=code'),
     api('field_rule?select=type_code,field_name,mode,label&table_name=eq.' + RULE_TABLE)]);
   RULES = (rules || []).filter(r => r.field_name !== 'supplier_name'); // supplier_name is now a mirror of supplier_id
   await loadSuppliers();
-  L = {type, subtype, status, group, uom};
+  L = {type, status, group, uom};
   $('type').innerHTML = opt(L.type, 'label', 'Choose…');
   $('status').innerHTML = opt(L.status, 'description');
   $('group').innerHTML = opt(L.group, 'description', 'None');
@@ -1110,8 +1098,10 @@ function showKView(v) {
 function renderStock() {
   const q = $('kq').value.trim().toLowerCase(), loc = idOrNull($('kloc').value), show = $('kshow').value;
   const locs = loc ? LOCS.filter(l => l.id === loc) : LOCS.filter(l => l.active || SOH.some(s => s.location_id === l.id));
-  const qtyAt = (pid, lid) => SOH.filter(s => s.product_id === pid && (lid == null || s.location_id === lid)).reduce((t, s) => t + Number(s.qty), 0);
-  const vq = (vid, lid) => SOH.filter(s => s.variant_id === vid && (lid == null || s.location_id === lid)).reduce((t, s) => t + Number(s.qty), 0);
+  const sum = new Map(), add = (k, q) => sum.set(k, (sum.get(k) || 0) + q);
+  for (const x of SOH) { const q = Number(x.qty); add('p' + x.product_id, q); add('p' + x.product_id + '@' + x.location_id, q); if (x.variant_id) { add('v' + x.variant_id, q); add('v' + x.variant_id + '@' + x.location_id, q); } }
+  const qtyAt = (pid, lid) => sum.get('p' + pid + (lid == null ? '' : '@' + lid)) || 0;
+  const vq = (vid, lid) => sum.get('v' + vid + (lid == null ? '' : '@' + lid)) || 0;
   let list = tracked().filter(i => ($('kinact').checked || i.status_code !== '0' || SOH.some(x => x.product_id === i.id)) && (!q || (i.sku + ' ' + i.description).toLowerCase().includes(q) || VARS.some(v => v.product_id === i.id && v.code.toLowerCase().includes(q)))).map(i => ({i, tot: loc ? qtyAt(i.id, loc) : qtyAt(i.id, null)}));
   if (show === 'held') list = list.filter(x => x.tot !== 0); if (show === 'neg') list = list.filter(x => locs.some(l => qtyAt(x.i.id, l.id) < 0));
   $('khead').innerHTML = `<tr><th>SKU</th><th>Description</th><th>Type</th>${locs.map(l => `<th class="n">${esc(l.code)}</th>`).join('')}<th class="n">Total</th><th>UOM</th><th class="n">Std cost</th><th class="n">Value</th></tr>`;
@@ -1350,7 +1340,16 @@ $('sorows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr
 // bom_rule says which component kinds a parent type may hold (product type codes or PROCESS); bom_line holds the lines.
 let bomRules = [], bomLines = [], bomEdit = null, draft = [], bomLoaded = false;
 const FIELD_META = {cost_price: {type: 'number', step: '0.0001'}, lead_time_days: {type: 'number', step: '1', whole: true}, batch_qty: {type: 'number', step: '0.001'}};
-const byId = id => items.find(i => i.id === id);
+// BOM index and cost cache: rebuilt whenever bomLines, items or procs are reloaded (new arrays).
+let bIdx = null;
+function bix() {
+  if (bIdx && bIdx.lines === bomLines && bIdx.items === items && bIdx.procs === procs) return bIdx;
+  const by = new Map(); for (const l of bomLines) { if (!by.has(l.parent_product_id)) by.set(l.parent_product_id, []); by.get(l.parent_product_id).push(l); }
+  for (const ls of by.values()) ls.sort((x, y) => x.sort_order - y.sort_order);
+  return bIdx = {lines: bomLines, items, procs, by, pm: new Map(items.map(i => [i.id, i])), mat: new Map(), proc: new Map()};
+}
+const bomOf = id => bix().by.get(id) || [], hasBom = id => bix().by.has(id);
+const byId = id => bix().pm.get(id);
 const procById = id => procs.find(p => p.id === id);
 const fmtQty = v => Number(v).toLocaleString('en-GB', {maximumFractionDigits: 4});
 const allowedKinds = parentCode => new Set(bomRules.filter(r => r.parent_type_code === parentCode).map(r => r.component_kind));
@@ -1362,35 +1361,28 @@ async function loadBom() {
   bomLoaded = true;
 }
 function lineLabel(l) {
-  if (l.process_id) { const p = procById(l.process_id) || {}; return {name: p.process || 'Process ' + l.process_id, desc: '', type: 'Process', unit: p.uom || 'Hour'}; }
+  if (l.process_id) { const p = procById(l.process_id) || {}; return {name: p.process || 'Process ' + l.process_id, desc: '', type: 'Process', unit: 'Hour'}; }
   const c = byId(l.component_product_id) || {}; return {name: c.sku || '#' + l.component_product_id, desc: c.description || '', type: c.type_code || '', unit: c.uom || ''};
 }
-function unitCost(l, seen = new Set()) {
-  if (l.process_id) { const p = procById(l.process_id); return p && p.cost_per_hour != null ? Number(p.cost_per_hour) : null; }
-  return productCost(l.component_product_id, seen);
-}
-function productCost(id, seen = new Set()) {
-  const p = byId(id); if (!p || seen.has(id)) return null;
-  const ls = bomLines.filter(b => b.parent_product_id === id);
-  if (!ls.length) return p.cost_price != null ? Number(p.cost_price) : null;
-  const s2 = new Set([...seen, id]), bq = batchOf(p);
-  const cs = ls.map(b => unitCost(b, s2)); if (cs.every(c => c == null)) return null;
-  return ls.reduce((t, b, i) => t + Number(b.qty) * (cs[i] || 0) / (b.process_id ? bq : 1), 0); // process lines are per batch
-}
+// Full unit cost = material cost + process cost (one path for every screen).
+function productCost(id) { const p = byId(id); if (!p) return null; if (!hasBom(id)) return p.cost_price != null ? Number(p.cost_price) : null; return matCost(id) + (procCost(id) || 0); }
 // Material cost: items only, rolled up through sub-BOMs (processes are costed separately in the process summary).
 // Batch items: process hours are entered per batch, material qtys per unit.
 const batchOf = p => p && p.type_code === 'MI' && Number(p.batch_qty) > 0 ? Number(p.batch_qty) : 1;
 function matCost(id, seen = new Set()) {
+  const c = bix(); if (c.mat.has(id)) return c.mat.get(id);
   const p = byId(id); if (!p || seen.has(id)) return null;
-  const ls = bomLines.filter(b => b.parent_product_id === id && b.component_product_id);
-  if (!bomLines.some(b => b.parent_product_id === id)) return p.cost_price != null ? Number(p.cost_price) : null;
-  const s2 = new Set([...seen, id]); const cs = ls.map(b => matCost(b.component_product_id, s2));
-  return ls.reduce((t, b, i) => t + Number(b.qty) * (cs[i] || 0), 0); // material lines are per unit, even on a batch item
+  let v;
+  if (!hasBom(id)) v = p.cost_price != null ? Number(p.cost_price) : null;
+  else { const s2 = new Set([...seen, id]); v = bomOf(id).filter(b => b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, s2) || 0), 0); } // material lines are per unit, even on a batch item
+  c.mat.set(id, v); return v;
 }
-function procCost(id) { const acc = procTotals(id, 1, new Set([id]), new Map()); let t = 0; for (const [pid, h] of acc) { const p = procById(pid); t += h * Number((p && p.cost_per_hour) || 0); } return acc.size ? t : null; }
+function procCost(id) { const c = bix(); if (c.proc.has(id)) return c.proc.get(id);
+  const acc = procTotals(id, 1, new Set([id]), new Map()); let t = 0; for (const [pid, h] of acc) { const p = procById(pid); t += h * Number((p && p.cost_per_hour) || 0); }
+  const v = acc.size ? t : null; c.proc.set(id, v); return v; }
 const gbp = v => v == null ? '–' : '£' + Number(v).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function treeRows(parentId, prefix, depth, seen, mult = 1) {
-  const ls = bomLines.filter(l => l.parent_product_id === parentId && l.component_product_id).sort((a, b) => a.sort_order - b.sort_order);
+  const ls = bomOf(parentId).filter(l => l.component_product_id);
   if (depth > 6) return '';
   return ls.map((l, i) => {
     const uc = matCost(l.component_product_id);
@@ -1404,11 +1396,11 @@ function treeRows(parentId, prefix, depth, seen, mult = 1) {
 }
 function procTotals(id, mult, seen, acc) { // hours per unit of id, times mult
   const bq = batchOf(byId(id));
-  for (const b of bomLines.filter(x => x.parent_product_id === id)) {
+  for (const b of bomOf(id)) {
     const q = Number(b.qty) * mult;
     if (b.process_id) { acc.set(b.process_id, (acc.get(b.process_id) || 0) + q / bq); continue; }
     const c = byId(b.component_product_id);
-    if (!c || seen.has(c.id) || !bomLines.some(x => x.parent_product_id === c.id)) continue;
+    if (!c || seen.has(c.id) || !hasBom(c.id)) continue;
     procTotals(c.id, q, new Set([...seen, c.id]), acc);
   }
   return acc;
@@ -1419,15 +1411,15 @@ function procSummary(id, mult = 1) {
   const rows = procs.filter(p => acc.has(p.id)).map(p => ({p, h: acc.get(p.id), c: p.cost_per_hour == null ? null : acc.get(p.id) * Number(p.cost_per_hour)}));
   const th = rows.reduce((t, r) => t + r.h, 0), tc = rows.reduce((t, r) => t + (r.c || 0), 0);
   return `<table class="bt ps"><thead><tr><th>Processes (all levels)</th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Rate</th><th class="c">Cost</th></tr></thead><tbody>`
-    + rows.map(r => `<tr><td><b>${esc(r.p.process)}</b></td><td class="q">${esc(fmtQty(Math.round(r.h * 10000) / 10000))}</td><td class="u">${esc(r.p.uom)}</td><td class="c">${esc(gbp(r.p.cost_per_hour))}</td><td class="c">${esc(gbp(r.c))}</td></tr>`).join('')
-    + `</tbody><tfoot><tr><td class="c">Process cost</td><td class="q">${esc(fmtQty(Math.round(th * 10000) / 10000))}</td><td class="u">${rows.every(r => r.p.uom === rows[0].p.uom) ? esc(rows[0].p.uom) : ''}</td><td></td><td class="c"><b>${esc(gbp(tc))}</b></td></tr></tfoot></table>`;
+    + rows.map(r => `<tr><td><b>${esc(r.p.process)}</b></td><td class="q">${esc(fmtQty(Math.round(r.h * 10000) / 10000))}</td><td class="u">Hour</td><td class="c">${esc(gbp(r.p.cost_per_hour))}</td><td class="c">${esc(gbp(r.c))}</td></tr>`).join('')
+    + `</tbody><tfoot><tr><td class="c">Process cost</td><td class="q">${esc(fmtQty(Math.round(th * 10000) / 10000))}</td><td class="u">Hour</td><td></td><td class="c"><b>${esc(gbp(tc))}</b></td></tr></tfoot></table>`;
 }
 function flowNode(id, seen, qty) {
-  const p = byId(id) || {}, ls = bomLines.filter(b => b.parent_product_id === id).sort((a, b) => a.sort_order - b.sort_order);
-  const subs = ls.filter(b => b.component_product_id && !seen.has(b.component_product_id) && bomLines.some(x => x.parent_product_id === b.component_product_id));
+  const p = byId(id) || {}, ls = bomOf(id);
+  const subs = ls.filter(b => b.component_product_id && !seen.has(b.component_product_id) && hasBom(b.component_product_id));
   const ops = ls.filter(b => b.process_id), mats = ls.filter(b => b.component_product_id && !subs.includes(b));
   const ins = subs.length ? `<div class="fl-in">${subs.map(b => flowNode(b.component_product_id, new Set([...seen, b.component_product_id]), b.qty)).join('')}</div><span class="fl-ar">→</span>` : '';
-  const chain = ops.map(b => { const pr = procById(b.process_id) || {}; return `<span class="fl-op" title="${esc(fmtQty(b.qty))} ${esc(pr.uom || 'Hour')}"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} ${esc((pr.uom || 'Hour').toLowerCase())}${batchOf(p) > 1 ? ' / batch of ' + esc(batchOf(p)) : ''}</small></span><span class="fl-ar">→</span>`; }).join('');
+  const chain = ops.map(b => { const pr = procById(b.process_id) || {}; return `<span class="fl-op" title="${esc(fmtQty(b.qty))} hours"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} hour${batchOf(p) > 1 ? ' / batch of ' + esc(batchOf(p)) : ''}</small></span><span class="fl-ar">→</span>`; }).join('');
   const m = mats.length ? `<span class="fl-mat" tabindex="0"><small>+ ${mats.length} material${mats.length === 1 ? '' : 's'}</small><span class="fl-pop" role="tooltip"><table>${mats.map(b => { const c = byId(b.component_product_id) || {}; return `<tr><td class="q">${esc(fmtQty(b.qty))}</td><td>${esc(c.uom || '')}</td><td><b>${esc(c.sku || '')}</b> ${esc(c.description || '')}</td></tr>`; }).join('')}</table></span></span>` : '';
   return `<div class="fl-node">${ins}${chain}<span class="fl-item"><span class="tag">${esc(p.type_code)}</span> <b>${esc(p.sku)}</b>${qty != null ? ` <small>× ${esc(fmtQty(qty))}</small>` : ''}<br><span class="fl-d">${esc(p.description)}</span>${m ? '<br>' + m : ''}</span></div>`;
 }
@@ -1438,32 +1430,28 @@ function flowHtml(id) {
 function treeHtml(parentId, seen) {
   const own = byId(parentId) || {}, bq = batchOf(own);
   const rows = treeRows(parentId, '', 0, seen);
-  const mat = bomLines.filter(b => b.parent_product_id === parentId && b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, new Set([parentId])) || 0), 0);
+  const mat = matCost(parentId) || 0;
   const pc = procCost(parentId) || 0, total = mat + pc;
   const per = bq > 1 ? ' per unit' : '';
   const note = bq > 1 ? `<p class="hint">Batch of ${esc(bq)}: material qtys are per unit; process hours are entered per batch and shown below per unit (divided by ${esc(bq)}).</p>` : '';
   const rowsOut = rows || '<tr><td colspan="5" class="empty">No materials.</td></tr>';
   return `${flowHtml(parentId)}${note}<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Cost</th></tr></thead><tbody>${rowsOut}</tbody><tfoot><tr><td colspan="4" class="c">Material cost${per}</td><td class="c"><b>${esc(gbp(mat))}</b></td></tr></tfoot></table>${procSummary(parentId)}<table class="bt tot"><tbody><tr><td>Total cost${per}</td><td class="c"><b>${esc(gbp(total))}</b></td></tr></tbody></table>`;
 }
-function refold(tb) {
-  const shut = [...tb.querySelectorAll('tr.shut')].map(r => r.dataset.no + '.');
-  for (const r of tb.rows) r.hidden = shut.some(p => r.dataset.no.startsWith(p));
-}
 const parentTypes = () => L.type.filter(t => bomRules.some(r => r.parent_type_code === t.code));
 const parentCode = () => (L.type.find(t => t.id === Number($('btype').value)) || {}).code || 'FG';
 let bomView = null, bSort = {k: null, dir: 1};
 const bomCosts = p => {
-  const mat = bomLines.filter(b => b.parent_product_id === p.id && b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, new Set([p.id])) || 0), 0);
+  const mat = matCost(p.id) || 0;
   const pc = procCost(p.id) || 0; return {mat, pc, total: mat + pc}; };
 const BSORT = {sku: x => x.p.sku, description: x => x.p.description, type: x => x.p.type_label, lines: x => x.n, mat: x => x.c.mat, proc: x => x.c.pc, total: x => x.c.total};
 function renderBomList() {
   $('v-bomlist').hidden = bomView != null; $('v-bomview').hidden = bomView == null;
   if (bomView != null) return renderBomView();
   const q = $('bq').value.trim().toLowerCase(), ft = $('bftype').value;
-  const all = [...new Set(bomLines.map(l => l.parent_product_id))].map(byId).filter(Boolean);
+  const all = [...bix().by.keys()].map(byId).filter(Boolean);
   let list = all.filter(p => ($('binact').checked || p.status_code !== '0') && (!ft || p.type_code === ft) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
     .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'SA', 'MI'].indexOf(a.type_code) - ['FG', 'SA', 'MI'].indexOf(b.type_code))
-    .map(p => ({p, n: bomLines.filter(l => l.parent_product_id === p.id).length, c: bomCosts(p)}));
+    .map(p => ({p, n: bomOf(p.id).length, c: bomCosts(p)}));
   if (bSort.k) { const f = BSORT[bSort.k], num = ['lines', 'mat', 'proc', 'total'].includes(bSort.k);
     list.sort((a, b) => (num ? f(a) - f(b) : String(f(a) ?? '').localeCompare(String(f(b) ?? ''), 'en-GB', {numeric: true, sensitivity: 'base'})) * bSort.dir); }
   $('bhead').querySelectorAll('th[data-k]').forEach(th => th.setAttribute('aria-sort', th.dataset.k === bSort.k ? (bSort.dir > 0 ? 'ascending' : 'descending') : 'none'));
