@@ -153,7 +153,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <legend>Classification</legend>
         <label><span class="lt">Type <span class="req" aria-hidden="true">*</span></span><select id="type" required></select></label>
         <label><span class="lt">Tracked <span class="req" aria-hidden="true">*</span></span><select id="tracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
-        <label>Group <select id="group" data-field="product_group_id"></select></label>
+        <label>Sales group <select id="group" data-field="product_group_id"></select></label>
         <label><span class="lt">Made to order <span class="req" aria-hidden="true" hidden>*</span></span><select id="mto" data-field="make_to_order"><option value="N">N · No, made to stock</option><option value="Y">Y · Yes</option></select></label>
         <label><span class="lt">Placeholder <span class="req" aria-hidden="true" hidden>*</span></span><select id="placeholder" data-field="is_placeholder"><option value="N">N · No</option><option value="Y">Y · Yes, swapped by an option</option></select></label>
         <label><span class="lt">Serial numbers <span class="req" aria-hidden="true" hidden>*</span></span><select id="serialised" data-field="serialised"><option value="N">N · No</option><option value="Y">Y · Yes</option></select></label>
@@ -208,7 +208,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="count"><span id="count"></span><span id="lmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
       <table class="stack">
-        <thead id="phead"><tr><th data-k="sku">SKU</th><th data-k="description">Description</th><th data-k="type">Type</th><th data-k="tracked">Tracked</th><th data-k="status">Status</th><th data-k="group">Group</th><th data-k="uom">UOM</th><th class="n" data-k="cost">Cost £</th><th data-k="supplier">Supplier</th><th data-k="part">Supplier part no.</th><th class="n" data-k="lead">Lead time (days)</th><th class="n" data-k="batch">Batch qty</th><th class="colnotes" data-k="notes">Notes</th></tr></thead>
+        <thead id="phead"><tr><th data-k="sku">SKU</th><th data-k="description">Description</th><th data-k="type">Type</th><th data-k="tracked">Tracked</th><th data-k="status">Status</th><th data-k="group">Sales group</th><th data-k="uom">UOM</th><th class="n" data-k="cost">Cost £</th><th data-k="supplier">Supplier</th><th data-k="part">Supplier part no.</th><th class="n" data-k="lead">Lead time (days)</th><th class="n" data-k="batch">Batch qty</th><th class="colnotes" data-k="notes">Notes</th></tr></thead>
         <tbody id="rows"><tr><td colspan="13" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
@@ -441,7 +441,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="bsku" maxlength="40" autocomplete="off"></label>
         <label>Status <select id="bstatus"></select></label>
         <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="bdesc" maxlength="200" autocomplete="off"></label>
-        <label id="bgroupwrap">Group <select id="bgroup"></select></label>
+        <label id="bgroupwrap">Sales group <select id="bgroup"></select></label>
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="buom"></select></label>
         <label>Tracked <select id="btracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
         <label id="bbatchwrap"><span class="lt">Batch qty <span class="req" id="bbatchreq" aria-hidden="true" hidden>*</span></span><input id="bbatch" type="number" min="0" step="0.001" inputmode="decimal"></label>
@@ -470,7 +470,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
             <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="npsku" maxlength="40" autocomplete="off"></label>
             <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="npdesc" maxlength="200" autocomplete="off"></label>
             <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="npuom"></select></label>
-            <label id="npgroupwrap">Group <select id="npgroup"></select></label>
+            <label id="npgroupwrap">Sales group <select id="npgroup"></select></label>
             <label>Tracked <select id="nptracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
             <span id="npdyn" class="npdyn"></span>
           </div>
