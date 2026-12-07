@@ -1315,7 +1315,7 @@ function matCost(id, seen = new Set()) {
 }
 function procCost(id) { const acc = procTotals(id, 1, new Set([id]), new Map()); let t = 0; for (const [pid, h] of acc) { const p = procById(pid); t += h * Number((p && p.cost_per_hour) || 0); } return acc.size ? t : null; }
 const gbp = v => v == null ? '–' : '£' + Number(v).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-function treeRows(parentId, prefix, depth, seen) {
+function treeRows(parentId, prefix, depth, seen, mult = 1) {
   const ls = bomLines.filter(l => l.parent_product_id === parentId && l.component_product_id).sort((a, b) => a.sort_order - b.sort_order);
   if (depth > 6) return '';
   return ls.map((l, i) => {
@@ -1325,7 +1325,7 @@ function treeRows(parentId, prefix, depth, seen) {
     const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeRows(l.component_product_id, no, depth + 1, new Set([...seen, l.component_product_id])) : '';
     return `<tr data-no="${no}"><td style="padding-left:${8 + depth * 22}px"><span class="lg"><span class="no">${no}</span><span><span class="tag">${esc(x.type)}</span></span>`
       + `<span><b>${esc(x.name)}</b> ${esc(x.desc)}${canBom ? ` <button type="button" class="bedit sm" data-id="${esc(l.component_product_id)}">${kids ? 'Edit BOM' : 'Add BOM'}</button>` : ''}</span></span></td>`
-      + `<td class="q">${esc(fmtQty(l.qty))}</td><td class="u">${esc(x.unit)}</td><td class="c">${esc(gbp(uc))}</td><td class="c">${esc(gbp(uc == null ? null : uc * Number(l.qty)))}</td></tr>` + kids;
+      + `<td class="q">${esc(fmtQty(Math.round(Number(l.qty) * mult * 10000) / 10000))}</td><td class="u">${esc(x.unit)}</td><td class="c">${esc(gbp(uc))}</td><td class="c">${esc(gbp(uc == null ? null : uc * Number(l.qty) * mult))}</td></tr>` + kids;
   }).join('');
 }
 function procTotals(id, mult, seen, acc) {
@@ -1339,8 +1339,8 @@ function procTotals(id, mult, seen, acc) {
   }
   return acc;
 }
-function procSummary(id) {
-  const acc = procTotals(id, 1, new Set([id]), new Map());
+function procSummary(id, mult = 1) {
+  const acc = procTotals(id, mult, new Set([id]), new Map());
   if (!acc.size) return '';
   const rows = procs.filter(p => acc.has(p.id)).map(p => ({p, h: acc.get(p.id), c: p.cost_per_hour == null ? null : acc.get(p.id) * Number(p.cost_per_hour)}));
   const th = rows.reduce((t, r) => t + r.h, 0), tc = rows.reduce((t, r) => t + (r.c || 0), 0);
@@ -1362,13 +1362,14 @@ function flowHtml(id) {
   return `<details class="flow" open><summary>Process flow</summary><div class="fl-wrap">${flowNode(id, new Set([id]), null)}</div></details>`;
 }
 function treeHtml(parentId, seen) {
-  const rows = treeRows(parentId, '', 0, seen);
   const own = byId(parentId) || {}, bq = own.type_code === 'MI' && Number(own.batch_qty) > 0 ? Number(own.batch_qty) : 1;
+  const rows = treeRows(parentId, '', 0, seen, 1 / bq);
   const mat = bomLines.filter(b => b.parent_product_id === parentId && b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, new Set([parentId])) || 0), 0);
-  const pc = procCost(parentId) || 0, total = mat + pc;
-  const per = bq > 1 ? ` <span class="u">(batch of ${esc(bq)}, ${esc(gbp(total / bq))} each)</span>` : '';
+  const pc = procCost(parentId) || 0, total = (mat + pc) / bq;
+  const per = bq > 1 ? ` per unit <span class="u">(batch of ${esc(bq)} costs ${esc(gbp(mat + pc))})</span>` : '';
+  const note = bq > 1 ? `<p class="hint">This BOM is for a batch of ${esc(bq)}. Quantities and costs below are per unit (batch figures divided by ${esc(bq)}).</p>` : '';
   const rowsOut = rows || '<tr><td colspan="5" class="empty">No materials.</td></tr>';
-  return `${flowHtml(parentId)}<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Cost</th></tr></thead><tbody>${rowsOut}</tbody><tfoot><tr><td colspan="4" class="c">Material cost</td><td class="c"><b>${esc(gbp(mat))}</b></td></tr></tfoot></table>${procSummary(parentId)}<table class="bt tot"><tbody><tr><td>Total cost${per}</td><td class="c"><b>${esc(gbp(total))}</b></td></tr></tbody></table>`;
+  return `${flowHtml(parentId)}${note}<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Cost</th></tr></thead><tbody>${rowsOut}</tbody><tfoot><tr><td colspan="4" class="c">Material cost${bq > 1 ? ' per unit' : ''}</td><td class="c"><b>${esc(gbp(mat / bq))}</b></td></tr></tfoot></table>${procSummary(parentId, 1 / bq)}<table class="bt tot"><tbody><tr><td>Total cost${per}</td><td class="c"><b>${esc(gbp(total))}</b></td></tr></tbody></table>`;
 }
 function refold(tb) {
   const shut = [...tb.querySelectorAll('tr.shut')].map(r => r.dataset.no + '.');
