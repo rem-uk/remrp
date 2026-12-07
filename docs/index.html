@@ -154,6 +154,7 @@ main:has(#v-soform:not([hidden])){max-width:none}table.solines td{padding-inline
         <label><span class="lt">Type <span class="req" aria-hidden="true">*</span></span><select id="type" required></select></label>
         <label><span class="lt">Tracked <span class="req" aria-hidden="true">*</span></span><select id="tracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
         <label>Group <select id="group" data-field="product_group_id"></select></label>
+        <label><span class="lt">Made to order <span class="req" aria-hidden="true" hidden>*</span></span><select id="mto" data-field="make_to_order"><option value="N">N · No, made to stock</option><option value="Y">Y · Yes</option></select></label>
         <label><span class="lt">Serial numbers <span class="req" aria-hidden="true" hidden>*</span></span><select id="serialised" data-field="serialised"><option value="N">N · No</option><option value="Y">Y · Yes</option></select></label>
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="uom" required></select></label>
       </fieldset>
@@ -492,7 +493,7 @@ function applyTypeRules() {
     const on = mode !== 'hidden', lab = el.closest('label');
     lab.hidden = !on; el.disabled = !on; el.required = mode === 'required';
     const star = lab.querySelector('.req'); if (star) star.hidden = mode !== 'required';
-    if (!on) el.value = '';
+    if (!on) el.value = ''; else if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
   }
   for (const fs of document.querySelectorAll('#f fieldset')) fs.hidden = fs.dataset.rule ? !(code && fieldOn(fs.dataset.rule, code)) : ![...fs.querySelectorAll('label')].some(l => !l.hidden);
   $('typehint').hidden = !!code || !governed.size;
@@ -517,7 +518,7 @@ async function loadLookups() {
 }
 async function loadItems(flashId) {
   PS = await api('product_supplier?select=id,product_id,supplier_id,cost_price,supplier_part_no,lead_time_days,is_default&order=id').catch(() => null);
-  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,serialised,supplier_id,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
+  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,serialised,make_to_order,supplier_id,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
   items = rows.map(p => ({...p, type_code: p.product_type?.code, type_label: p.product_type?.label, group_code: p.product_group?.code, group_label: p.product_group?.description, uom: p.product_uom?.description, status_code: p.product_status?.code}));
   render(flashId);
 }
@@ -543,7 +544,7 @@ function edit(id) {
   editId = id;
   psDraft = (PS || []).filter(x => x.product_id === id).sort((a, b) => b.is_default - a.is_default || a.id - b.id).map(x => ({...x})); renderPs();
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
-  $('tracked').value = i.tracked === false ? 'N' : 'Y'; $('serialised').value = i.serialised ? 'Y' : 'N';
+  $('tracked').value = i.tracked === false ? 'N' : 'Y'; $('serialised').value = i.serialised ? 'Y' : 'N'; $('mto').value = i.make_to_order ? 'Y' : 'N';
   applyTypeRules();
   $('ftitle').textContent = 'Edit ' + i.sku;
   $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
@@ -570,7 +571,7 @@ async function save(e) {
   let v;
   try {
     v = {sku: txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
-      tracked: $('tracked').value !== 'N', serialised: !$('serialised').disabled && $('serialised').value === 'Y', product_status_id: idOrNull($('status').value),
+      tracked: $('tracked').value !== 'N', serialised: !$('serialised').disabled && $('serialised').value === 'Y', make_to_order: $('mto').disabled ? null : $('mto').value === 'Y', product_status_id: idOrNull($('status').value),
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
       batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
   } catch (err) { say(err.message, 'err'); return; }
