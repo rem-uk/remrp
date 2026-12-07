@@ -409,7 +409,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
           <tbody id="ovrows"></tbody>
           <tfoot><tr><td><input id="ovnewcode" maxlength="12" placeholder="Code" aria-label="New value code"></td><td><input id="ovnewname" maxlength="60" placeholder="Name" aria-label="New value name"></td><td class="n"><input id="ovnewsur" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="New value surcharge"></td><td class="n"><input id="ovnewsort" type="number" step="1" placeholder="0" aria-label="New value order"></td><td></td><td><button type="button" class="primary" id="ovadd">Add</button></td></tr></tfoot>
         </table></div>
-        <p class="hint">Swaps: choosing the value replaces the placeholder item with the real item.</p>
+        <p class="hint">Swaps: choosing the value replaces the placeholder item with the real item of the same type (RM for RM, SA for SA). A swapped-in SA brings its own BOM.</p>
         <div class="scroll"><table class="stack proc setup">
           <thead><tr><th>Value</th><th>Placeholder item</th><th>Replace with</th><th></th></tr></thead>
           <tbody id="oswrows"></tbody>
@@ -826,8 +826,9 @@ $('oswadd').addEventListener('click', () => {
   const find = (v, ph) => items.find(i => i.sku.toUpperCase() === String(v).trim().toUpperCase() && !!i.is_placeholder === ph);
   const ph = find($('oswnewph').value, true), rp = find($('oswnewitem').value, false);
   if (!$('oswnewval').value) return umsg('Add a value first.', 'err');
-  if (!ph) return umsg('Pick a placeholder item from the list. Mark an RM as Placeholder on its Products card first.', 'err');
+  if (!ph) return umsg('Pick a placeholder item from the list. Mark an RM or SA as Placeholder on its Products card first.', 'err');
   if (!rp) return umsg('Pick the replacement item from the list.', 'err');
+  if (rp.type_code !== ph.type_code) return umsg('The replacement must be the same type as the placeholder (' + ph.type_code + ').', 'err');
   optRun(async () => { await api('option_swap', {method: 'POST', body: {option_value_id: Number($('oswnewval').value), placeholder_product_id: ph.id, product_id: rp.id}}); $('oswnewph').value = $('oswnewitem').value = ''; }, 'Saved swap.');
 });
 $('oswrows').addEventListener('click', e => { const b = e.target.closest('.oswrm'); if (!b) return; optRun(() => api('option_swap?id=eq.' + Number(b.closest('tr').dataset.id), {method: 'DELETE'}), 'Removed swap.'); });
