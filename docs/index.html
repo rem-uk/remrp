@@ -145,7 +145,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <form id="f" novalidate>
       <fieldset>
         <legend>Item</legend>
-        <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="sku" required maxlength="40" autocomplete="off"></label>
+        <label><span class="lt">SKU</span><input id="sku" maxlength="6" inputmode="numeric" autocomplete="off"></label>
         <label>Status <select id="status"></select></label>
         <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="description" required maxlength="200" autocomplete="off"></label>
       </fieldset>
@@ -447,7 +447,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <legend>Item that owns the BOM</legend>
         <label>Type <select id="btype"></select></label>
         <label class="wide" id="bfgwrap">Start from <select id="bfg"></select><span class="hint" id="bfghint"></span></label>
-        <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="bsku" maxlength="40" autocomplete="off"></label>
+        <label><span class="lt">SKU</span><input id="bsku" maxlength="6" inputmode="numeric" autocomplete="off"></label>
         <label>Status <select id="bstatus"></select></label>
         <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="bdesc" maxlength="200" autocomplete="off"></label>
         <label id="bgroupwrap">Sales group <select id="bgroup"></select></label>
@@ -487,7 +487,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
           <p class="hint">The new item is created when you save the BOM.</p>
           <div class="npgrid">
             <label><span class="lt">Type <span class="req" aria-hidden="true">*</span></span><select id="nptype"></select></label>
-            <label><span class="lt">SKU <span class="req" aria-hidden="true">*</span></span><input id="npsku" maxlength="40" autocomplete="off"></label>
+            <label><span class="lt">SKU</span><input id="npsku" readonly placeholder="Given when the BOM is saved"></label>
             <label class="wide"><span class="lt">Description <span class="req" aria-hidden="true">*</span></span><input id="npdesc" maxlength="200" autocomplete="off"></label>
             <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="npuom"></select></label>
             <label id="npgroupwrap">Sales group <select id="npgroup"></select></label>
@@ -525,6 +525,11 @@ async function api(path, opts = {}) {
 }
 const numOrNull = (v, whole) => { const s = String(v ?? '').trim(); if (s === '') return null; const n = Number(s);
   if (!Number.isFinite(n) || n < 0) throw new Error('Numbers must be zero or more.'); if (whole && !Number.isInteger(n)) throw new Error('Lead time must be whole days.'); return n; };
+// Product codes: 6 digits, first digit set per type (product_type.sku_prefix). New codes are given by the database on save.
+const skuPrefix = typeId => (L.type.find(t => t.id === Number(typeId)) || {}).sku_prefix;
+const nextSku = typeId => { const pre = skuPrefix(typeId); if (!pre) return '';
+  const re = new RegExp('^' + pre + '\\d{5}$'); const m = items.filter(i => re.test(i.sku)).reduce((t, i) => Math.max(t, Number(i.sku.slice(1))), 0); return pre + String(m + 1).padStart(5, '0'); };
+function skuNew(el, typeId) { el.value = ''; el.readOnly = true; const n = nextSku(typeId); el.placeholder = n ? 'Given on save (next ' + n + ')' : 'Given on save'; }
 const txtOrNull = v => { const s = String(v ?? '').trim(); return s === '' ? null : s; };
 const idOrNull = v => { const s = String(v ?? '').trim(); return s === '' ? null : Number(s); };
 function say(text, kind) { const m = $('msg'); m.textContent = text; m.className = kind || ''; }
@@ -554,7 +559,7 @@ function applyTypeRules() {
 }
 async function loadLookups() {
   const [type, subtype, status, group, uom, rules] = await Promise.all([
-    api('product_type?select=id,code,label&order=code'), Promise.resolve([]),
+    api('product_type?select=id,code,label,sku_prefix&order=code'), Promise.resolve([]),
     api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=id,code,description&order=code'),
     api('product_uom?select=id,code,description&order=code'),
     api('field_rule?select=type_code,field_name,mode,label&table_name=eq.' + RULE_TABLE)]);
@@ -615,12 +620,14 @@ function edit(id) {
   $('ftitle').textContent = 'Edit ' + i.sku;
   $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
   $('save').textContent = 'Save changes'; $('clear').textContent = 'Back to list';
-  say(''); $('lmsg').textContent = ''; show(); $('sku').focus();
+  $('sku').readOnly = false; $('sku').placeholder = '';
+  say(''); $('lmsg').textContent = ''; show(); $('description').focus();
 }
 function reset() {
   editId = null; $('f').reset(); psDraft = []; renderPs(); PO.draft = []; renderPo();
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   applyTypeRules();
+  skuNew($('sku'), $('type').value);
   $('ftitle').textContent = 'New stock item';
   $('fsub').textContent = 'Fill in the card and save.';
   $('save').textContent = 'Save item'; $('clear').textContent = 'Clear';
@@ -628,7 +635,7 @@ function reset() {
 }
 async function save(e) {
   e.preventDefault();
-  const missing = ['sku','description','type','uom'].filter(k => !$(k).value.trim());
+  const missing = [...(editId == null ? [] : ['sku']), 'description', 'type', 'uom'].filter(k => !$(k).value.trim());
   for (const el of document.querySelectorAll('#f [data-field]')) if (el.required && !el.disabled && !el.value.trim()) missing.push(el.id);
   if (missing.length) {
     const names = missing.map(id => { const l = $(id).closest('label'); return (l.querySelector('.lt') || l).firstChild.textContent.trim(); });
@@ -636,7 +643,7 @@ async function save(e) {
   }
   let v;
   try {
-    v = {sku: txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
+    v = {sku: editId == null ? null : txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
       tracked: $('tracked').value !== 'N', serialised: !$('serialised').disabled && $('serialised').value === 'Y', make_to_order: $('mto').disabled ? null : $('mto').value === 'Y', is_placeholder: $('placeholder').disabled ? null : $('placeholder').value === 'Y', product_status_id: idOrNull($('status').value),
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
       batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
@@ -644,22 +651,22 @@ async function save(e) {
   let ps, po; try { ps = psCollect(); po = poCollect(); } catch (err) { say(err.message, 'err'); return; }
   $('save').disabled = true; say('Saving…');
   try {
-    const r = editId == null ? await api('product?select=id', {method: 'POST', body: v}) : await api('product?select=id&id=eq.' + Number(editId), {method: 'PATCH', body: v});
+    const r = editId == null ? await api('product?select=id,sku', {method: 'POST', body: v}) : await api('product?select=id,sku&id=eq.' + Number(editId), {method: 'PATCH', body: v});
     if (!r || !r.length) throw new Error('Nothing was saved.');
-    const wasEdit = editId != null, sku = v.sku;
+    const wasEdit = editId != null, sku = r[0].sku || v.sku;
     await savePs(r[0].id, ps); await savePo(r[0].id, po);
     await loadItems(r[0].id); reset();
     if (wasEdit || adding) { adding = false; say(''); $('lmsg').textContent = 'Saved ' + sku + '.'; $('lmsg').className = 'ok'; show(); }
-    else { say('Saved ' + sku + '. Ready for the next item.', 'ok'); $('sku').focus(); }
+    else { say('Saved ' + sku + '. Ready for the next item.', 'ok'); $('description').focus(); }
   } catch (err) {
     const m = String(err && (err.message || err));
-    say(/product_sku_key|duplicate key/.test(m) ? 'That SKU is already in use.' : /is required for type/.test(m) ? m.replace(/^.*?(\S[^:]*is required for type \w+).*$/s, '$1') + '.' : 'Could not save: ' + m.slice(0, 200), 'err');
+    say(/product_sku_key|duplicate key/.test(m) ? 'That SKU is already in use.' : /codes must be 6 digits|No .* codes left/.test(m) ? m.replace(/^.*?((\w[\w ]* codes must be 6 digits starting with \d)|No .* codes left).*$/s, '$1') + '.' : /is required for type/.test(m) ? m.replace(/^.*?(\S[^:]*is required for type \w+).*$/s, '$1') + '.' : 'Could not save: ' + m.slice(0, 200), 'err');
   } finally { $('save').disabled = false; }
 }
-$('type').addEventListener('change', () => applyTypeRules());
+$('type').addEventListener('change', () => { applyTypeRules(); if (editId == null) skuNew($('sku'), $('type').value); });
 $('mto').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
-$('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('sku').focus(); });
+$('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('description').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
 const TABS = {edit: 'Products', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
@@ -687,7 +694,7 @@ function show() {
 }
 window.addEventListener('hashchange', () => { kView = 'list'; bomView = null; soEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
-$('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('sku').focus(); });
+$('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('description').focus(); });
 // Processes tab
 let procs = [];
 function pmsg(t, k) { $('pmsg').textContent = t; $('pmsg').className = k || ''; }
@@ -1431,6 +1438,7 @@ function fillBomSelects() {
 // Everything that depends on the type of the item that owns the BOM (from bom_rule and field_rule).
 function parentTypeChanged() {
   const code = parentCode(), kinds = allowedKinds(code);
+  if (bomEdit && !bomEdit.fgId && !$('bfg').value) skuNew($('bsku'), $('btype').value);
   $('bgroupwrap').hidden = !fieldOn('product_group_id', code); if ($('bgroupwrap').hidden) $('bgroup').value = '';
   $('bserialwrap').hidden = !fieldOn('serialised', code); $('bphwrap').hidden = !fieldOn('is_placeholder', code); $('boptfs').hidden = !fieldOn('options', code);
   const tl = (L.type.find(t => t.code === code) || {}).label || code;
@@ -1455,7 +1463,7 @@ function fillPick() {
   $('bpicklist').innerHTML = items.filter(i => kinds.has(i.type_code) && i.id !== self).map(i => `<option value="${esc(i.sku)}">${esc(i.description)} (${esc(i.type_code)}${i.status_code === '0' ? ', inactive' : ''})</option>`).join('');
 }
 function setFg(p) {
-  $('bsku').value = p ? p.sku : ''; $('bdesc').value = p ? p.description : ''; $('bnotes').value = p ? (p.notes || '') : ''; $('bnoteswrap').hidden = !fieldOn('notes', parentCode()); if ($('bnoteswrap').hidden) $('bnotes').value = '';
+  $('bsku').value = p ? p.sku : ''; if (p) { $('bsku').readOnly = false; $('bsku').placeholder = ''; } else skuNew($('bsku'), $('btype').value); $('bdesc').value = p ? p.description : ''; $('bnotes').value = p ? (p.notes || '') : ''; $('bnoteswrap').hidden = !fieldOn('notes', parentCode()); if ($('bnoteswrap').hidden) $('bnotes').value = '';
   $('bgroup').value = p && p.product_group_id && fieldOn('product_group_id', parentCode()) ? p.product_group_id : ''; $('bgroupwrap').hidden = !fieldOn('product_group_id', parentCode()); $('buom').value = p ? p.product_uom_id : '';
   $('btracked').value = p && p.tracked === false ? 'N' : 'Y'; $('bserial').value = p && p.serialised ? 'Y' : 'N'; $('bph').value = p && p.is_placeholder ? 'Y' : 'N';
   BPO.draft = p ? POG.filter(x => x.product_id === p.id).map(x => ({...x})) : []; renderPo(BPO);
@@ -1480,7 +1488,7 @@ function renderDraft() {
   $('blines').innerHTML = draft.length ? draft.map((d, i) => {
     let name, desc, type, unit;
     if (d.new_product) { const t = L.type.find(x => x.id === d.new_product.product_type_id) || {}; const u = L.uom.find(x => x.id === d.new_product.product_uom_id) || {};
-      name = d.new_product.sku; desc = d.new_product.description + ' (new)'; type = t.code; unit = u.description; }
+      name = 'New'; desc = d.new_product.description + ' (code given on save)'; type = t.code; unit = u.description; }
     else ({name, desc, type, unit} = lineLabel(d));
     return `<tr data-i="${i}"><td class="n seq">${i + 1}</td><td><b>${esc(name)}</b> ${esc(desc)}</td><td><span class="tag">${esc(type)}</span></td>
       <td class="n"><input class="dq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(d.qty)}" aria-label="Qty"></td><td>${esc(unit)}</td>
@@ -1503,7 +1511,7 @@ function npTypeChanged() {
     return `<label><span class="lt">${esc(r.label || r.field_name)}${r.mode === 'required' ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span>
       <input data-npf="${esc(r.field_name)}" data-req="${r.mode === 'required' ? 1 : ''}" type="${m.type || 'text'}"${m.step ? ` step="${m.step}" min="0" inputmode="decimal"` : ' maxlength="120"'}></label>`; }).join('');
 }
-const hasLine = d => draft.some(x => (d.component_product_id && x.component_product_id === d.component_product_id) || (d.process_id && x.process_id === d.process_id) || (d.new_product && x.new_product && x.new_product.sku.toUpperCase() === d.new_product.sku.toUpperCase()));
+const hasLine = d => draft.some(x => (d.component_product_id && x.component_product_id === d.component_product_id) || (d.process_id && x.process_id === d.process_id) || (d.new_product && x.new_product && x.new_product.description.toUpperCase() === d.new_product.description.toUpperCase()));
 function addLine() {
   const k = $('bkind').value, qs = $('bqty').value.trim(), qty = Number(qs);
   if (!qs || !Number.isFinite(qty) || qty <= 0) { bmsg('Qty must be more than zero.', 'err'); $('bqty').focus(); return; }
@@ -1518,9 +1526,9 @@ function addLine() {
     if (!$('bproc').value) { bmsg('Pick a process.', 'err'); return; }
     d = {process_id: Number($('bproc').value), qty};
   } else {
-    const np = {product_type_id: idOrNull($('nptype').value), sku: txtOrNull($('npsku').value), description: txtOrNull($('npdesc').value),
+    const np = {product_type_id: idOrNull($('nptype').value), sku: null, description: txtOrNull($('npdesc').value),
       product_uom_id: idOrNull($('npuom').value), product_group_id: idOrNull($('npgroup').value), tracked: $('nptracked').value !== 'N'};
-    const miss = [['type', np.product_type_id], ['SKU', np.sku], ['description', np.description], ['unit of measure', np.product_uom_id]].filter(x => !x[1]).map(x => x[0]);
+    const miss = [['type', np.product_type_id], ['description', np.description], ['unit of measure', np.product_uom_id]].filter(x => !x[1]).map(x => x[0]);
     try {
       for (const el of document.querySelectorAll('#npdyn [data-npf]')) {
         const f = el.dataset.npf, m = FIELD_META[f] || {};
@@ -1530,14 +1538,13 @@ function addLine() {
       }
     } catch (err) { bmsg(err.message, 'err'); return; }
     if (miss.length) { bmsg('New item needs: ' + miss.join(', ') + '.', 'err'); return; }
-    if (items.some(i => i.sku.toUpperCase() === np.sku.toUpperCase())) { bmsg('SKU ' + np.sku + ' already exists. Pick it as an existing item instead.', 'err'); return; }
     np.product_status_id = (L.status.find(s => s.code === '1') || {}).id;
     d = {new_product: np, qty};
   }
   if (hasLine(d)) { bmsg('That item is already on this BOM. Change its qty instead.', 'err'); return; }
   draft.push(d); renderDraft(); bmsg('');
   $('bpick').value = ''; $('bqty').value = 1;
-  if (k === 'new') { for (const id of ['npsku', 'npdesc']) $(id).value = ''; $('bkind').value = 'product'; kindChanged(); bmsg('Added ' + d.new_product.sku + '. It is created when you save the BOM.', 'ok'); $('bpick').focus(); }
+  if (k === 'new') { $('npdesc').value = ''; $('bkind').value = 'product'; kindChanged(); bmsg('Added ' + d.new_product.description + '. It gets its code when you save the BOM.', 'ok'); $('bpick').focus(); }
   else (k === 'product' ? $('bpick') : $('bproc')).focus();
 }
 async function saveBom(e) {
@@ -1546,7 +1553,8 @@ async function saveBom(e) {
   const fg = {id: bomEdit.fgId || idOrNull($('bfg').value), product_type_id: idOrNull($('btype').value), batch_qty: batch, sku: txtOrNull($('bsku').value), description: txtOrNull($('bdesc').value),
     product_status_id: idOrNull($('bstatus').value), product_group_id: idOrNull($('bgroup').value), product_uom_id: idOrNull($('buom').value),
     tracked: $('btracked').value !== 'N', notes: txtOrNull($('bnotes').value)};
-  const miss = [['SKU', fg.sku], ['description', fg.description], ['unit of measure', fg.product_uom_id]].filter(x => !x[1]).map(x => x[0]);
+  if (!fg.id) fg.sku = null; // the database gives new items the next code
+  const miss = [...(fg.id ? [['SKU', fg.sku]] : []), ['description', fg.description], ['unit of measure', fg.product_uom_id]].filter(x => !x[1]).map(x => x[0]);
   if (!$('bbatchreq').hidden && batch == null) miss.push('batch qty');
   if (miss.length) { bmsg('Please fill in: ' + miss.join(', ') + '.', 'err'); return; }
   if (!draft.length) { bmsg('Add at least one line.', 'err'); return; }
@@ -1560,18 +1568,18 @@ async function saveBom(e) {
     await loadItems(); await loadBom();
     bomEdit = null; show(); renderBomList();
     bomView = Number(id); renderBomList();
-    $('blmsg').textContent = 'Saved BOM for ' + fg.sku + '.'; $('blmsg').className = 'ok';
+    $('blmsg').textContent = 'Saved BOM for ' + ((byId(Number(id)) || {}).sku || fg.sku) + '.'; $('blmsg').className = 'ok';
     return true;
   } catch (err) {
     const m = String(err.message || err);
     bmsg(/save_bom/.test(m) && /function|schema cache/i.test(m) ? 'The save-BOM function isn’t installed yet: run bom_uom_and_save.sql in Supabase.'
-      : /product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : /circular BOM|cannot have|is required for type/.test(m) ? m.replace(/^.*?((That would|A \w+ item|\S[^:]*is required)[^\n]*?)(\s*\(?SQLSTATE.*)?$/s, '$1') : 'Could not save: ' + m.slice(0, 200), 'err');
+      : /product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : /codes must be 6 digits/.test(m) ? m.replace(/^.*?(\w[\w ]* codes must be 6 digits starting with \d).*$/s, '$1') + '.' : /circular BOM|cannot have|is required for type/.test(m) ? m.replace(/^.*?((That would|A \w+ item|\S[^:]*is required)[^\n]*?)(\s*\(?SQLSTATE.*)?$/s, '$1') : 'Could not save: ' + m.slice(0, 200), 'err');
   } finally { $('bsave').disabled = false; }
 }
 // Unsaved-changes guard for the BOM editor
 const BOM_FIELDS = ['btype', 'bfg', 'bsku', 'bstatus', 'bdesc', 'bgroup', 'buom', 'btracked', 'bserial', 'bph', 'bbatch', 'bnotes'];
 let bomSnap = '';
-const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), (poSync(BPO), BPO.draft.map(x => [x.option_group_id, x.required])), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.sku, Number(document.querySelectorAll('#blines .dq')[i]?.value ?? d.qty)])]);
+const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), (poSync(BPO), BPO.draft.map(x => [x.option_group_id, x.required])), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.description, Number(document.querySelectorAll('#blines .dq')[i]?.value ?? d.qty)])]);
 const bomDirty = () => !!bomEdit && bomState() !== bomSnap;
 function leaveChoice() {
   if (!bomDirty()) return 'leave';
