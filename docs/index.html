@@ -33,7 +33,7 @@ table.proc{max-width:720px}table.proc input{min-height:40px}table.proc td{vertic
 [hidden]{display:none!important}
 main:has(#v-bom:not([hidden])){max-width:none}
 .bhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.btree{border-top:1px solid var(--line);margin-top:6px}
+.btree{margin-top:6px}.btree .flow{margin:0 0 18px}table.bt.tot{margin-top:4px}table.bt.tot td{font-size:15px;border-top:2px solid var(--ink);font-weight:600}table.bt.tot td:first-child{text-align:right}
 details.bom{border-bottom:1px solid var(--line)}
 details.bom>summary{display:flex;align-items:center;gap:12px;padding:10px 4px;cursor:pointer;list-style:none;flex-wrap:wrap}
 details.bom>summary::-webkit-details-marker{display:none}
@@ -128,7 +128,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 .count{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){tbody tr.flash{animation:fl 1.2s ease-out}@keyframes fl{from{background:var(--acc)}to{background:transparent}}}
-main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}#phead th button{all:unset;cursor:pointer;font:inherit;color:inherit}#phead th button:focus-visible{outline:2px solid currentColor;outline-offset:2px}#phead th button::after{content:'';display:inline-block;width:1em;margin-left:2px}#phead th[aria-sort=ascending] button::after{content:'▲';font-size:.7em}#phead th[aria-sort=descending] button::after{content:'▼';font-size:.7em}tr.kvar td{color:var(--mute);font-size:14px;padding-block:4px}tr.kvar td.sku{padding-left:22px}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.setup .oc,#ognewcode,#ovnewcode{width:6.5em}table.setup .on,#ognewname,#ovnewname{min-width:12em}table.setup .os,#ognewsort,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}#ogsel{width:auto;min-width:14em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}
+main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}#bhead th button,#phead th button{all:unset;cursor:pointer;font:inherit;color:inherit}#bhead th button:focus-visible,#phead th button:focus-visible{outline:2px solid currentColor;outline-offset:2px}#bhead th button::after,#phead th button::after{content:'';display:inline-block;width:1em;margin-left:2px}#bhead th[aria-sort=ascending] button::after,#phead th[aria-sort=ascending] button::after{content:'▲';font-size:.7em}#bhead th[aria-sort=descending] button::after,#phead th[aria-sort=descending] button::after{content:'▼';font-size:.7em}tr.kvar td{color:var(--mute);font-size:14px;padding-block:4px}tr.kvar td.sku{padding-left:22px}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.setup .oc,#ognewcode,#ovnewcode{width:6.5em}table.setup .on,#ognewname,#ovnewname{min-width:12em}table.setup .os,#ognewsort,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}#ogsel{width:auto;min-width:14em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -420,15 +420,24 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
   </section>
   <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
-    <div class="bhead"><h2 id="btitle">BOMs</h2><button type="button" class="primary" id="bnew">New BOM</button></div>
-    <p class="sub">Items that have a BOM (finished goods, sub assemblies and manufactured items). Open a row to see its tree; branches with their own BOM fold too. Lines are in sequence order. Qty multiplies the item's unit of measure.</p>
-    <div class="tools">
-      <input id="bq" type="search" placeholder="Search SKU or description" aria-label="Search BOMs">
-      <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="SA">Sub assemblies</option><option value="MI">Manufactured items</option></select>
-      <button type="button" id="bexpand">Expand all</button><button type="button" id="bcollapse">Collapse all</button>
+    <div id="v-bomlist">
+      <div class="bhead"><h2 id="btitle">BOMs</h2><button type="button" class="primary" id="bnew">New BOM</button></div>
+      <p class="sub">Items that have a BOM (finished goods, sub assemblies and manufactured items). Click a BOM to view it.</p>
+      <div class="tools">
+        <input id="bq" type="search" placeholder="Search SKU or description" aria-label="Search BOMs">
+        <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="SA">Sub assemblies</option><option value="MI">Manufactured items</option></select>
+      </div>
+      <div class="count"><span id="bcount"></span><span id="blmsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="stack">
+        <thead id="bhead"><tr><th data-k="sku">SKU</th><th data-k="description">Description</th><th data-k="type">Type</th><th class="n" data-k="lines">Lines</th><th class="n" data-k="mat">Material cost</th><th class="n" data-k="proc">Process cost</th><th class="n" data-k="total">Total cost</th></tr></thead>
+        <tbody id="brows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+      </table></div>
     </div>
-    <div class="count"><span id="bcount"></span><span id="blmsg" role="status" aria-live="polite"></span></div>
-    <div id="btree" class="btree"><p class="empty">Loading…</p></div>
+    <div id="v-bomview" hidden>
+      <div class="bhead"><h2 id="bvtitle">BOM</h2><span><button type="button" class="primary" id="bvedit">Edit BOM</button> <button type="button" id="bvback">Back to BOMs</button></span></div>
+      <p class="sub" id="bvsub"></p>
+      <div id="btree" class="btree"></div>
+    </div>
   </section>
   <section class="card" id="v-bomedit" aria-labelledby="betitle" hidden>
     <h2 id="betitle">New BOM</h2>
@@ -665,7 +674,7 @@ function show() {
   document.title = TABS[t] + ' · remrp';
   if (t === 'setup' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { kView = 'list'; soEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+window.addEventListener('hashchange', () => { kView = 'list'; bomView = null; soEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
 $('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('sku').focus(); });
 // Processes tab
@@ -1281,17 +1290,27 @@ function productCost(id, seen = new Set()) {
   const sum = ls.reduce((t, b, i) => t + Number(b.qty) * (cs[i] || 0), 0);
   return p.type_code === 'MI' && Number(p.batch_qty) > 0 ? sum / Number(p.batch_qty) : sum;
 }
+// Material cost: items only, rolled up through sub-BOMs (processes are costed separately in the process summary).
+function matCost(id, seen = new Set()) {
+  const p = byId(id); if (!p || seen.has(id)) return null;
+  const ls = bomLines.filter(b => b.parent_product_id === id && b.component_product_id);
+  if (!bomLines.some(b => b.parent_product_id === id)) return p.cost_price != null ? Number(p.cost_price) : null;
+  const s2 = new Set([...seen, id]); const cs = ls.map(b => matCost(b.component_product_id, s2));
+  const sum = ls.reduce((t, b, i) => t + Number(b.qty) * (cs[i] || 0), 0);
+  return p.type_code === 'MI' && Number(p.batch_qty) > 0 ? sum / Number(p.batch_qty) : sum;
+}
+function procCost(id) { const acc = procTotals(id, 1, new Set([id]), new Map()); let t = 0; for (const [pid, h] of acc) { const p = procById(pid); t += h * Number((p && p.cost_per_hour) || 0); } return acc.size ? t : null; }
 const gbp = v => v == null ? '–' : '£' + Number(v).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function treeRows(parentId, prefix, depth, seen) {
-  const ls = bomLines.filter(l => l.parent_product_id === parentId).sort((a, b) => a.sort_order - b.sort_order);
+  const ls = bomLines.filter(l => l.parent_product_id === parentId && l.component_product_id).sort((a, b) => a.sort_order - b.sort_order);
   if (depth > 6) return '';
   return ls.map((l, i) => {
-    const uc = unitCost(l);
+    const uc = matCost(l.component_product_id);
     const canBom = l.component_product_id && bomRules.some(r => r.parent_type_code === lineLabel(l).type);
     const x = lineLabel(l), no = prefix ? prefix + '.' + (i + 1) : String(i + 1);
     const kids = l.component_product_id && !seen.has(l.component_product_id) ? treeRows(l.component_product_id, no, depth + 1, new Set([...seen, l.component_product_id])) : '';
     return `<tr data-no="${no}"><td style="padding-left:${8 + depth * 22}px"><span class="lg"><span class="no">${no}</span><span><span class="tag">${esc(x.type)}</span></span>`
-      + `<span><button type="button" class="tg${kids ? '' : ' none'}" aria-label="Fold">▾</button><b>${esc(x.name)}</b> ${esc(x.desc)}${canBom ? ` <button type="button" class="bedit sm" data-id="${esc(l.component_product_id)}">${kids ? 'Edit BOM' : 'Add BOM'}</button>` : ''}</span></span></td>`
+      + `<span><b>${esc(x.name)}</b> ${esc(x.desc)}${canBom ? ` <button type="button" class="bedit sm" data-id="${esc(l.component_product_id)}">${kids ? 'Edit BOM' : 'Add BOM'}</button>` : ''}</span></span></td>`
       + `<td class="q">${esc(fmtQty(l.qty))}</td><td class="u">${esc(x.unit)}</td><td class="c">${esc(gbp(uc))}</td><td class="c">${esc(gbp(uc == null ? null : uc * Number(l.qty)))}</td></tr>` + kids;
   }).join('');
 }
@@ -1311,9 +1330,9 @@ function procSummary(id) {
   if (!acc.size) return '';
   const rows = procs.filter(p => acc.has(p.id)).map(p => ({p, h: acc.get(p.id), c: p.cost_per_hour == null ? null : acc.get(p.id) * Number(p.cost_per_hour)}));
   const th = rows.reduce((t, r) => t + r.h, 0), tc = rows.reduce((t, r) => t + (r.c || 0), 0);
-  return `<table class="bt ps"><thead><tr><th>Process summary (all levels)</th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Rate</th><th class="c">Cost</th></tr></thead><tbody>`
+  return `<table class="bt ps"><thead><tr><th>Processes (all levels)</th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Rate</th><th class="c">Cost</th></tr></thead><tbody>`
     + rows.map(r => `<tr><td><b>${esc(r.p.process)}</b></td><td class="q">${esc(fmtQty(Math.round(r.h * 10000) / 10000))}</td><td class="u">${esc(r.p.uom)}</td><td class="c">${esc(gbp(r.p.cost_per_hour))}</td><td class="c">${esc(gbp(r.c))}</td></tr>`).join('')
-    + `</tbody><tfoot><tr><td class="c">Total labour</td><td class="q">${esc(fmtQty(Math.round(th * 10000) / 10000))}</td><td class="u">${rows.every(r => r.p.uom === rows[0].p.uom) ? esc(rows[0].p.uom) : ''}</td><td></td><td class="c"><b>${esc(gbp(tc))}</b></td></tr></tfoot></table>`;
+    + `</tbody><tfoot><tr><td class="c">Process cost</td><td class="q">${esc(fmtQty(Math.round(th * 10000) / 10000))}</td><td class="u">${rows.every(r => r.p.uom === rows[0].p.uom) ? esc(rows[0].p.uom) : ''}</td><td></td><td class="c"><b>${esc(gbp(tc))}</b></td></tr></tfoot></table>`;
 }
 function flowNode(id, seen, qty) {
   const p = byId(id) || {}, ls = bomLines.filter(b => b.parent_product_id === id).sort((a, b) => a.sort_order - b.sort_order);
@@ -1330,9 +1349,12 @@ function flowHtml(id) {
 }
 function treeHtml(parentId, seen) {
   const rows = treeRows(parentId, '', 0, seen);
-  const own = byId(parentId) || {}, total = bomLines.filter(b => b.parent_product_id === parentId).reduce((t, b) => t + Number(b.qty) * (unitCost(b, new Set([parentId])) || 0), 0);
-  const per = own.type_code === 'MI' && Number(own.batch_qty) > 0 ? ` <span class="u">(batch of ${esc(Number(own.batch_qty))}, ${esc(gbp(total / Number(own.batch_qty)))} each)</span>` : '';
-  return rows ? `<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Total cost</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4" class="c">Total${per}</td><td class="c"><b>${esc(gbp(total))}</b></td></tr></tfoot></table>${procSummary(parentId)}${flowHtml(parentId)}` : '';
+  const own = byId(parentId) || {}, bq = own.type_code === 'MI' && Number(own.batch_qty) > 0 ? Number(own.batch_qty) : 1;
+  const mat = bomLines.filter(b => b.parent_product_id === parentId && b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, new Set([parentId])) || 0), 0);
+  const pc = procCost(parentId) || 0, total = mat + pc;
+  const per = bq > 1 ? ` <span class="u">(batch of ${esc(bq)}, ${esc(gbp(total / bq))} each)</span>` : '';
+  const rowsOut = rows || '<tr><td colspan="5" class="empty">No materials.</td></tr>';
+  return `${flowHtml(parentId)}<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Cost</th></tr></thead><tbody>${rowsOut}</tbody><tfoot><tr><td colspan="4" class="c">Material cost</td><td class="c"><b>${esc(gbp(mat))}</b></td></tr></tfoot></table>${procSummary(parentId)}<table class="bt tot"><tbody><tr><td class="c">Total cost${per}</td><td class="c" style="width:9em"><b>${esc(gbp(total))}</b></td></tr></tbody></table>`;
 }
 function refold(tb) {
   const shut = [...tb.querySelectorAll('tr.shut')].map(r => r.dataset.no + '.');
@@ -1340,18 +1362,39 @@ function refold(tb) {
 }
 const parentTypes = () => L.type.filter(t => bomRules.some(r => r.parent_type_code === t.code));
 const parentCode = () => (L.type.find(t => t.id === Number($('btype').value)) || {}).code || 'FG';
+let bomView = null, bSort = {k: null, dir: 1};
+const bomCosts = p => { const bq = p.type_code === 'MI' && Number(p.batch_qty) > 0 ? Number(p.batch_qty) : 1;
+  const mat = bomLines.filter(b => b.parent_product_id === p.id && b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, new Set([p.id])) || 0), 0) / bq;
+  const pc = (procCost(p.id) || 0) / bq; return {mat, pc, total: mat + pc}; };
+const BSORT = {sku: x => x.p.sku, description: x => x.p.description, type: x => x.p.type_label, lines: x => x.n, mat: x => x.c.mat, proc: x => x.c.pc, total: x => x.c.total};
 function renderBomList() {
+  $('v-bomlist').hidden = bomView != null; $('v-bomview').hidden = bomView == null;
+  if (bomView != null) return renderBomView();
   const q = $('bq').value.trim().toLowerCase(), ft = $('bftype').value;
   const all = [...new Set(bomLines.map(l => l.parent_product_id))].map(byId).filter(Boolean);
-  const parents = all.filter(p => (!ft || p.type_code === ft) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
-    .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'SA', 'MI'].indexOf(a.type_code) - ['FG', 'SA', 'MI'].indexOf(b.type_code));
-  $('bcount').textContent = `${parents.length} of ${all.length} BOM${all.length === 1 ? '' : 's'}`;
-  $('btree').innerHTML = parents.length ? parents.map(p => `<details class="bom" data-id="${esc(p.id)}"><summary>
-      <span class="tag">${esc(p.type_code)}</span> <span class="sku">${esc(p.sku)}</span> <span class="bdesc">${esc(p.description)}</span>
-      <span class="count">${bomLines.filter(l => l.parent_product_id === p.id).length} lines</span>
-      <button type="button" class="bedit" data-id="${esc(p.id)}">Edit</button></summary>${treeHtml(p.id, new Set([p.id]))}</details>`).join('')
-    : `<p class="empty">${all.length ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</p>`;
+  let list = all.filter(p => (!ft || p.type_code === ft) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
+    .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'SA', 'MI'].indexOf(a.type_code) - ['FG', 'SA', 'MI'].indexOf(b.type_code))
+    .map(p => ({p, n: bomLines.filter(l => l.parent_product_id === p.id).length, c: bomCosts(p)}));
+  if (bSort.k) { const f = BSORT[bSort.k], num = ['lines', 'mat', 'proc', 'total'].includes(bSort.k);
+    list.sort((a, b) => (num ? f(a) - f(b) : String(f(a) ?? '').localeCompare(String(f(b) ?? ''), 'en-GB', {numeric: true, sensitivity: 'base'})) * bSort.dir); }
+  $('bhead').querySelectorAll('th[data-k]').forEach(th => th.setAttribute('aria-sort', th.dataset.k === bSort.k ? (bSort.dir > 0 ? 'ascending' : 'descending') : 'none'));
+  $('bcount').textContent = `${list.length} of ${all.length} BOM${all.length === 1 ? '' : 's'} · costs are per unit`;
+  $('brows').innerHTML = list.length ? list.map(({p, n, c}) => `<tr data-id="${esc(p.id)}" tabindex="0"><td class="sku">${esc(p.sku)}</td><td class="desc">${esc(p.description)}</td><td class="nw">${esc(p.type_label)}</td>
+    <td class="n">${n}</td><td class="n">${esc(gbp(c.mat))}</td><td class="n">${esc(gbp(c.pc))}</td><td class="n"><b>${esc(gbp(c.total))}</b></td></tr>`).join('')
+    : `<tr><td colspan="7" class="empty">${all.length ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</td></tr>`;
 }
+function renderBomView() {
+  const p = byId(bomView); if (!p) { bomView = null; return renderBomList(); }
+  $('bvtitle').textContent = p.sku + ' · ' + p.description;
+  $('bvsub').textContent = (p.type_label || p.type_code) + (p.type_code === 'MI' && Number(p.batch_qty) > 0 ? ' · batch of ' + Number(p.batch_qty) : '') + '. Qty multiplies the item\'s unit of measure.';
+  $('btree').innerHTML = treeHtml(p.id, new Set([p.id]));
+}
+$('bhead').querySelectorAll('th[data-k]').forEach(th => { th.innerHTML = `<button type="button">${th.innerHTML}</button>`; });
+$('bhead').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return; bSort = bSort.k === th.dataset.k ? {k: th.dataset.k, dir: -bSort.dir} : {k: th.dataset.k, dir: 1}; renderBomList(); });
+$('brows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { bomView = Number(tr.dataset.id); renderBomList(); scrollTo(0, 0); } });
+$('brows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) { bomView = Number(tr.dataset.id); renderBomList(); } } });
+$('bvback').addEventListener('click', () => { bomView = null; renderBomList(); });
+$('bvedit').addEventListener('click', () => openBomEditor(bomView));
 function fillBomSelects() {
   $('bstatus').innerHTML = opt(L.status, 'description');
   $('bgroup').innerHTML = opt(L.group, 'description', 'None');
@@ -1516,10 +1559,7 @@ $('bnew').addEventListener('click', () => openBomEditor(null));
 const placePop = e => { const m = e.target.closest && e.target.closest('.fl-mat'); if (!m) return; const r = m.getBoundingClientRect(), p = m.querySelector('.fl-pop');
   p.style.left = Math.max(8, Math.min(r.left, innerWidth - 380)) + 'px'; p.style.top = (r.bottom + 4) + 'px'; };
 $('btree').addEventListener('mouseover', placePop); $('btree').addEventListener('focusin', placePop);
-$('btree').addEventListener('click', e => { const b = e.target.closest('.bedit'); if (b) { e.preventDefault(); openBomEditor(Number(b.dataset.id)); return; }
-  const t = e.target.closest('.tg:not(.none)'); if (t) { t.closest('tr').classList.toggle('shut'); refold(t.closest('tbody')); } });
-$('bexpand').addEventListener('click', () => { document.querySelectorAll('#btree details').forEach(d => d.open = true); document.querySelectorAll('#btree tr.shut').forEach(r => r.classList.remove('shut')); document.querySelectorAll('#btree tbody').forEach(refold); });
-$('bcollapse').addEventListener('click', () => document.querySelectorAll('#btree details').forEach(d => d.open = false));
+$('btree').addEventListener('click', e => { const b = e.target.closest('.bedit'); if (b) { e.preventDefault(); openBomEditor(Number(b.dataset.id)); } });
 $('bq').addEventListener('input', renderBomList);
 $('bftype').addEventListener('change', renderBomList);
 $('btype').addEventListener('change', parentTypeChanged);
@@ -1551,7 +1591,7 @@ document.querySelector('nav').addEventListener('click', e => {
 window.addEventListener('beforeunload', e => { if (bomDirty()) { e.preventDefault(); e.returnValue = ''; } });
 async function showBomTab() {
   try { if (!bomLoaded) await loadBom(); renderBomList(); }
-  catch (err) { $('btree').innerHTML = '<p class="empty">Couldn’t load BOMs: ' + esc(err.message) + '</p>'; }
+  catch (err) { $('brows').innerHTML = '<tr><td colspan="7" class="empty">Couldn’t load BOMs: ' + esc(err.message) + '</td></tr>'; }
 }
 show();
 $('q').addEventListener('input', () => render());
