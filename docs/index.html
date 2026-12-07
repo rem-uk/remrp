@@ -1011,7 +1011,7 @@ function openSo(id) {
   $('socust').innerHTML = '<option value="">Choose…</option>' + CUS.filter(c => c.active || (o && c.id === o.customer_id)).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   $('sostatus').innerHTML = SOS.map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('');
   $('socur').innerHTML = CUR.filter(c => c.active || (o && c.code === o.currency)).map(c => `<option value="${esc(c.code)}">${esc(c.code)} · ${esc(c.name)}</option>`).join('');
-  $('soitems').innerHTML = items.filter(i => i.status_code !== '0').map(i => `<option value="${esc(i.sku)}">${esc(i.description)}</option>`).join('');
+  $('soitems').innerHTML = items.filter(i => i.type_code === 'FG' && i.status_code !== '0').map(i => `<option value="${esc(i.sku)}">${esc(i.description)}</option>`).join('');
   $('socust').value = o ? o.customer_id : ''; $('sostatus').value = o ? o.status : 'DRAFT'; $('sodate').value = o ? o.order_date : new Date().toISOString().slice(0, 10);
   $('soreq').value = o ? (o.required_date || '') : ''; $('soref').value = o ? (o.customer_ref || '') : ''; $('socur').value = o ? o.currency : 'GBP';
  
@@ -1045,7 +1045,7 @@ function soTotals() {
   $('sototal').textContent = moneyIn(soDraft.reduce((t, l) => t + lineTotal(l), 0), cur);
 }
 $('solrows').addEventListener('input', e => {
-  if (e.target.matches('.soli')) { const i = items.find(x => x.sku.toUpperCase() === e.target.value.trim().toUpperCase()); const d = e.target.closest('tr').querySelector('.sold'); if (i && !d.value) d.value = i.description; }
+  if (e.target.matches('.soli')) { const i = items.find(x => x.type_code === 'FG' && x.sku.toUpperCase() === e.target.value.trim().toUpperCase()); const d = e.target.closest('tr').querySelector('.sold'); if (i && !d.value) d.value = i.description; }
   soTotals();
 });
 $('solrows').addEventListener('change', soTotals);
@@ -1065,7 +1065,7 @@ async function saveSo(e) {
   if (!lines.length) { sofmsg('Add at least one line.', 'err'); return; }
   const rows = [];
   for (const [n, l] of lines.entries()) {
-    const p = items.find(x => x.sku.toUpperCase() === String(l.sku).toUpperCase()); if (!p) { sofmsg('Line ' + (n + 1) + ': pick an item from the list.', 'err'); return; }
+    const p = items.find(x => x.sku.toUpperCase() === String(l.sku).toUpperCase()); if (!p || (p.type_code !== 'FG' && p.id !== l.product_id)) { sofmsg('Line ' + (n + 1) + ': pick a finished good from the list.', 'err'); return; }
     const qty = Number(l.qty); if (!(qty > 0)) { sofmsg('Line ' + (n + 1) + ': qty must be more than zero.', 'err'); return; }
     let price, disc; try { price = numOrNull(l.unit_price) ?? 0; disc = numOrNull(l.discount_pct) ?? 0; } catch (err) { sofmsg('Line ' + (n + 1) + ': ' + err.message, 'err'); return; }
     if (disc < 0 || disc > 100) { sofmsg('Line ' + (n + 1) + ': discount must be 0 to 100.', 'err'); return; }
