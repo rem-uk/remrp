@@ -1299,19 +1299,19 @@ function productCost(id, seen = new Set()) {
   const p = byId(id); if (!p || seen.has(id)) return null;
   const ls = bomLines.filter(b => b.parent_product_id === id);
   if (!ls.length) return p.cost_price != null ? Number(p.cost_price) : null;
-  const s2 = new Set([...seen, id]);
+  const s2 = new Set([...seen, id]), bq = batchOf(p);
   const cs = ls.map(b => unitCost(b, s2)); if (cs.every(c => c == null)) return null;
-  const sum = ls.reduce((t, b, i) => t + Number(b.qty) * (cs[i] || 0), 0);
-  return p.type_code === 'MI' && Number(p.batch_qty) > 0 ? sum / Number(p.batch_qty) : sum;
+  return ls.reduce((t, b, i) => t + Number(b.qty) * (cs[i] || 0) / (b.process_id ? bq : 1), 0); // process lines are per batch
 }
 // Material cost: items only, rolled up through sub-BOMs (processes are costed separately in the process summary).
+// Batch items: process hours are entered per batch, material qtys per unit.
+const batchOf = p => p && p.type_code === 'MI' && Number(p.batch_qty) > 0 ? Number(p.batch_qty) : 1;
 function matCost(id, seen = new Set()) {
   const p = byId(id); if (!p || seen.has(id)) return null;
   const ls = bomLines.filter(b => b.parent_product_id === id && b.component_product_id);
   if (!bomLines.some(b => b.parent_product_id === id)) return p.cost_price != null ? Number(p.cost_price) : null;
   const s2 = new Set([...seen, id]); const cs = ls.map(b => matCost(b.component_product_id, s2));
-  const sum = ls.reduce((t, b, i) => t + Number(b.qty) * (cs[i] || 0), 0);
-  return p.type_code === 'MI' && Number(p.batch_qty) > 0 ? sum / Number(p.batch_qty) : sum;
+  return ls.reduce((t, b, i) => t + Number(b.qty) * (cs[i] || 0), 0); // material lines are per unit, even on a batch item
 }
 function procCost(id) { const acc = procTotals(id, 1, new Set([id]), new Map()); let t = 0; for (const [pid, h] of acc) { const p = procById(pid); t += h * Number((p && p.cost_per_hour) || 0); } return acc.size ? t : null; }
 const gbp = v => v == null ? '–' : '£' + Number(v).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -1328,14 +1328,14 @@ function treeRows(parentId, prefix, depth, seen, mult = 1) {
       + `<td class="q">${esc(fmtQty(Math.round(Number(l.qty) * mult * 10000) / 10000))}</td><td class="u">${esc(x.unit)}</td><td class="c">${esc(gbp(uc))}</td><td class="c">${esc(gbp(uc == null ? null : uc * Number(l.qty) * mult))}</td></tr>` + kids;
   }).join('');
 }
-function procTotals(id, mult, seen, acc) {
+function procTotals(id, mult, seen, acc) { // hours per unit of id, times mult
+  const bq = batchOf(byId(id));
   for (const b of bomLines.filter(x => x.parent_product_id === id)) {
     const q = Number(b.qty) * mult;
-    if (b.process_id) { acc.set(b.process_id, (acc.get(b.process_id) || 0) + q); continue; }
+    if (b.process_id) { acc.set(b.process_id, (acc.get(b.process_id) || 0) + q / bq); continue; }
     const c = byId(b.component_product_id);
     if (!c || seen.has(c.id) || !bomLines.some(x => x.parent_product_id === c.id)) continue;
-    const per = c.type_code === 'MI' && Number(c.batch_qty) > 0 ? q / Number(c.batch_qty) : q;
-    procTotals(c.id, per, new Set([...seen, c.id]), acc);
+    procTotals(c.id, q, new Set([...seen, c.id]), acc);
   }
   return acc;
 }
@@ -1353,7 +1353,7 @@ function flowNode(id, seen, qty) {
   const subs = ls.filter(b => b.component_product_id && !seen.has(b.component_product_id) && bomLines.some(x => x.parent_product_id === b.component_product_id));
   const ops = ls.filter(b => b.process_id), mats = ls.filter(b => b.component_product_id && !subs.includes(b));
   const ins = subs.length ? `<div class="fl-in">${subs.map(b => flowNode(b.component_product_id, new Set([...seen, b.component_product_id]), b.qty)).join('')}</div><span class="fl-ar">→</span>` : '';
-  const chain = ops.map(b => { const pr = procById(b.process_id) || {}; return `<span class="fl-op" title="${esc(fmtQty(b.qty))} ${esc(pr.uom || 'Hour')}"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} ${esc((pr.uom || 'Hour').toLowerCase())}</small></span><span class="fl-ar">→</span>`; }).join('');
+  const chain = ops.map(b => { const pr = procById(b.process_id) || {}; return `<span class="fl-op" title="${esc(fmtQty(b.qty))} ${esc(pr.uom || 'Hour')}"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} ${esc((pr.uom || 'Hour').toLowerCase())}${batchOf(p) > 1 ? ' / batch of ' + esc(batchOf(p)) : ''}</small></span><span class="fl-ar">→</span>`; }).join('');
   const m = mats.length ? `<span class="fl-mat" tabindex="0"><small>+ ${mats.length} material${mats.length === 1 ? '' : 's'}</small><span class="fl-pop" role="tooltip"><table>${mats.map(b => { const c = byId(b.component_product_id) || {}; return `<tr><td class="q">${esc(fmtQty(b.qty))}</td><td>${esc(c.uom || '')}</td><td><b>${esc(c.sku || '')}</b> ${esc(c.description || '')}</td></tr>`; }).join('')}</table></span></span>` : '';
   return `<div class="fl-node">${ins}${chain}<span class="fl-item"><span class="tag">${esc(p.type_code)}</span> <b>${esc(p.sku)}</b>${qty != null ? ` <small>× ${esc(fmtQty(qty))}</small>` : ''}<br><span class="fl-d">${esc(p.description)}</span>${m ? '<br>' + m : ''}</span></div>`;
 }
@@ -1362,14 +1362,14 @@ function flowHtml(id) {
   return `<details class="flow" open><summary>Process flow</summary><div class="fl-wrap">${flowNode(id, new Set([id]), null)}</div></details>`;
 }
 function treeHtml(parentId, seen) {
-  const own = byId(parentId) || {}, bq = own.type_code === 'MI' && Number(own.batch_qty) > 0 ? Number(own.batch_qty) : 1;
-  const rows = treeRows(parentId, '', 0, seen, 1 / bq);
+  const own = byId(parentId) || {}, bq = batchOf(own);
+  const rows = treeRows(parentId, '', 0, seen);
   const mat = bomLines.filter(b => b.parent_product_id === parentId && b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, new Set([parentId])) || 0), 0);
-  const pc = procCost(parentId) || 0, total = (mat + pc) / bq;
-  const per = bq > 1 ? ` per unit <span class="u">(batch of ${esc(bq)} costs ${esc(gbp(mat + pc))})</span>` : '';
-  const note = bq > 1 ? `<p class="hint">This BOM is for a batch of ${esc(bq)}. Quantities and costs below are per unit (batch figures divided by ${esc(bq)}).</p>` : '';
+  const pc = procCost(parentId) || 0, total = mat + pc;
+  const per = bq > 1 ? ' per unit' : '';
+  const note = bq > 1 ? `<p class="hint">Batch of ${esc(bq)}: material qtys are per unit; process hours are entered per batch and shown below per unit (divided by ${esc(bq)}).</p>` : '';
   const rowsOut = rows || '<tr><td colspan="5" class="empty">No materials.</td></tr>';
-  return `${flowHtml(parentId)}${note}<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Cost</th></tr></thead><tbody>${rowsOut}</tbody><tfoot><tr><td colspan="4" class="c">Material cost${bq > 1 ? ' per unit' : ''}</td><td class="c"><b>${esc(gbp(mat / bq))}</b></td></tr></tfoot></table>${procSummary(parentId, 1 / bq)}<table class="bt tot"><tbody><tr><td>Total cost${per}</td><td class="c"><b>${esc(gbp(total))}</b></td></tr></tbody></table>`;
+  return `${flowHtml(parentId)}${note}<table class="bt"><thead><tr><th><span class="lg"><span>No.</span><span>Type</span><span>Code / description</span></span></th><th class="q">Qty</th><th class="uh">UOM</th><th class="c">Unit cost</th><th class="c">Cost</th></tr></thead><tbody>${rowsOut}</tbody><tfoot><tr><td colspan="4" class="c">Material cost${per}</td><td class="c"><b>${esc(gbp(mat))}</b></td></tr></tfoot></table>${procSummary(parentId)}<table class="bt tot"><tbody><tr><td>Total cost${per}</td><td class="c"><b>${esc(gbp(total))}</b></td></tr></tbody></table>`;
 }
 function refold(tb) {
   const shut = [...tb.querySelectorAll('tr.shut')].map(r => r.dataset.no + '.');
@@ -1378,9 +1378,9 @@ function refold(tb) {
 const parentTypes = () => L.type.filter(t => bomRules.some(r => r.parent_type_code === t.code));
 const parentCode = () => (L.type.find(t => t.id === Number($('btype').value)) || {}).code || 'FG';
 let bomView = null, bSort = {k: null, dir: 1};
-const bomCosts = p => { const bq = p.type_code === 'MI' && Number(p.batch_qty) > 0 ? Number(p.batch_qty) : 1;
-  const mat = bomLines.filter(b => b.parent_product_id === p.id && b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, new Set([p.id])) || 0), 0) / bq;
-  const pc = (procCost(p.id) || 0) / bq; return {mat, pc, total: mat + pc}; };
+const bomCosts = p => {
+  const mat = bomLines.filter(b => b.parent_product_id === p.id && b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, new Set([p.id])) || 0), 0);
+  const pc = procCost(p.id) || 0; return {mat, pc, total: mat + pc}; };
 const BSORT = {sku: x => x.p.sku, description: x => x.p.description, type: x => x.p.type_label, lines: x => x.n, mat: x => x.c.mat, proc: x => x.c.pc, total: x => x.c.total};
 function renderBomList() {
   $('v-bomlist').hidden = bomView != null; $('v-bomview').hidden = bomView == null;
