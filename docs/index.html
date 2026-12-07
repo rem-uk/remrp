@@ -160,7 +160,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="uom" required></select></label>
       </fieldset>
       <p class="hint" id="typehint">Choose a type to see the fields that apply to it.</p>
-      <fieldset class="dyn block" data-rule="make_to_order" id="optfs">
+      <fieldset class="dyn block" data-rule="options" id="optfs">
         <legend>Options</legend>
         <div class="scroll"><table class="psup">
           <thead><tr><th>Option group</th><th>Required</th><th></th></tr></thead>
@@ -395,7 +395,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <tfoot><tr><td><input id="tnewcode" maxlength="8" placeholder="Code" aria-label="New type code"></td><td><input id="tnewname" maxlength="60" placeholder="Name" aria-label="New type name"></td><td><select id="tneweffect" aria-label="New type effect"></select></td><td><input id="tnewref" maxlength="40" placeholder="e.g. PO number" aria-label="New type reference label"></td><td><select id="tnewreq" aria-label="Reference required"><option value="N">No</option><option value="Y">Yes</option></select></td><td class="n"><input id="tnewsort" type="number" step="1" value="100" aria-label="Order"></td><td></td><td><button type="button" class="primary" id="tadd">Add</button></td></tr></tfoot>
       </table></div>
       <h3 class="sh">Options</h3>
-      <p class="hint">Option groups such as Upholstery colour. A value can carry a surcharge and swaps placeholder items in the BOM for real ones, at the BOM's qty. Offer a group on a made-to-order FG from its Products card.</p>
+      <p class="hint">Option groups such as Upholstery colour. A value can carry a surcharge and swaps placeholder items in the BOM for real ones, at the BOM's qty. Offer a group on an FG from its Products card.</p>
       <div class="scroll"><table class="stack proc setup">
         <thead><tr><th>Code</th><th>Name</th><th class="n">Order</th><th>Active</th><th></th></tr></thead>
         <tbody id="ogrows"></tbody>
@@ -530,7 +530,6 @@ function applyTypeRules() {
   for (const fs of document.querySelectorAll('#f fieldset')) fs.hidden = fs.dataset.rule ? !(code && fieldOn(fs.dataset.rule, code)) : ![...fs.querySelectorAll('label')].some(l => !l.hidden);
   $('typehint').hidden = !!code || !governed.size;
   if (typeof psCostLink === 'function' && $('psrows')) psCostLink();
-  if (code === 'FG' && $('mto').value !== 'Y') $('optfs').hidden = true;
 }
 async function loadLookups() {
   const [type, subtype, status, group, uom, rules] = await Promise.all([
