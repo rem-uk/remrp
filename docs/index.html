@@ -128,7 +128,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 .count{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){tbody tr.flash{animation:fl 1.2s ease-out}@keyframes fl{from{background:var(--acc)}to{background:transparent}}}
-main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.setup .oc,#ognewcode,#ovnewcode{width:6.5em}table.setup .on,#ognewname,#ovnewname{min-width:12em}table.setup .os,#ognewsort,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}#ogsel{width:auto;min-width:14em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}
+main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}tr.kvar td{color:var(--mute);font-size:14px;padding-block:4px}tr.kvar td.sku{padding-left:22px}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.setup .oc,#ognewcode,#ovnewcode{width:6.5em}table.setup .on,#ognewname,#ovnewname{min-width:12em}table.setup .os,#ognewsort,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}#ogsel{width:auto;min-width:14em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -337,6 +337,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
           <legend>Movement</legend>
           <label class="wide"><span class="lt">Type <span class="req" aria-hidden="true">*</span></span><select id="mvtype"></select></label>
           <label class="wide"><span class="lt">Item (type SKU or description) <span class="req" aria-hidden="true">*</span></span><input id="mvitem" list="mvitemlist" autocomplete="off"><datalist id="mvitemlist"></datalist></label>
+          <div id="mvopts" style="display:contents"></div>
           <label><span class="lt">Qty <span class="req" aria-hidden="true">*</span></span><input id="mvqty" type="number" min="0" step="0.0001" inputmode="decimal" value="1"></label>
           <label id="mvfromwrap"><span class="lt">From location <span class="req" aria-hidden="true">*</span></span><select id="mvfrom"></select></label>
           <label id="mvtowrap"><span class="lt">To location <span class="req" aria-hidden="true">*</span></span><select id="mvto"></select></label>
@@ -354,7 +355,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <p class="sub" id="hsub"></p>
       <div class="count"><span id="hcount"></span><span id="hmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>#</th><th>Date</th><th>Type</th><th class="n">Qty</th><th>From</th><th>To</th><th>Serial no.</th><th>Reference</th><th class="n">Unit cost</th><th>By</th><th>Notes</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Date</th><th>Type</th><th>Variant</th><th class="n">Qty</th><th>From</th><th>To</th><th>Serial no.</th><th>Reference</th><th class="n">Unit cost</th><th>By</th><th>Notes</th><th></th></tr></thead>
         <tbody id="hrows"></tbody>
       </table></div>
     </div>
@@ -982,14 +983,16 @@ $('trows').addEventListener('click', e => { const b = e.target.closest('.tsave')
 $('tadd').addEventListener('click', () => { let body; try { body = typeBody($('tnewcode').value, $('tnewname').value, $('tneweffect').value, $('tnewref').value, $('tnewreq').value, $('tnewsort').value); } catch (err) { umsg(err.message, 'err'); return; }
   setupSave('POST movement_type', body, body.code); });
 // ---- Stock: on hand, history, movements ----
-let SOH = [], kView = 'list', histId = null;
+let SOH = [], VARS = [], kView = 'list', histId = null;
+const varOf = id => VARS.find(v => v.id === id);
+async function loadVariants() { VARS = await api('product_variant?select=id,product_id,code,description&order=code') || []; }
 function kmsg(t, k) { $('kmsg').textContent = t; $('kmsg').className = k || ''; }
 const tracked = () => items.filter(i => i.tracked !== false && !i.is_placeholder);
 const stdCost = i => { const c = bomLoaded ? productCost(i.id) : null; return c != null ? c : (i.cost_price != null ? Number(i.cost_price) : null); };
 async function showStockTab() {
   if (!bomLoaded) await loadBom();
   if (!LOCS.length) await loadLocTypes();
-  SOH = await api('stock_on_hand?select=product_id,location_id,qty') || [];
+  [SOH] = await Promise.all([api('stock_on_hand?select=product_id,location_id,qty,variant_id').then(r => r || []), loadVariants(), loadOptions()]);
   const locSel = $('kloc').value; $('kloc').innerHTML = '<option value="">All locations</option>' + LOCS.map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join(''); $('kloc').value = locSel;
   showKView(kView);
 }
@@ -1001,7 +1004,8 @@ function renderStock() {
   const q = $('kq').value.trim().toLowerCase(), loc = idOrNull($('kloc').value), show = $('kshow').value;
   const locs = loc ? LOCS.filter(l => l.id === loc) : LOCS.filter(l => l.active || SOH.some(s => s.location_id === l.id));
   const qtyAt = (pid, lid) => SOH.filter(s => s.product_id === pid && (lid == null || s.location_id === lid)).reduce((t, s) => t + Number(s.qty), 0);
-  let list = tracked().filter(i => !q || (i.sku + ' ' + i.description).toLowerCase().includes(q)).map(i => ({i, tot: loc ? qtyAt(i.id, loc) : qtyAt(i.id, null)}));
+  const vq = (vid, lid) => SOH.filter(s => s.variant_id === vid && (lid == null || s.location_id === lid)).reduce((t, s) => t + Number(s.qty), 0);
+  let list = tracked().filter(i => !q || (i.sku + ' ' + i.description).toLowerCase().includes(q) || VARS.some(v => v.product_id === i.id && v.code.toLowerCase().includes(q))).map(i => ({i, tot: loc ? qtyAt(i.id, loc) : qtyAt(i.id, null)}));
   if (show === 'held') list = list.filter(x => x.tot !== 0); if (show === 'neg') list = list.filter(x => locs.some(l => qtyAt(x.i.id, l.id) < 0));
   $('khead').innerHTML = `<tr><th>SKU</th><th>Description</th><th>Type</th>${locs.map(l => `<th class="n">${esc(l.code)}</th>`).join('')}<th class="n">Total</th><th>UOM</th><th class="n">Std cost</th><th class="n">Value</th></tr>`;
   const tv = list.reduce((t, x) => t + x.tot * (stdCost(x.i) || 0), 0);
@@ -1009,7 +1013,8 @@ function renderStock() {
   $('krows').innerHTML = list.length ? list.map(({i, tot}) => { const c = stdCost(i);
     return `<tr data-id="${esc(i.id)}" tabindex="0"><td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td><td><span class="tag">${esc(i.type_code)}</span></td>
     ${locs.map(l => { const v = qtyAt(i.id, l.id); return `<td class="n${v < 0 ? ' neg' : ''}">${v ? esc(fmtQty(v)) : ''}</td>`; }).join('')}
-    <td class="n${tot < 0 ? ' neg' : ''}"><b>${esc(fmtQty(tot))}</b></td><td>${esc(i.uom)}</td><td class="n">${esc(gbp(c))}</td><td class="n">${esc(gbp(c == null ? null : c * tot))}</td></tr>`; }).join('')
+    <td class="n${tot < 0 ? ' neg' : ''}"><b>${esc(fmtQty(tot))}</b></td><td>${esc(i.uom)}</td><td class="n">${esc(gbp(c))}</td><td class="n">${esc(gbp(c == null ? null : c * tot))}</td></tr>${VARS.filter(v => v.product_id === i.id && SOH.some(x => x.variant_id === v.id)).map(v => { const vt = vq(v.id, loc);
+      return `<tr class="kvar" data-id="${esc(i.id)}"><td class="sku">${esc(v.code)}</td><td class="desc">${esc(v.description)}</td><td></td>${locs.map(l => { const x = vq(v.id, l.id); return `<td class="n${x < 0 ? ' neg' : ''}">${x ? esc(fmtQty(x)) : ''}</td>`; }).join('')}<td class="n${vt < 0 ? ' neg' : ''}">${esc(fmtQty(vt))}</td><td></td><td></td><td class="n">${esc(gbp(c == null ? null : c * vt))}</td></tr>`; }).join('')}`; }).join('')
     : `<tr><td colspan="${locs.length + 7}" class="empty">${tracked().length ? 'No items match.' : 'No tracked items yet.'}</td></tr>`;
 }
 // History
@@ -1017,22 +1022,22 @@ const locCode = id => (LOCS.find(l => l.id === id) || {}).code || '';
 async function openHistory(pid) {
   histId = pid; const i = byId(pid) || {};
   $('htitle').textContent = 'History: ' + i.sku; $('hsub').textContent = i.description + (i.serialised ? ' · serialised' : ''); $('hmsg').textContent = '';
-  showKView('hist'); $('hrows').innerHTML = '<tr><td colspan="12" class="empty">Loading…</td></tr>';
-  const rows = await api('stock_movement?select=id,moved_at,movement_type_id,qty,from_location_id,to_location_id,serial_no,reference,unit_cost,entered_by,notes,reverses_id&product_id=eq.' + Number(pid) + '&order=moved_at.desc,id.desc') || [];
+  showKView('hist'); $('hrows').innerHTML = '<tr><td colspan="13" class="empty">Loading…</td></tr>';
+  const rows = await api('stock_movement?select=id,moved_at,movement_type_id,qty,from_location_id,to_location_id,serial_no,reference,unit_cost,entered_by,notes,reverses_id,variant_id&product_id=eq.' + Number(pid) + '&order=moved_at.desc,id.desc') || [];
   const reversed = new Set(rows.filter(r => r.reverses_id).map(r => r.reverses_id));
   $('hcount').textContent = rows.length + ' movement' + (rows.length === 1 ? '' : 's');
   $('hrows').innerHTML = rows.length ? rows.map(r => { const mt = MTYPES.find(m => m.id === r.movement_type_id) || {};
     const sign = r.to_location_id && !r.from_location_id ? '+' : r.from_location_id && !r.to_location_id ? '−' : '';
-    return `<tr class="${reversed.has(r.id) ? 'rev' : ''}"><td class="n">${esc(r.id)}</td><td class="nw">${esc(new Date(r.moved_at).toLocaleDateString('en-GB'))}</td><td title="${esc(mt.name)}">${esc(mt.code)}${r.reverses_id ? ' (reversal)' : ''}</td>
+    return `<tr class="${reversed.has(r.id) ? 'rev' : ''}"><td class="n">${esc(r.id)}</td><td class="nw">${esc(new Date(r.moved_at).toLocaleDateString('en-GB'))}</td><td title="${esc(mt.name)}">${esc(mt.code)}${r.reverses_id ? ' (reversal)' : ''}</td><td class="nw">${esc((varOf(r.variant_id) || {}).code)}</td>
       <td class="n">${sign}${esc(fmtQty(r.qty))}</td><td>${esc(locCode(r.from_location_id))}</td><td>${esc(locCode(r.to_location_id))}</td><td>${esc(r.serial_no)}</td><td>${esc(r.reference)}</td>
       <td class="n">${esc(money(r.unit_cost, 2))}</td><td>${esc(r.entered_by)}</td><td>${esc(r.notes)}</td>
       <td>${r.reverses_id || reversed.has(r.id) ? '' : `<button type="button" class="hrev" data-id="${esc(r.id)}">Reverse</button>`}</td></tr>`; }).join('')
-    : '<tr><td colspan="12" class="empty">No movements yet.</td></tr>';
+    : '<tr><td colspan="13" class="empty">No movements yet.</td></tr>';
 }
 $('hrows').addEventListener('click', async e => { const b = e.target.closest('.hrev'); if (!b) return;
   if (!confirm('Reverse movement #' + b.dataset.id + '? This posts an equal and opposite movement.')) return;
   b.disabled = true;
-  try { await api('stock_movement', {method: 'POST', body: {reverses_id: Number(b.dataset.id), movement_type_id: 0, product_id: histId, qty: 1, entered_by: txtOrNull(localStorage.getItem('remrp_by'))}}); SOH = await api('stock_on_hand?select=product_id,location_id,qty') || []; await openHistory(histId); $('hmsg').textContent = 'Reversed #' + b.dataset.id + '.'; $('hmsg').className = 'ok'; }
+  try { await api('stock_movement', {method: 'POST', body: {reverses_id: Number(b.dataset.id), movement_type_id: 0, product_id: histId, qty: 1, entered_by: txtOrNull(localStorage.getItem('remrp_by'))}}); SOH = await api('stock_on_hand?select=product_id,location_id,qty,variant_id') || []; await openHistory(histId); $('hmsg').textContent = 'Reversed #' + b.dataset.id + '.'; $('hmsg').className = 'ok'; }
   catch (err) { $('hmsg').textContent = mvErr(err.message); $('hmsg').className = 'err'; b.disabled = false; } });
 $('hback').addEventListener('click', () => showKView('list'));
 // New movement
@@ -1044,7 +1049,9 @@ function mvTypeChanged() {
   $('mvrefwrap').hidden = !t.reference_label; $('mvreflabel').textContent = t.reference_label || 'Reference'; $('mvrefreq').hidden = !t.reference_required;
   $('mvhint').textContent = e === 'in' ? 'Adds stock to the To location.' : e === 'out' ? 'Takes stock from the From location.' : 'Moves stock from one location to another.';
 }
-function mvItemChanged() { const i = mvItem(); $('mvserialwrap').hidden = !(i && i.serialised); if (i && i.serialised) $('mvqty').value = 1; $('mvqty').disabled = !!(i && i.serialised); }
+function mvItemChanged() { const i = mvItem(); const gs = i ? prodGroups(i.id) : [];
+  const keep = Object.fromEntries([...$('mvopts').querySelectorAll('.mvo')].map(x => [x.dataset.g, x.value]));
+  $('mvopts').innerHTML = gs.map(g => `<label><span class="lt">${esc(ogName(g.option_group_id))}${g.required ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><select class="mvo" data-g="${esc(g.option_group_id)}" data-req="${g.required ? 1 : ''}"><option value="">${g.required ? 'Choose…' : 'None'}</option>${OV.filter(v => v.option_group_id === g.option_group_id && v.active).map(v => `<option value="${esc(v.id)}"${String(v.id) === keep[g.option_group_id] ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>`).join(''); $('mvserialwrap').hidden = !(i && i.serialised); if (i && i.serialised) $('mvqty').value = 1; $('mvqty').disabled = !!(i && i.serialised); }
 let mvReturn = null;
 function openMovement(pid) {
   mvReturn = pid || null;
@@ -1059,13 +1066,14 @@ function openMovement(pid) {
   $('mvback').textContent = mvReturn ? 'Back to history' : 'Back to transactions';
   $('mvmsg').textContent = ''; mvTypeChanged(); mvItemChanged(); showKView('form'); $('mvtype').focus();
 }
-const mvErr = m => { const x = String(m).match(/(needs a [^"]*?|is serialised[^"]*?|moves one at a time[^"]*?|is not a tracked item[^"]*?|transfer needs two different locations|has already been reversed|is itself a reversal|cannot be changed[^"]*?)(?:"|$)/); return x ? x[0].replace(/"$/, '') : 'Could not save: ' + String(m).slice(0, 200); };
+const mvErr = m => { const x = String(m).match(/(has options[^"]*?|Choose [^"]*?|not offered[^"]*?|needs a [^"]*?|is serialised[^"]*?|moves one at a time[^"]*?|is not a tracked item[^"]*?|transfer needs two different locations|has already been reversed|is itself a reversal|cannot be changed[^"]*?)(?:"|$)/); return x ? x[0].replace(/"$/, '') : 'Could not save: ' + String(m).slice(0, 200); };
 async function postMovement(e) {
   e.preventDefault();
   const t = mvType(), i = mvItem(), qty = Number($('mvqty').value), m = s => { $('mvmsg').textContent = s; $('mvmsg').className = 'err'; };
   if (!t.id) return m('Choose a movement type.'); if (!i) return m('Pick a tracked item from the list.'); if (!(qty > 0)) return m('Qty must be more than zero.');
   if (t.reference_required && !$('mvref').value.trim()) return m('Enter the ' + t.reference_label.toLowerCase() + '.');
   if (i.serialised && !$('mvserial').value.trim()) return m('Enter the serial number.');
+  const mo = [...$('mvopts').querySelectorAll('.mvo')]; const miss = mo.find(x => x.dataset.req && !x.value); if (miss) return m('Choose ' + ogName(Number(miss.dataset.g)) + '.');
   if (t.effect === 'transfer' && $('mvfrom').value === $('mvto').value) return m('Choose two different locations.');
   const by = txtOrNull($('mvby').value); if (by) localStorage.setItem('remrp_by', by);
   const d = $('mvdate').value, today = new Date().toISOString().slice(0, 10);
@@ -1073,7 +1081,8 @@ async function postMovement(e) {
     serial_no: i.serialised ? txtOrNull($('mvserial').value) : null, reference: t.reference_label ? txtOrNull($('mvref').value) : null, notes: txtOrNull($('mvnotes').value), entered_by: by,
     unit_cost: stdCost(i), moved_at: d && d !== today ? new Date(d + 'T12:00:00').toISOString() : undefined};
   $('mvsave').disabled = true;
-  try { await api('stock_movement', {method: 'POST', body}); SOH = await api('stock_on_hand?select=product_id,location_id,qty') || []; const msg = 'Posted ' + t.code + ' ' + fmtQty(qty) + ' × ' + i.sku + '.';
+  try { if (mo.length) { body.variant_id = await api('rpc/get_variant', {method: 'POST', body: {p_product_id: i.id, p_value_ids: mo.map(x => Number(x.value)).filter(Boolean)}}); await loadVariants(); }
+    await api('stock_movement', {method: 'POST', body}); SOH = await api('stock_on_hand?select=product_id,location_id,qty,variant_id') || []; const msg = 'Posted ' + t.code + ' ' + fmtQty(qty) + ' × ' + i.sku + '.';
     if (mvReturn) { await openHistory(mvReturn); $('hmsg').textContent = msg; $('hmsg').className = 'ok'; } else { showKView('list'); kmsg(msg, 'ok'); } }
   catch (err) { m(mvErr(err.message)); } finally { $('mvsave').disabled = false; }
 }
@@ -1214,6 +1223,7 @@ async function saveSo(e) {
     const old = SOLINES.filter(l => l.sales_order_id === id);
     for (const o of old) if (!rows.some(x => x.id === o.id)) await api('sales_order_line?id=eq.' + o.id, {method: 'DELETE'});
     for (const x of rows) { const {id: lid, opts, ...b} = x; let lineId = lid;
+      b.variant_id = prodGroups(b.product_id).length ? await api('rpc/get_variant', {method: 'POST', body: {p_product_id: b.product_id, p_value_ids: opts.map(o => o.option_value_id)}}) : null;
       if (lid) await api('sales_order_line?id=eq.' + lid, {method: 'PATCH', body: b}); else lineId = (await api('sales_order_line?select=id', {method: 'POST', body: {...b, sales_order_id: id}}))[0].id;
       if (lid && SOLO.some(o => o.sales_order_line_id === lid)) await api('sales_order_line_option?sales_order_line_id=eq.' + lid, {method: 'DELETE'});
       if (opts.length) await api('sales_order_line_option', {method: 'POST', body: opts.map(o => ({...o, sales_order_line_id: lineId}))}); }
