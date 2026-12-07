@@ -27,6 +27,7 @@ table.hide-notes .colnotes{display:none}
 table.psup{max-width:760px;margin-bottom:10px}table.psup td{vertical-align:middle}table.psup input,table.psup select{min-height:40px}table.psup .pssup{min-width:12em}table.psup .psdef{width:20px;height:20px;min-height:0}table.psup .pscost,table.psup .pslead{max-width:8em}#cost[readonly]{background:transparent;border-style:dashed;color:var(--mute)}table.psup tbody tr{cursor:default}table.psup tbody tr:hover{background:none}.mute{color:var(--mute)}
 .sprods{margin-top:28px}.sprods h3{font-size:16px;font-weight:600;margin:0 0 8px}table.sp tbody tr{cursor:default}table.sp tbody tr:hover{background:none}
 table.proc.setup{max-width:1000px}#v-proc table.setup{max-width:520px}table.setup td{padding-block:3px}table.setup input,table.setup select,table.setup button{min-height:30px !important;padding-block:2px;font-size:14px}table.setup .lc,table.setup .tc,#lnewcode,#tnewcode{width:6.5em}table.setup .ln,#lnewname{min-width:14em}table.setup .tn,#tnewname{min-width:10em}table.setup .tr,#tnewref{min-width:9em}table.setup select{min-width:5.5em}table.setup .ts,#tnewsort{width:5em}.sh{font-size:16px;font-weight:600;margin:22px 0 8px}td.neg{color:var(--err)}tr.rev td{color:var(--mute);text-decoration:line-through}
+table.solines td{vertical-align:middle}table.solines input,table.solines select{min-height:34px}table.solines .soli{width:7em}table.solines .sold{min-width:14em}table.solines .solq,table.solines .solx{width:4.5em}table.solines .solp{width:6em}table.solines .solr{width:9.5em}table.solines tbody tr{cursor:default}table.solines tbody tr:hover{background:none}
 table.proc{max-width:720px}table.proc input{min-height:40px}table.proc td{vertical-align:middle}table.proc tbody tr{cursor:default}table.proc tbody tr:hover{background:none}#pmsg{font-size:14px;margin-left:10px}#pmsg.ok{color:var(--ok)}#pmsg.err{color:var(--err)}td.dt{white-space:nowrap;color:var(--mute)}
 @media(max-width:600px){td.notes{max-width:none;white-space:normal}}
 [hidden]{display:none!important}
@@ -127,13 +128,14 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 .count{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){tbody tr.flash{animation:fl 1.2s ease-out}@keyframes fl{from{background:var(--acc)}to{background:transparent}}}
+main:has(#v-soform:not([hidden])){max-width:none}table.solines td{padding-inline:4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a><a href="#stock" id="tab-stock">Transactions</a><a href="#setup" id="tab-setup">Setup</a></nav>
+  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a><a href="#sales" id="tab-sales">Sales orders</a><a href="#stock" id="tab-stock">Transactions</a><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -265,6 +267,45 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
           <label class="wide">Delivery address <textarea id="cdelivery" maxlength="500"></textarea></label>
         </fieldset>
         <div class="actions"><button class="primary" type="submit" id="csave">Save customer</button><button type="button" id="cback">Back to list</button><span id="cfmsg" role="status" aria-live="polite"></span></div>
+      </form>
+    </div>
+  </section>
+  <section id="v-sales" hidden>
+    <div class="reg" id="v-solist">
+      <div class="bhead"><h2>Sales orders</h2><button type="button" class="primary" id="sonew">New sales order</button></div>
+      <p class="sub">Click an order to open it.</p>
+      <div class="tools"><input id="soq" type="search" placeholder="Search order no., customer or reference" aria-label="Search sales orders"><select id="sostat" aria-label="Status"></select></div>
+      <div class="count"><span id="socount"></span><span id="somsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Order no.</th><th>Customer</th><th>Order date</th><th>Required</th><th>Customer ref</th><th>Status</th><th class="n">Lines</th><th class="n">Total</th></tr></thead>
+        <tbody id="sorows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="v-soform" hidden>
+      <h2 id="sotitle">New sales order</h2>
+      <p class="sub" id="sosub">Choose the customer, then add lines.</p>
+      <form id="sof" novalidate>
+        <fieldset>
+          <legend>Order</legend>
+          <label class="wide"><span class="lt">Customer <span class="req" aria-hidden="true">*</span></span><select id="socust"></select></label>
+          <label>Status <select id="sostatus"></select></label>
+          <label>Order date <input id="sodate" type="date"></label>
+          <label>Required date <input id="soreq" type="date"></label>
+          <label>Customer ref <input id="soref" maxlength="60" autocomplete="off"></label>
+          <label>Currency <select id="socur"></select></label>
+          <label class="wide">Delivery address <textarea id="sodel" maxlength="500"></textarea></label>
+        </fieldset>
+        <fieldset class="block">
+          <legend>Lines</legend>
+          <div class="scroll"><table class="stack solines">
+            <thead><tr><th class="n">#</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Disc %</th><th class="n">Line total</th><th>Make to order</th><th>Required</th><th>Move</th><th></th></tr></thead>
+            <tbody id="solrows"></tbody>
+            <tfoot><tr><td colspan="6" class="n"><b>Total</b></td><td class="n"><b id="sototal"></b></td><td colspan="4"></td></tr></tfoot>
+          </table></div>
+          <datalist id="soitems"></datalist>
+          <button type="button" id="soadd">Add line</button>
+        </fieldset>
+        <div class="actions"><button class="primary" type="submit" id="sosave">Save order</button><button type="button" id="soback">Back to orders</button><span id="sofmsg" role="status" aria-live="polite"></span></div>
       </form>
     </div>
   </section>
@@ -553,7 +594,7 @@ $('type').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('sku').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
-const TABS = {edit: 'Products', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', stock: 'Transactions', setup: 'Setup'};
+const TABS = {edit: 'Products', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
 const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h in TABS ? h : 'edit'; };
 function show() {
@@ -567,6 +608,8 @@ function show() {
   $('v-list').hidden = !(t === 'edit' && editId == null && !adding);
   $('v-sup').hidden = t !== 'suppliers';
   $('v-cus').hidden = t !== 'customers';
+  $('v-sales').hidden = t !== 'sales';
+  if (t === 'sales' && C.url && soEdit == null) showSalesTab().catch(e => somsg('Couldn’t load sales orders: ' + e.message, 'err'));
   $('v-stock').hidden = t !== 'stock'; $('v-setup').hidden = t !== 'setup';
   if (t === 'stock' && C.url) showStockTab().catch(e => kmsg('Couldn’t load stock: ' + e.message, 'err'));
   if (t === 'setup' && C.url) loadSetup().catch(e => umsg('Couldn’t load setup: ' + e.message, 'err'));
@@ -575,7 +618,7 @@ function show() {
   document.title = TABS[t] + ' · remrp';
   if (t === 'setup' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { kView = 'list'; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+window.addEventListener('hashchange', () => { kView = 'list'; soEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
 $('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('sku').focus(); });
 // Processes tab
@@ -931,6 +974,125 @@ $('mvitem').addEventListener('input', mvItemChanged);
 $('kq').addEventListener('input', renderStock); $('kloc').addEventListener('change', renderStock); $('kshow').addEventListener('change', renderStock);
 $('krows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openHistory(Number(tr.dataset.id)).catch(err => kmsg(err.message, 'err')); });
 $('krows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openHistory(Number(tr.dataset.id)); } });
+// ---- Sales orders ----
+let SOS = [], SOL = [], SOLINES = [], soEdit = null, soDraft = [];
+function somsg(t, k) { $('somsg').textContent = t; $('somsg').className = k || ''; }
+function sofmsg(t, k) { $('sofmsg').textContent = t; $('sofmsg').className = k || ''; }
+const lineTotal = l => Number(l.qty || 0) * Number(l.unit_price || 0) * (1 - Number(l.discount_pct || 0) / 100);
+const curSym = c => (CUR.find(x => x.code === c) || {}).symbol || (c ? c + ' ' : '');
+const moneyIn = (v, c) => curSym(c) + Number(v || 0).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const custName = id => (CUS.find(c => c.id === id) || {}).name || '';
+const fmtDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB') : '';
+async function showSalesTab() {
+  if (!CUS.length || !CUR.length) await loadCustomers();
+  [SOS, SOL, SOLINES] = await Promise.all([api('sales_order_status?select=code,name,sort_order,is_open&order=sort_order'),
+    api('sales_order?select=id,order_no,customer_id,order_date,required_date,customer_ref,status,currency,delivery_address,notes&order=id.desc'),
+    api('sales_order_line?select=id,sales_order_id,line_no,product_id,description,qty,unit_price,discount_pct,make_to_order,required_date,qty_despatched&order=sales_order_id,line_no')]);
+  const v = $('sostat').value;
+  $('sostat').innerHTML = '<option value="open">Open orders</option><option value="">All statuses</option>' + SOS.map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('');
+  $('sostat').value = v || 'open';
+  showSo();
+}
+function showSo() { $('v-soform').hidden = soEdit == null; $('v-solist').hidden = soEdit != null; if (soEdit == null) renderSales(); }
+function renderSales() {
+  const q = $('soq').value.trim().toLowerCase(), st = $('sostat').value;
+  const open = new Set(SOS.filter(x => x.is_open).map(x => x.code));
+  const list = SOL.filter(o => (st === '' || (st === 'open' ? open.has(o.status) : o.status === st)) && (!q || [o.order_no, custName(o.customer_id), o.customer_ref].some(v => String(v ?? '').toLowerCase().includes(q))));
+  $('socount').textContent = `${list.length} of ${SOL.length} order${SOL.length === 1 ? '' : 's'}`;
+  $('sorows').innerHTML = list.length ? list.map(o => { const ls = SOLINES.filter(l => l.sales_order_id === o.id);
+    return `<tr data-id="${esc(o.id)}" tabindex="0" class="${open.has(o.status) ? '' : 'off'}"><td class="sku">${esc(o.order_no)}</td><td>${esc(custName(o.customer_id))}</td><td class="nw">${esc(fmtDate(o.order_date))}</td><td class="nw">${esc(fmtDate(o.required_date))}</td>
+      <td>${esc(o.customer_ref)}</td><td>${esc((SOS.find(x => x.code === o.status) || {}).name || o.status)}</td><td class="n">${ls.length}</td><td class="n">${esc(moneyIn(ls.reduce((t, l) => t + lineTotal(l), 0), o.currency))}</td></tr>`; }).join('')
+    : `<tr><td colspan="8" class="empty">${SOL.length ? 'No orders match.' : 'No sales orders yet. Use New sales order to add one.'}</td></tr>`;
+}
+const soItemLabel = i => i.sku;
+function openSo(id) {
+  const o = id != null ? SOL.find(x => x.id === id) : null;
+  soEdit = o ? o.id : 0;
+  $('socust').innerHTML = '<option value="">Choose…</option>' + CUS.filter(c => c.active || (o && c.id === o.customer_id)).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('sostatus').innerHTML = SOS.map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('');
+  $('socur').innerHTML = CUR.filter(c => c.active || (o && c.code === o.currency)).map(c => `<option value="${esc(c.code)}">${esc(c.code)} · ${esc(c.name)}</option>`).join('');
+  $('soitems').innerHTML = items.filter(i => i.status_code !== '0').map(i => `<option value="${esc(i.sku)}">${esc(i.description)}</option>`).join('');
+  $('socust').value = o ? o.customer_id : ''; $('sostatus').value = o ? o.status : 'DRAFT'; $('sodate').value = o ? o.order_date : new Date().toISOString().slice(0, 10);
+  $('soreq').value = o ? (o.required_date || '') : ''; $('soref').value = o ? (o.customer_ref || '') : ''; $('socur').value = o ? o.currency : 'GBP';
+  $('sodel').value = o ? (o.delivery_address || '') : '';
+  soDraft = o ? SOLINES.filter(l => l.sales_order_id === o.id).sort((a, b) => a.line_no - b.line_no).map(l => ({...l, sku: (byId(l.product_id) || {}).sku || ''})) : [];
+  if (!soDraft.length) soDraft.push({sku: '', description: '', qty: 1, unit_price: '', discount_pct: 0, make_to_order: false, required_date: ''});
+  $('sotitle').textContent = o ? 'Sales order ' + o.order_no : 'New sales order';
+  $('sosub').textContent = o ? 'Customer ' + custName(o.customer_id) + '. Change the order and save.' : 'Choose the customer, then add lines. The order number is given when you save.';
+  sofmsg(''); renderSoLines(); showSo(); (o ? $('soref') : $('socust')).focus();
+}
+function renderSoLines() {
+  const cur = $('socur').value;
+  $('solrows').innerHTML = soDraft.map((l, i) => `<tr data-i="${i}"><td class="n">${i + 1}</td>
+    <td><input class="soli" list="soitems" value="${esc(l.sku)}" aria-label="Item" autocomplete="off"></td>
+    <td><input class="sold" maxlength="200" value="${esc(l.description)}" aria-label="Description"></td>
+    <td class="n"><input class="solq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(l.qty)}" aria-label="Qty"></td>
+    <td class="n"><input class="solp" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(l.unit_price)}" aria-label="Unit price"></td>
+    <td class="n"><input class="solx" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="${esc(l.discount_pct)}" aria-label="Discount %"></td>
+    <td class="n solt">${esc(moneyIn(lineTotal(l), cur))}</td>
+    <td><input type="checkbox" class="solm" aria-label="Make to order"${l.make_to_order ? ' checked' : ''}></td>
+    <td><input class="solr" type="date" value="${esc(l.required_date || '')}" aria-label="Line required date"></td>
+    <td class="mv"><button type="button" class="solup" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="soldn" aria-label="Move down"${i === soDraft.length - 1 ? ' disabled' : ''}>↓</button></td>
+    <td><button type="button" class="solrm">Remove</button></td></tr>`).join('');
+  soTotals();
+}
+function soSync() {
+  for (const tr of $('solrows').querySelectorAll('tr[data-i]')) { const l = soDraft[Number(tr.dataset.i)];
+    l.sku = tr.querySelector('.soli').value.trim(); l.description = tr.querySelector('.sold').value; l.qty = tr.querySelector('.solq').value; l.unit_price = tr.querySelector('.solp').value;
+    l.discount_pct = tr.querySelector('.solx').value; l.make_to_order = tr.querySelector('.solm').checked; l.required_date = tr.querySelector('.solr').value; }
+}
+function soTotals() {
+  soSync(); const cur = $('socur').value;
+  $('solrows').querySelectorAll('tr[data-i]').forEach(tr => { tr.querySelector('.solt').textContent = moneyIn(lineTotal(soDraft[Number(tr.dataset.i)]), cur); });
+  $('sototal').textContent = moneyIn(soDraft.reduce((t, l) => t + lineTotal(l), 0), cur);
+}
+$('solrows').addEventListener('input', e => {
+  if (e.target.matches('.soli')) { const i = items.find(x => x.sku.toUpperCase() === e.target.value.trim().toUpperCase()); const d = e.target.closest('tr').querySelector('.sold'); if (i && !d.value) d.value = i.description; }
+  soTotals();
+});
+$('solrows').addEventListener('change', soTotals);
+$('solrows').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; soSync(); const i = Number(b.closest('tr').dataset.i);
+  if (b.classList.contains('solrm')) soDraft.splice(i, 1);
+  else { const j = b.classList.contains('solup') ? i - 1 : i + 1; if (j < 0 || j >= soDraft.length) return; [soDraft[i], soDraft[j]] = [soDraft[j], soDraft[i]]; }
+  renderSoLines(); });
+$('soadd').addEventListener('click', () => { soSync(); soDraft.push({sku: '', description: '', qty: 1, unit_price: '', discount_pct: 0, make_to_order: false, required_date: ''}); renderSoLines(); $('solrows').querySelector('tr:last-child .soli').focus(); });
+$('socur').addEventListener('change', soTotals);
+$('socust').addEventListener('change', () => { const c = CUS.find(x => x.id === Number($('socust').value)); if (!c) return;
+  if (soEdit === 0) $('socur').value = c.currency || 'GBP';
+  if (!$('sodel').value.trim()) $('sodel').value = c.delivery_address || c.address || '';
+  soTotals(); });
+async function saveSo(e) {
+  e.preventDefault(); soSync();
+  const cust = idOrNull($('socust').value); if (!cust) { sofmsg('Choose a customer.', 'err'); $('socust').focus(); return; }
+  const lines = soDraft.filter(l => l.sku || l.description || l.id);
+  if (!lines.length) { sofmsg('Add at least one line.', 'err'); return; }
+  const rows = [];
+  for (const [n, l] of lines.entries()) {
+    const p = items.find(x => x.sku.toUpperCase() === String(l.sku).toUpperCase()); if (!p) { sofmsg('Line ' + (n + 1) + ': pick an item from the list.', 'err'); return; }
+    const qty = Number(l.qty); if (!(qty > 0)) { sofmsg('Line ' + (n + 1) + ': qty must be more than zero.', 'err'); return; }
+    let price, disc; try { price = numOrNull(l.unit_price) ?? 0; disc = numOrNull(l.discount_pct) ?? 0; } catch (err) { sofmsg('Line ' + (n + 1) + ': ' + err.message, 'err'); return; }
+    if (disc < 0 || disc > 100) { sofmsg('Line ' + (n + 1) + ': discount must be 0 to 100.', 'err'); return; }
+    rows.push({id: l.id, line_no: n + 1, product_id: p.id, description: txtOrNull(l.description) ?? p.description, qty, unit_price: price, discount_pct: disc, make_to_order: !!l.make_to_order, required_date: l.required_date || null});
+  }
+  const head = {customer_id: cust, status: $('sostatus').value, order_date: $('sodate').value || new Date().toISOString().slice(0, 10), required_date: $('soreq').value || null,
+    customer_ref: txtOrNull($('soref').value), currency: $('socur').value || 'GBP', delivery_address: txtOrNull($('sodel').value)};
+  $('sosave').disabled = true; sofmsg('Saving…');
+  try {
+    const r = soEdit ? await api('sales_order?select=id,order_no&id=eq.' + Number(soEdit), {method: 'PATCH', body: head}) : await api('sales_order?select=id,order_no', {method: 'POST', body: head});
+    const id = r[0].id, no = r[0].order_no;
+    const old = SOLINES.filter(l => l.sales_order_id === id);
+    for (const o of old) if (!rows.some(x => x.id === o.id)) await api('sales_order_line?id=eq.' + o.id, {method: 'DELETE'});
+    for (const x of rows) { const {id: lid, ...b} = x; if (lid) await api('sales_order_line?id=eq.' + lid, {method: 'PATCH', body: b}); else await api('sales_order_line', {method: 'POST', body: {...b, sales_order_id: id}}); }
+    soEdit = null; await showSalesTab(); somsg('Saved ' + no + '.', 'ok');
+  } catch (err) { sofmsg('Could not save: ' + String(err.message || err).slice(0, 200), 'err'); }
+  finally { $('sosave').disabled = false; }
+}
+$('sonew').addEventListener('click', () => openSo(null));
+$('sof').addEventListener('submit', saveSo);
+$('soback').addEventListener('click', () => { soEdit = null; showSo(); });
+$('soq').addEventListener('input', renderSales); $('sostat').addEventListener('change', renderSales);
+$('sorows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openSo(Number(tr.dataset.id)); });
+$('sorows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openSo(Number(tr.dataset.id)); } });
 // ---- BOMs tab ----
 // bom_rule says which component kinds a parent type may hold (product type codes or PROCESS); bom_line holds the lines.
 let bomRules = [], bomLines = [], bomEdit = null, draft = [], bomLoaded = false;
