@@ -328,11 +328,11 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-womat" hidden>
       <div class="bhead"><h2>Materials</h2></div>
-      <p class="sub">Materials still to issue on open works orders, totalled by item, against stock on hand (all locations). Issue in bulk here: each item's qty is shared out across its works orders, earliest due date first, and posted as one issue per works order line.</p>
+      <p class="sub">Tracked raw materials (RM) still to issue on open works orders, totalled by item and sorted by the date first required, against stock on hand (all locations). Issue in bulk here: each item's qty is shared out across its works orders, earliest due date first, and posted as one issue per works order line.</p>
       <div class="tools"><input id="wmq" type="search" placeholder="Search SKU or description" aria-label="Search materials"><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc"></select></label></div>
       <div class="count"><span id="wmcount"></span><span id="wmmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Short</th><th class="n">Issue now</th><th>Works orders</th></tr></thead>
+        <thead><tr><th>SKU</th><th>Description</th><th>Required by</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Short</th><th class="n">Issue now</th><th>Works orders</th></tr></thead>
         <tbody id="wmrows"></tbody>
       </table></div>
       <div class="actions"><button type="button" class="primary" id="wmiss">Issue materials</button><button type="button" id="wmclear">Clear quantities</button></div>
@@ -1533,16 +1533,19 @@ function renderLoad() {
 // Materials still to issue on open works orders (bulk issue).
 function renderWoMat() {
   const q = $('wmq').value.trim().toLowerCase(), onlyShort = $('wmshort').checked, open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
-  for (const m of WOM) { if (!open.has(m.work_order_id)) continue; const a = acc.get(m.product_id) || {req: 0, iss: 0, wos: new Set()};
-    a.req += Number(m.qty_required); a.iss += Number(m.qty_issued); a.wos.add(m.work_order_id); acc.set(m.product_id, a); }
-  let list = [...acc].map(([pid, a]) => { const c = byId(pid) || {}, out = Math.max(0, a.req - a.iss), stock = c.tracked === false ? null : sohTotal(pid); return {c, a, out, stock, short: stock == null ? 0 : Math.max(0, out - Math.max(0, stock))}; })
-    .filter(x => (!q || ((x.c.sku || '') + ' ' + (x.c.description || '')).toLowerCase().includes(q)) && (!onlyShort || x.short > 0)).sort((x, y) => String(x.c.sku).localeCompare(String(y.c.sku)));
+  // Tracked raw materials only. Required by = earliest due date of the open works orders still waiting for the item.
+  for (const m of WOM) { if (!open.has(m.work_order_id)) continue; const c = byId(m.product_id) || {}; if (c.type_code !== 'RM' || c.tracked === false || c.is_placeholder) continue;
+    const a = acc.get(m.product_id) || {req: 0, iss: 0, wos: new Set(), due: null}; a.req += Number(m.qty_required); a.iss += Number(m.qty_issued); a.wos.add(m.work_order_id);
+    const d = (woById(m.work_order_id) || {}).due_date; if (d && Number(m.qty_required) > Number(m.qty_issued) && (!a.due || d < a.due)) a.due = d; acc.set(m.product_id, a); }
+  let list = [...acc].map(([pid, a]) => { const c = byId(pid) || {}, out = Math.max(0, a.req - a.iss), stock = sohTotal(pid); return {c, a, out, stock, short: Math.max(0, out - Math.max(0, stock))}; })
+    .filter(x => (!q || ((x.c.sku || '') + ' ' + (x.c.description || '')).toLowerCase().includes(q)) && (!onlyShort || x.short > 0))
+    .sort((x, y) => (x.a.due || '9999').localeCompare(y.a.due || '9999') || String(x.c.sku).localeCompare(String(y.c.sku)));
   $('wmcount').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · ${list.filter(x => x.short > 0).length} short`;
-  $('wmrows').innerHTML = list.length ? list.map(({c, a, out, stock, short}) => `<tr><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}</td><td><span class="tag">${esc(c.type_code)}</span></td><td>${esc(c.uom)}</td>
-      <td class="n">${esc(fmtQty(r4(a.req)))}</td><td class="n">${esc(fmtQty(r4(a.iss)))}</td><td class="n">${esc(fmtQty(r4(out)))}</td><td class="n">${stock == null ? '<span class="off">Not tracked</span>' : esc(fmtQty(r4(stock)))}</td>
+  $('wmrows').innerHTML = list.length ? list.map(({c, a, out, stock, short}) => `<tr><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}</td><td class="nw${a.due && a.due < isoDay(new Date()) ? ' neg' : ''}">${esc(fmtDate(a.due))}</td><td>${esc(c.uom)}</td>
+      <td class="n">${esc(fmtQty(r4(a.req)))}</td><td class="n">${esc(fmtQty(r4(a.iss)))}</td><td class="n">${esc(fmtQty(r4(out)))}</td><td class="n">${esc(fmtQty(r4(stock)))}</td>
       <td class="n${short > 0 ? ' neg' : ''}">${short > 0 ? esc(fmtQty(r4(short))) : ''}</td>
-      <td class="n">${stock == null || c.is_placeholder ? '' : `<input class="wmi" data-p="${esc(c.id)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(c.id in wmEdit ? wmEdit[c.id] : (out ? r4(out) : ''))}" aria-label="Issue now">`}</td><td>${[...a.wos].map(id => woById(id)).filter(Boolean).map(woLink).join(' ')}</td></tr>`).join('')
-    : `<tr><td colspan="11" class="empty">${acc.size ? 'No items match.' : 'No materials on open works orders.'}</td></tr>`;
+      <td class="n">${`<input class="wmi" data-p="${esc(c.id)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(c.id in wmEdit ? wmEdit[c.id] : (out ? r4(out) : ''))}" aria-label="Issue now">`}</td><td>${[...a.wos].map(id => woById(id)).filter(Boolean).map(woLink).join(' ')}</td></tr>`).join('')
+    : `<tr><td colspan="11" class="empty">${acc.size ? 'No items match.' : 'No raw materials to issue on open works orders.'}</td></tr>`;
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join(''), keep = $('wmloc').value;
   $('wmloc').innerHTML = lo; $('wmloc').value = keep || (LOCS.find(l => l.code === 'MAIN') || LOCS[0] || {}).id || ''; $('wmiss').disabled = !$('wmrows').querySelector('.wmi');
 }
