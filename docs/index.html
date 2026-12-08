@@ -74,7 +74,7 @@ table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none
 #bmsg,#blmsg{font-size:14px;margin-left:10px}#bmsg.err{color:var(--err)}#bmsg.ok,#blmsg.ok{color:var(--ok)}
 nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
-nav a:hover{background:var(--plane)}
+nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])){max-width:none}table.pl td,table.pl th{min-width:2.8em}
 nav a[aria-current=page]{background:var(--acc);color:#111;border-color:#111}
 nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #conn{flex-basis:100%;order:3}
@@ -123,7 +123,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a><a href="#sales" id="tab-sales">Sales orders</a><a href="#works" id="tab-works">Works orders</a><a href="#stock" id="tab-stock">Transactions</a><a href="#setup" id="tab-setup">Setup</a></nav>
+  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a><a href="#sales" id="tab-sales">Sales orders</a><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials &amp; movements</a></span></span><a href="#stock" id="tab-stock">Transactions</a><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -319,9 +319,31 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <thead><tr><th>WO no.</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Done</th><th>Status</th><th>Due</th><th>Sales order</th><th>For WO</th><th class="n">Hours left</th></tr></thead>
         <tbody id="worows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
       </table></div>
-      <h3 class="wosub">Load by process (open works orders)</h3>
-      <p class="sub">Planned hours not yet booked, per process.</p>
+    </div>
+    <div class="reg" id="v-woproc" hidden>
+      <div class="bhead"><h2>Process load</h2></div>
+      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each works order's hours are spread evenly over the days from its start date (or today, if later) to its due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
+      <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
+      <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
+      <h3 class="wosub">Totals by process</h3>
       <div class="scroll"><table class="stack wol"><thead><tr><th>Process</th><th class="n">Works orders</th><th class="n">Hours left</th><th class="n">Rate</th><th class="n">Cost</th></tr></thead><tbody id="woload"></tbody></table></div>
+    </div>
+    <div class="reg" id="v-womat" hidden>
+      <div class="bhead"><h2>Materials &amp; movements</h2></div>
+      <p class="sub">Materials still to issue on open works orders, totalled by item, against stock on hand (all locations). Issue in bulk here: each item's qty is shared out across its works orders, earliest due date first, and posted as one issue per works order line.</p>
+      <div class="tools"><input id="wmq" type="search" placeholder="Search SKU or description" aria-label="Search materials"><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc"></select></label></div>
+      <div class="count"><span id="wmcount"></span><span id="wmmsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>SKU</th><th>Description</th><th>Type</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Short</th><th class="n">Issue now</th><th>Works orders</th></tr></thead>
+        <tbody id="wmrows"></tbody>
+      </table></div>
+      <div class="actions"><button type="button" class="primary" id="wmiss">Issue materials</button><button type="button" id="wmclear">Clear quantities</button></div>
+      <h3 class="wosub">Works order movements</h3>
+      <p class="sub">The latest 200 issues and completions booked against works orders.</p>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>#</th><th>Date</th><th>Works order</th><th>Type</th><th>Item</th><th class="n">Qty</th><th>From</th><th>To</th><th>Serial no.</th><th>By</th></tr></thead>
+        <tbody id="wmmv"></tbody>
+      </table></div>
     </div>
     <div class="card" id="v-wonew" hidden>
       <h2>New works order</h2>
@@ -746,7 +768,7 @@ $('clear').addEventListener('click', () => { const back = editId != null || addi
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
 const TABS = {edit: 'Products', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales orders', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
-const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h in TABS ? h : 'edit'; };
+const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' ? 'works' : h in TABS ? h : 'edit'; };
 function show() {
   const t = tab();
   for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
@@ -1269,6 +1291,9 @@ $('kq').addEventListener('input', renderStock); $('kinact').addEventListener('ch
 $('krows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openHistory(Number(tr.dataset.id)).catch(err => kmsg(err.message, 'err')); });
 $('krows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openHistory(Number(tr.dataset.id)); } });
 // ---- Sales orders ----
+// Works orders are raised automatically (with all sub works orders) when an order is saved with an open status other than Draft.
+// Set AUTO_WO to false to go back to raising them by hand (the Raise WO buttons stay either way).
+const AUTO_WO = true;
 let SOS = [], SOL = [], SOLINES = [], SOLO = [], SOWO = [], soEdit = null, soDraft = [];
 function somsg(t, k) { $('somsg').textContent = t; $('somsg').className = k || ''; }
 function sofmsg(t, k) { $('sofmsg').textContent = t; $('sofmsg').className = k || ''; }
@@ -1417,7 +1442,8 @@ async function saveSo(e) {
       if (lid) await api('sales_order_line?id=eq.' + lid, {method: 'PATCH', body: b}); else lineId = (await api('sales_order_line?select=id', {method: 'POST', body: {...b, sales_order_id: id}}))[0].id;
       if (lid && SOLO.some(o => o.sales_order_line_id === lid)) await api('sales_order_line_option?sales_order_line_id=eq.' + lid, {method: 'DELETE'});
       if (opts.length) await api('sales_order_line_option', {method: 'POST', body: opts.map(o => ({...o, sales_order_line_id: lineId}))}); }
-    soEdit = null; await showSalesTab(); somsg('Saved ' + no + '.', 'ok');
+    let made = 0; if (AUTO_WO && head.status !== 'DRAFT' && (SOS.find(x => x.code === head.status) || {}).is_open) made = await api('rpc/create_work_orders_for_order', {method: 'POST', body: {p_sales_order_id: id}}) || 0;
+    soEdit = null; await showSalesTab(); somsg('Saved ' + no + '.' + (made ? ' Raised works orders for ' + made + ' line' + (made === 1 ? '' : 's') + ' (with their sub works orders).' : ''), 'ok');
   } catch (err) { sofmsg('Could not save: ' + String(err.message || err).slice(0, 200), 'err'); }
   finally { $('sosave').disabled = false; }
 }
@@ -1463,9 +1489,15 @@ async function showWoTab() {
   if (woOpen != null) { woView = woOpen; woOpen = null; }
   showWo();
 }
+const woSub = () => { const h = location.hash.slice(1); return h === 'works-proc' || h === 'works-mat' ? h : 'works'; };
 function showWo() {
-  const v = woView; $('v-wolist').hidden = v != null; $('v-wonew').hidden = v !== 0; $('v-woview').hidden = !(v > 0);
-  if (v == null) renderWos(); else if (v > 0) renderWoView();
+  const sub = woSub(), v = sub === 'works' ? woView : undefined;
+  for (const a of document.querySelectorAll('.ddm a')) a.classList.toggle('cur', a.dataset.sub === sub);
+  $('v-wolist').hidden = !(sub === 'works' && v == null); $('v-wonew').hidden = v !== 0; $('v-woview').hidden = !(v > 0);
+  $('v-woproc').hidden = sub !== 'works-proc'; $('v-womat').hidden = sub !== 'works-mat';
+  document.title = {works: 'Works orders', 'works-proc': 'Process load', 'works-mat': 'Materials & movements'}[sub] + ' · remrp';
+  if (sub === 'works-proc') renderLoad(); else if (sub === 'works-mat') renderWoMat().catch(e => { $('wmmv').innerHTML = '<tr><td colspan="10" class="empty">' + esc(e.message) + '</td></tr>'; });
+  else if (v == null) renderWos(); else if (v > 0) renderWoView();
 }
 function renderWos() {
   const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value;
@@ -1476,15 +1508,91 @@ function renderWos() {
       <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
       <td class="nw">${esc(woSo(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
     : `<tr><td colspan="10" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
+}
+// Process load: hours left per open works order operation, spread evenly over its days (start or today .. due).
+const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+function renderLoad() {
+  const allDays = $('wpdays').value === 'all', t0 = new Date(); t0.setHours(12, 0, 0, 0); const today = isoDay(t0);
+  const work = d => allDays || (d.getDay() > 0 && d.getDay() < 6);
+  const days = []; for (let n = 0; n < 28; n++) { const d = addDays(t0, n); if (work(d)) days.push(d); }
+  const end = isoDay(addDays(t0, 27)), keys = days.map(isoDay), grid = new Map(); // process -> Map(key -> hours)
+  const put = (pid, k, h) => { const m = grid.get(pid) || new Map(); m.set(k, (m.get(k) || 0) + h); grid.set(pid, m); };
+  for (const w of WOS) { if (!woIsOpen(w)) continue;
+    for (const o of WOP) { if (o.work_order_id !== w.id) continue; const left = Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)); if (!left) continue;
+      if (!w.due_date) { put(o.process_id, 'nodate', left); continue; }
+      if (w.due_date < today) { put(o.process_id, 'overdue', left); continue; }
+      const s0 = w.start_date && w.start_date > today ? w.start_date : today, from = s0 > w.due_date ? w.due_date : s0;
+      const span = []; for (let d = new Date(from + 'T12:00:00'); isoDay(d) <= w.due_date; d = addDays(d, 1)) if (work(d)) span.push(isoDay(d));
+      if (!span.length) span.push(w.due_date);
+      for (const k of span) put(o.process_id, k > end ? 'later' : keys.includes(k) ? k : (k < today ? 'overdue' : k), left / span.length); } }
+  const cols = ['overdue', ...keys, 'later', 'nodate'];
+  const weeks = []; for (const d of days) { const mon = isoDay(addDays(d, -((d.getDay() + 6) % 7))); const last = weeks[weeks.length - 1]; if (last && last.k === mon) last.n++; else weeks.push({k: mon, n: 1}); }
+  const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  $('wplh').innerHTML = `<tr><th></th><th></th>${weeks.map(w => `<th class="wk" colspan="${w.n}">w/c ${esc(new Date(w.k + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}<th></th><th></th><th></th></tr>`
+    + `<tr><th>Process</th><th>Overdue</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Later</th><th>No date</th><th>Total</th></tr>`;
+  const rows = procs.filter(p => grid.has(p.id)), f = v => v ? fmtQty(Math.round(v * 100) / 100) : '';
+  const shade = v => v >= 8 ? ' h3' : v >= 4 ? ' h2' : v > 0 ? ' h1' : '';
+  const line = (label, m, cls) => { const tot = cols.reduce((t, k) => t + (m.get(k) || 0), 0);
+    return `<tr class="${cls || ''}"><td>${label}</td>${cols.map((k, i) => { const v = m.get(k) || 0, d = days[i - 1];
+      return `<td class="${k === 'overdue' ? 'od' : ''}${k === 'later' || (d && (i === 1 || d.getDay() === 1)) ? ' ws' : ''}${cls ? '' : shade(keys.includes(k) ? v : 0)}">${esc(f(v))}</td>`; }).join('')}<td><b>${esc(f(tot))}</b></td></tr>`; };
+  const sum = new Map(); for (const m of grid.values()) for (const [k, v] of m) sum.set(k, (sum.get(k) || 0) + v);
+  $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id))).join('') + line('Total', sum, 'tot')
+    : `<tr><td colspan="${cols.length + 2}" class="empty">No open process hours.</td></tr>`;
   const open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
   for (const o of WOP) { if (!open.has(o.work_order_id)) continue; const left = Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)); if (!left) continue;
     const a = acc.get(o.process_id) || {h: 0, wos: new Set()}; a.h += left; a.wos.add(o.work_order_id); acc.set(o.process_id, a); }
-  const rows = procs.filter(p => acc.has(p.id)); let th = 0, tc = 0;
-  $('woload').innerHTML = rows.length ? rows.map(p => { const a = acc.get(p.id), c = a.h * Number(p.cost_per_hour || 0); th += a.h; tc += c;
+  const trows = procs.filter(p => acc.has(p.id)); let th = 0, tc = 0;
+  $('woload').innerHTML = trows.length ? trows.map(p => { const a = acc.get(p.id), c = a.h * Number(p.cost_per_hour || 0); th += a.h; tc += c;
     return `<tr><td><b>${esc(p.process)}</b></td><td class="n">${a.wos.size}</td><td class="n">${esc(fmtQty(r4(a.h)))}</td><td class="n">${esc(gbp(p.cost_per_hour))}</td><td class="n">${esc(gbp(c))}</td></tr>`; }).join('')
     + `<tr><td><b>Total</b></td><td></td><td class="n"><b>${esc(fmtQty(r4(th)))}</b></td><td></td><td class="n"><b>${esc(gbp(tc))}</b></td></tr>`
     : '<tr><td colspan="5" class="empty">No open process hours.</td></tr>';
 }
+// Materials still to issue on open works orders, and works order movements.
+async function renderWoMat() {
+  const q = $('wmq').value.trim().toLowerCase(), onlyShort = $('wmshort').checked, open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
+  for (const m of WOM) { if (!open.has(m.work_order_id)) continue; const a = acc.get(m.product_id) || {req: 0, iss: 0, wos: new Set()};
+    a.req += Number(m.qty_required); a.iss += Number(m.qty_issued); a.wos.add(m.work_order_id); acc.set(m.product_id, a); }
+  let list = [...acc].map(([pid, a]) => { const c = byId(pid) || {}, out = Math.max(0, a.req - a.iss), stock = c.tracked === false ? null : sohTotal(pid); return {c, a, out, stock, short: stock == null ? 0 : Math.max(0, out - Math.max(0, stock))}; })
+    .filter(x => (!q || ((x.c.sku || '') + ' ' + (x.c.description || '')).toLowerCase().includes(q)) && (!onlyShort || x.short > 0)).sort((x, y) => String(x.c.sku).localeCompare(String(y.c.sku)));
+  $('wmcount').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · ${list.filter(x => x.short > 0).length} short`;
+  $('wmrows').innerHTML = list.length ? list.map(({c, a, out, stock, short}) => `<tr><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}</td><td><span class="tag">${esc(c.type_code)}</span></td><td>${esc(c.uom)}</td>
+      <td class="n">${esc(fmtQty(r4(a.req)))}</td><td class="n">${esc(fmtQty(r4(a.iss)))}</td><td class="n">${esc(fmtQty(r4(out)))}</td><td class="n">${stock == null ? '<span class="off">Not tracked</span>' : esc(fmtQty(r4(stock)))}</td>
+      <td class="n${short > 0 ? ' neg' : ''}">${short > 0 ? esc(fmtQty(r4(short))) : ''}</td>
+      <td class="n">${stock == null || c.is_placeholder ? '' : `<input class="wmi" data-p="${esc(c.id)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(c.id in wmEdit ? wmEdit[c.id] : (out ? r4(out) : ''))}" aria-label="Issue now">`}</td><td>${[...a.wos].map(id => woById(id)).filter(Boolean).map(woLink).join(' ')}</td></tr>`).join('')
+    : `<tr><td colspan="11" class="empty">${acc.size ? 'No items match.' : 'No materials on open works orders.'}</td></tr>`;
+  const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join(''), keep = $('wmloc').value;
+  $('wmloc').innerHTML = lo; $('wmloc').value = keep || (LOCS.find(l => l.code === 'MAIN') || LOCS[0] || {}).id || ''; $('wmiss').disabled = !$('wmrows').querySelector('.wmi');
+  const mv = await api('stock_movement?select=id,moved_at,movement_type_id,product_id,variant_id,qty,from_location_id,to_location_id,serial_no,entered_by,reverses_id,work_order_id&work_order_id=not.is.null&order=moved_at.desc,id.desc&limit=200') || [];
+  if (woSub() !== 'works-mat') return;
+  $('wmmv').innerHTML = mv.length ? mv.map(r => { const mt = MTYPES.find(m => m.id === r.movement_type_id) || {}, it = byId(r.product_id) || {}, w = woById(r.work_order_id);
+    const sign = r.to_location_id && !r.from_location_id ? '+' : r.from_location_id && !r.to_location_id ? '−' : '';
+    return `<tr><td class="n">${esc(r.id)}</td><td class="nw">${esc(new Date(r.moved_at).toLocaleDateString('en-GB'))}</td><td>${w ? woLink(w) : ''}</td><td title="${esc(mt.name)}">${esc(mt.code)}${r.reverses_id ? ' (reversal)' : ''}</td>
+      <td class="nw">${esc((r.variant_id && (varOf(r.variant_id) || {}).code) || it.sku)}</td><td class="n">${sign}${esc(fmtQty(r.qty))}</td><td>${esc(locCode(r.from_location_id))}</td><td>${esc(locCode(r.to_location_id))}</td><td>${esc(r.serial_no)}</td><td>${esc(r.entered_by)}</td></tr>`; }).join('')
+    : '<tr><td colspan="10" class="empty">No works order movements yet.</td></tr>';
+}
+let wmEdit = {};
+$('wmrows').addEventListener('input', e => { if (e.target.matches('.wmi')) wmEdit[e.target.dataset.p] = e.target.value; });
+$('wmclear').addEventListener('click', () => { for (const el of $('wmrows').querySelectorAll('.wmi')) { el.value = ''; wmEdit[el.dataset.p] = ''; } });
+// Bulk issue: share each item's qty across open works order lines, earliest due first; any excess goes on the last line.
+$('wmiss').addEventListener('click', async () => {
+  const t = mtByCode('ISS'), msg = (x, k) => { $('wmmsg').textContent = x; $('wmmsg').className = k || ''; }; if (!t.id) return msg('Movement type ISS is missing (Setup).', 'err');
+  const from = Number($('wmloc').value), open = new Set(WOS.filter(woIsOpen).map(w => w.id)), rows = [];
+  const due = id => (woById(id) || {}).due_date || '9999-12-31';
+  for (const el of $('wmrows').querySelectorAll('.wmi')) { if (!el.value.trim()) continue; let left = Number(el.value); if (!(left > 0)) { if (left === 0) continue; return msg('Issue quantities must be more than zero.', 'err'); }
+    const pid = Number(el.dataset.p), c = byId(pid) || {};
+    const ls = WOM.filter(m => m.product_id === pid && open.has(m.work_order_id)).sort((a, b) => due(a.work_order_id).localeCompare(due(b.work_order_id)) || a.work_order_id - b.work_order_id || a.line_no - b.line_no);
+    ls.forEach((m, i) => { if (left <= 0) return; const out = Math.max(0, Number(m.qty_required) - Number(m.qty_issued)); const q = r4(i === ls.length - 1 ? left : Math.min(out, left)); if (q <= 0) return; left = r4(left - q);
+      rows.push({movement_type_id: t.id, product_id: pid, qty: q, from_location_id: from, work_order_id: m.work_order_id, work_order_material_id: m.id, unit_cost: stdCost(c), entered_by: enteredBy()}); }); }
+  if (!rows.length) return msg('Enter a quantity to issue on at least one item.', 'err');
+  if (!confirm('Post ' + rows.length + ' issue' + (rows.length === 1 ? '' : 's') + ' from ' + locCode(from) + '?')) return;
+  $('wmiss').disabled = true;
+  try { await api('stock_movement', {method: 'POST', body: rows}); wmEdit = {}; await Promise.all([loadWos(), loadSoh()]); await renderWoMat(); msg('Issued ' + rows.length + ' works order line' + (rows.length === 1 ? '' : 's') + ' from ' + locCode(from) + '.', 'ok'); }
+  catch (err) { msg(woErr(err.message), 'err'); $('wmiss').disabled = false; }
+});
+$('wpdays').addEventListener('change', renderLoad);
+$('wmq').addEventListener('input', () => renderWoMat()); $('wmshort').addEventListener('change', () => renderWoMat());
+
 // New works order
 const woItem = () => { const s = $('woitem').value.trim().toUpperCase(); return madeItems().find(i => i.sku.toUpperCase() === s); };
 function woItemChanged() { const i = woItem(); const gs = i ? prodGroups(i.id) : [];
@@ -1612,6 +1720,7 @@ $('wvmv').addEventListener('click', async e => { const b = e.target.closest('.wv
 $('wvback').addEventListener('click', () => { woView = null; wvmsg(''); showWo(); });
 document.addEventListener('click', e => { const a = e.target.closest('a.wolink'); if (!a) return; e.preventDefault(); const id = Number(a.dataset.wo);
   if (location.hash === '#works') { woView = id; wvmsg(''); showWo(); } else { woOpen = id; location.hash = '#works'; } });
+$('tab-works').addEventListener('click', () => { if (location.hash === '#works' && woView != null) { woView = null; showWo(); } });
 // ---- BOMs tab ----
 // bom_rule says which component kinds a parent type may hold (product type codes or PROCESS); bom_line holds the lines.
 let bomRules = [], bomLines = [], bomEdit = null, draft = [], bomLoaded = false;
