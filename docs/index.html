@@ -74,7 +74,7 @@ table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none
 #bmsg,#blmsg{font-size:14px;margin-left:10px}#bmsg.err{color:var(--err)}#bmsg.ok,#blmsg.ok{color:var(--ok)}
 nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
-nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])){max-width:none}table.pl td,table.pl th{min-width:2.8em}
+nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])),main:has(#v-bomedit:not([hidden])){max-width:none}table.blines tr.sub td{font-size:14px}table.pl td,table.pl th{min-width:2.8em}
 nav a[aria-current=page]{background:var(--acc);color:#111;border-color:#111}
 nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #conn{flex-basis:100%;order:3}
@@ -569,11 +569,12 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <legend>BOM lines</legend>
         <div class="scroll">
           <table class="stack blines">
-            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n" title="Process step: processes with the same step can run side by side">Step</th><th class="n" title="Hours to wait after this process before the next step (8 h = one working day)">Wait h</th><th title="The hours take calendar time (8 h a working day)">Elapsed</th><th>Move</th><th></th></tr></thead>
+            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n" title="Hours to wait after this process before the next step (8 h = one working day)">Wait h</th><th title="The hours take calendar time (8 h a working day)">Elapsed</th><th>Move</th><th></th></tr></thead>
             <tbody id="blines"></tbody>
           </table>
         </div>
         <div class="addline">
+          <label>Add to <select id="bto"></select></label>
           <label>Add <select id="bkind"><option value="product">Existing item</option><option value="process">Process</option><option value="new">New item</option></select></label>
           <label id="bpickwrap">Item (type SKU or description) <input id="bpick" list="bpicklist" autocomplete="off"><datalist id="bpicklist"></datalist></label>
           <label id="bprocwrap" hidden>Process <select id="bproc"></select></label>
@@ -1732,6 +1733,19 @@ $('tab-works').addEventListener('click', () => { if (location.hash === '#works' 
 // ---- BOMs tab ----
 // bom_rule says which component kinds a parent type may hold (product type codes or PROCESS); bom_line holds the lines.
 let bomRules = [], bomLines = [], bomEdit = null, draft = [], bomLoaded = false;
+// Multi-level editor: DR holds the lines of every BOM in the tree, keyed 'root', a product id, or 'n1'.. for items created in this edit.
+let DR = {root: []}, DR0 = {}, newSeq = 0;
+const drLine = l => ({component_product_id: l.component_product_id, process_id: l.process_id, qty: Number(l.qty), ...(l.process_id ? {wait_hours: Number(l.wait_hours || 0), elapsed: !!l.elapsed} : {})});
+const lineKey = d => d.component_product_id ? String(d.component_product_id) : d.new_product ? d.key : null;
+const keyType = k => k === 'root' ? parentCode() : k[0] === 'n' ? (L.type.find(t => t.id === (findNew(k) || {}).product_type_id) || {}).code : (byId(Number(k)) || {}).type_code;
+const findNew = k => { for (const ls of Object.values(DR)) for (const d of ls) if (d.key === k) return d.new_product; return null; };
+const keyLabel = k => k === 'root' ? (($('bsku').value || 'new') + ' ' + ($('bdesc').value || '')).trim() : k[0] === 'n' ? (findNew(k) || {}).description + ' (new)' : ((byId(Number(k)) || {}).sku + ' ' + (byId(Number(k)) || {}).description);
+const canBom = code => bomRules.some(r => r.parent_type_code === code);
+function loadTree(pid, seen = new Set()) { // pull every sub BOM under pid into DR
+  for (const l of bomOf(pid)) { const c = l.component_product_id; if (!c || seen.has(c) || !hasBom(c)) continue;
+    if (!(String(c) in DR)) DR[String(c)] = bomOf(c).map(drLine); loadTree(c, new Set([...seen, c])); }
+}
+const reaches = (k, target, depth = 0) => k === target || (depth < 12 && (DR[k] || (k[0] !== 'n' && k !== 'root' ? bomOf(Number(k)).map(drLine) : [])).some(d => { const ck = lineKey(d); return ck && reaches(ck, target, depth + 1); }));
 const FIELD_META = {cost_price: {type: 'number', step: '0.0001'}, lead_time_days: {type: 'number', step: '1', whole: true}, batch_qty: {type: 'number', step: '0.001'}};
 // BOM index and cost cache: rebuilt whenever bomLines, items or procs are reloaded (new arrays).
 let bIdx = null;
@@ -1748,7 +1762,7 @@ const fmtQty = v => Number(v).toLocaleString('en-GB', {maximumFractionDigits: 4}
 const allowedKinds = parentCode => new Set(bomRules.filter(r => r.parent_type_code === parentCode).map(r => r.component_kind));
 function bmsg(t, k) { $('bmsg').textContent = t; $('bmsg').className = k || ''; }
 async function loadBom() {
-  const [rules, lines] = await Promise.all([api('bom_rule?select=parent_type_code,component_kind'), api('bom_line?select=id,parent_product_id,component_product_id,process_id,qty,sort_order,seq,wait_hours,elapsed&order=sort_order')]);
+  const [rules, lines] = await Promise.all([api('bom_rule?select=parent_type_code,component_kind,max_count'), api('bom_line?select=id,parent_product_id,component_product_id,process_id,qty,sort_order,seq,wait_hours,elapsed&order=sort_order')]);
   bomRules = rules || []; bomLines = lines || [];
   if (!procs.length) await loadProcs();
   bomLoaded = true;
@@ -1902,12 +1916,14 @@ function parentTypeChanged() {
   $('bbatchwrap').hidden = bm === 'hidden'; $('bbatchreq').hidden = bm !== 'required'; if (bm === 'hidden') $('bbatch').value = '';
   $('bkindhint').textContent = 'Allowed in a ' + code + ' BOM: ' + [...kinds].map(k => k === 'PROCESS' ? 'processes' : k).join(', ') + '.';
   const before = draft.length;
-  draft = draft.filter(d => d.process_id ? kinds.has('PROCESS') : kinds.has(d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code));
+  DR.root = draft = draft.filter(d => d.process_id ? kinds.has('PROCESS') : kinds.has(d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code));
   if (draft.length < before) bmsg('Removed lines that a ' + code + ' BOM cannot hold.', 'err');
   kindChanged(); renderDraft();
 }
+const bTo = () => $('bto').value || 'root';
+const toCode = () => keyType(bTo());
 function fillPick() {
-  const kinds = allowedKinds(parentCode()), self = (bomEdit && bomEdit.fgId) || idOrNull($('bfg').value);
+  const kinds = allowedKinds(toCode()), self = bTo() === 'root' ? (bomEdit && bomEdit.fgId) || idOrNull($('bfg').value) : Number(bTo());
   $('bpicklist').innerHTML = items.filter(i => kinds.has(i.type_code) && i.id !== self).map(i => `<option value="${esc(i.sku)}">${esc(i.description)} (${esc(i.type_code)}${i.status_code === '0' ? ', inactive' : ''})</option>`).join('');
 }
 function setFg(p) {
@@ -1922,7 +1938,7 @@ function openBomEditor(fgId) {
   fillBomSelects();
   bomEdit = {fgId: fgId || null};
   const p = fgId ? byId(fgId) : null;
-  draft = fgId ? bomLines.filter(l => l.parent_product_id === fgId).map(l => ({component_product_id: l.component_product_id, process_id: l.process_id, qty: Number(l.qty), ...(l.process_id ? {seq: l.seq ?? l.sort_order * 10, wait_hours: Number(l.wait_hours || 0), elapsed: !!l.elapsed} : {})})) : [];
+  draft = fgId ? bomOf(fgId).map(drLine) : []; DR = {root: draft}; newSeq = 0; if (fgId) loadTree(fgId, new Set([fgId])); DR0 = Object.fromEntries(Object.entries(DR).map(([k, v]) => [k, JSON.stringify(v)]));
   $('btype').value = p ? p.product_type_id : (L.type.find(t => t.code === 'FG') || {}).id; $('btype').disabled = !!p;
   $('bfgwrap').hidden = !!fgId; bmsg('');
   parentTypeChanged(); $('bfg').value = '';
@@ -1933,19 +1949,32 @@ function openBomEditor(fgId) {
   bomSnap = bomState();
 }
 function renderDraft() {
-  $('blines').innerHTML = draft.length ? draft.map((d, i) => {
+  const used = new Map(); for (const l of bomLines) if (l.component_product_id) used.set(l.component_product_id, (used.get(l.component_product_id) || new Set()).add(l.parent_product_id));
+  const inTree = new Set(Object.keys(DR).filter(k => /^\d+$/.test(k)).map(Number)); if (bomEdit && bomEdit.fgId) inTree.add(bomEdit.fgId);
+  const rows = (key, prefix, depth, path) => (DR[key] || []).map((d, i) => {
     let name, desc, type, unit;
     if (d.new_product) { const t = L.type.find(x => x.id === d.new_product.product_type_id) || {}; const u = L.uom.find(x => x.id === d.new_product.product_uom_id) || {};
       name = 'New'; desc = d.new_product.description + ' (code given on save)'; type = t.code; unit = u.description; }
     else ({name, desc, type, unit} = lineLabel(d));
-    return `<tr data-i="${i}"><td class="n seq">${i + 1}</td><td><b>${esc(name)}</b> ${esc(desc)}</td><td><span class="tag">${esc(type)}</span></td>
+    const no = prefix ? prefix + '.' + (i + 1) : String(i + 1), ck = lineKey(d), sub = ck && canBom(type) && !path.includes(ck);
+    const others = d.component_product_id ? [...(used.get(d.component_product_id) || [])].filter(pid => !inTree.has(pid)).length : 0;
+    const ls = DR[key];
+    return `<tr data-n="${esc(key)}" data-i="${i}" class="${depth ? 'sub' : ''}${d.process_id ? ' proc' : ''}"><td class="n seq">${esc(no)}</td><td style="padding-left:${8 + depth * 24}px"><b>${esc(name)}</b> ${esc(desc)}${sub ? ` <button type="button" class="sm dto" data-k="${esc(ck)}">${DR[ck] && DR[ck].length ? 'Add line here' : 'Add BOM lines'}</button>` : ''}${sub && others ? ` <span class="off" title="Changes to this sub BOM apply everywhere it is used">· also in ${others} other BOM${others === 1 ? '' : 's'}</span>` : ''}</td><td><span class="tag">${esc(type)}</span></td>
       <td class="n"><input class="dq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(d.qty)}" aria-label="Qty"></td><td>${esc(unit)}</td>
-      ${d.process_id ? `<td class="n"><input class="dseq" type="number" min="0" max="32000" step="1" inputmode="numeric" value="${esc(d.seq ?? '')}" aria-label="Step"></td><td class="n"><input class="dwait" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(d.wait_hours || '')}" aria-label="Wait hours"></td><td><input class="delap" type="checkbox"${d.elapsed ? ' checked' : ''} aria-label="Elapsed"></td>` : '<td></td><td></td><td></td>'}
-      <td class="mv"><button type="button" class="dup" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="ddn" aria-label="Move down"${i === draft.length - 1 ? ' disabled' : ''}>↓</button></td>
-      <td><button type="button" class="drm" aria-label="Remove line">Remove</button></td></tr>`;
-  }).join('') : '<tr><td colspan="10" class="empty">No lines yet. Add items or processes below.</td></tr>';
+      ${d.process_id ? `<td class="n"><input class="dwait" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(d.wait_hours || '')}" aria-label="Wait hours"></td><td><input class="delap" type="checkbox"${d.elapsed ? ' checked' : ''} aria-label="Elapsed"></td>` : '<td></td><td></td>'}
+      <td class="mv"><button type="button" class="dup" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="ddn" aria-label="Move down"${i === ls.length - 1 ? ' disabled' : ''}>↓</button></td>
+      <td><button type="button" class="drm" aria-label="Remove line">Remove</button></td></tr>` + (sub && DR[ck] ? rows(ck, no, depth + 1, [...path, ck]) : '');
+  }).join('');
+  $('blines').innerHTML = draft.length ? rows('root', '', 0, ['root', String((bomEdit && bomEdit.fgId) || '')]) : '<tr><td colspan="9" class="empty">No lines yet. Add items or processes below.</td></tr>';
+  // Add-to choices: this BOM and every sub assembly / made item in it
+  const keys = ['root']; const walk = (k, path) => { for (const d of DR[k] || []) { const ck = lineKey(d); if (!ck || path.includes(ck)) continue; const t = d.new_product ? (L.type.find(x => x.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code;
+    if (canBom(t)) { if (!keys.includes(ck)) keys.push(ck); walk(ck, [...path, ck]); } } }; walk('root', ['root']);
+  const cur = $('bto').value; $('bto').innerHTML = keys.map(k => `<option value="${esc(k)}">${esc(k === 'root' ? 'This BOM' : keyLabel(k))}</option>`).join(''); $('bto').value = keys.includes(cur) ? cur : 'root';
 }
 function kindChanged() {
+  const kinds = allowedKinds(toCode()); $('bkind').querySelector('[value=process]').hidden = !kinds.has('PROCESS'); if ($('bkind').value === 'process' && !kinds.has('PROCESS')) $('bkind').value = 'product';
+  const nt = $('nptype').value; $('nptype').innerHTML = opt(L.type.filter(t => kinds.has(t.code)), 'label', 'Choose…'); $('nptype').value = nt; if ($('nptype').selectedIndex < 0) $('nptype').value = '';
+  $('bkindhint').textContent = 'Allowed in ' + (bTo() === 'root' ? 'this ' + toCode() : keyLabel(bTo()) + ' (' + toCode() + ')') + ' BOM: ' + [...kinds].map(k => k === 'PROCESS' ? 'processes' : k).join(', ') + '.';
   const k = $('bkind').value;
   $('bpickwrap').hidden = k !== 'product'; $('bprocwrap').hidden = k !== 'process'; $('bnp').hidden = k !== 'new';
   $('baddline').hidden = k === 'new'; $('bsave').hidden = k === 'new'; // finish or cancel the new item before saving the BOM
@@ -1960,16 +1989,17 @@ function npTypeChanged() {
     return `<label><span class="lt">${esc(r.label || r.field_name)}${r.mode === 'required' ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span>
       <input data-npf="${esc(r.field_name)}" data-req="${r.mode === 'required' ? 1 : ''}" type="${m.type || 'text'}"${m.step ? ` step="${m.step}" min="0" inputmode="decimal"` : ' maxlength="120"'}></label>`; }).join('');
 }
-const hasLine = d => draft.some(x => (d.component_product_id && x.component_product_id === d.component_product_id) || (d.process_id && x.process_id === d.process_id) || (d.new_product && x.new_product && x.new_product.description.toUpperCase() === d.new_product.description.toUpperCase()));
+const hasLine = (d, ls = draft) => ls.some(x => (d.component_product_id && x.component_product_id === d.component_product_id) || (d.process_id && x.process_id === d.process_id) || (d.new_product && x.new_product && x.new_product.description.toUpperCase() === d.new_product.description.toUpperCase()));
 function addLine() {
   const k = $('bkind').value, qs = $('bqty').value.trim(), qty = Number(qs);
   if (!qs || !Number.isFinite(qty) || qty <= 0) { bmsg('Qty must be more than zero.', 'err'); $('bqty').focus(); return; }
   let d;
   if (k === 'product') {
-    const s = $('bpick').value.trim().toUpperCase(), kinds = allowedKinds(parentCode());
+    const s = $('bpick').value.trim().toUpperCase(), kinds = allowedKinds(toCode());
     const self = bomEdit.fgId || idOrNull($('bfg').value);
     const it = items.find(i => i.sku.toUpperCase() === s && kinds.has(i.type_code) && i.id !== self);
     if (!it) { bmsg('Pick an item from the list (' + [...kinds].filter(k => k !== 'PROCESS').join(', ') + ').', 'err'); $('bpick').focus(); return; }
+    if (bTo() !== 'root' && (reaches(String(it.id), bTo()) || (self && reaches(String(it.id), String(self))))) { bmsg('That would make a circular BOM.', 'err'); return; }
     d = {component_product_id: it.id, qty};
   } else if (k === 'process') {
     if (!$('bproc').value) { bmsg('Pick a process.', 'err'); return; }
@@ -1990,12 +2020,42 @@ function addLine() {
     np.product_status_id = (L.status.find(s => s.code === '1') || {}).id;
     d = {new_product: np, qty};
   }
-  if (hasLine(d)) { bmsg('That item is already on this BOM. Change its qty instead.', 'err'); return; }
-  if (d.process_id) Object.assign(d, {seq: draft.reduce((m, x) => Math.max(m, x.process_id ? Number(x.seq || 0) : 0), 0) + 10, wait_hours: 0, elapsed: false});
-  draft.push(d); renderDraft(); bmsg('');
+  const to = bTo(), code = toCode();
+  if (!(to in DR)) DR[to] = to[0] !== 'n' ? bomOf(Number(to)).map(drLine) : [];
+  const ls = DR[to];
+  if (hasLine(d, ls)) { bmsg('That item is already on this BOM. Change its qty instead.', 'err'); return; }
+  const kind = d.process_id ? 'PROCESS' : d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code;
+  const rule = bomRules.find(r => r.parent_type_code === code && r.component_kind === kind);
+  if (rule && rule.max_count && ls.filter(x => (x.process_id ? 'PROCESS' : x.new_product ? (L.type.find(t => t.id === x.new_product.product_type_id) || {}).code : (byId(x.component_product_id) || {}).type_code) === kind).length >= rule.max_count) {
+    bmsg('A ' + code + ' BOM can hold only ' + rule.max_count + ' ' + (kind === 'PROCESS' ? 'process' : kind) + (rule.max_count === 1 ? '' : 'es') + '. For the next process, add a new SA or MI that holds it.', 'err'); return; }
+  if (d.process_id) Object.assign(d, {wait_hours: 0, elapsed: false});
+  if (d.new_product) d.key = 'n' + (++newSeq);
+  ls.push(d); renderDraft(); bmsg('');
   $('bpick').value = ''; $('bqty').value = 1;
   if (k === 'new') { $('npdesc').value = ''; $('bkind').value = 'product'; kindChanged(); bmsg('Added ' + d.new_product.description + '. It gets its code when you save the BOM.', 'ok'); $('bpick').focus(); }
   else (k === 'product' ? $('bpick') : $('bproc')).focus();
+}
+// After save_bom: process line wait/elapsed (save_bom writes lines in draft order, sort_order 1..n), and ids of new items by line position.
+async function afterSave(pid, ls) {
+  const got = await api('bom_line?select=sort_order,component_product_id&parent_product_id=eq.' + Number(pid) + '&order=sort_order') || [], ids = {};
+  for (const [i, d] of ls.entries()) {
+    if (d.new_product && got[i]) ids[d.key] = got[i].component_product_id;
+    if (d.process_id && (d.wait_hours || d.elapsed)) await api('bom_line?parent_product_id=eq.' + Number(pid) + '&sort_order=eq.' + (i + 1), {method: 'PATCH', body: {wait_hours: Number(d.wait_hours || 0), elapsed: !!d.elapsed}});
+  }
+  return ids;
+}
+// Save every changed (or new) sub BOM in the tree, top down, so new sub assemblies have ids before their own lines are saved.
+async function saveSubBoms(rootId) {
+  const ids = {root: rootId, ...(await afterSave(rootId, DR.root))}, done = new Set(['root']), queue = ['root'];
+  while (queue.length) { const k = queue.shift();
+    for (const d of DR[k] || []) { const ck = lineKey(d); if (!ck || done.has(ck)) continue; done.add(ck); if (!(ck in DR)) continue; queue.push(ck);
+      const changed = ck[0] === 'n' ? DR[ck].length > 0 : JSON.stringify(DR[ck]) !== DR0[ck]; if (!changed) continue;
+      const pid = ck[0] === 'n' ? ids[ck] : Number(ck); if (!pid) continue;
+      const row = (await api('product?select=id,sku,description,product_type_id,product_status_id,product_group_id,product_uom_id,tracked,batch_qty,notes&id=eq.' + Number(pid)) || [])[0]; if (!row) continue;
+      if (!DR[ck].length) { bmsg('Sub BOM for ' + row.sku + ' has no lines, so it was left as it was.', 'err'); continue; }
+      await api('rpc/save_bom', {method: 'POST', body: {p: {fg: row, lines: DR[ck]}}});
+      Object.assign(ids, await afterSave(pid, DR[ck])); }
+  }
 }
 async function saveBom(e) {
   if (e) e.preventDefault();
@@ -2010,13 +2070,12 @@ async function saveBom(e) {
   if (!draft.length) { bmsg('Add at least one line.', 'err'); return; }
   let bpo; try { bpo = poCollect(BPO); } catch (err) { bmsg(err.message, 'err'); return; }
   const extra = {serialised: !$('bserialwrap').hidden && $('bserial').value === 'Y', is_placeholder: $('bphwrap').hidden ? null : $('bph').value === 'Y'};
-  for (const [i, el] of [...document.querySelectorAll('#blines .dq')].entries()) { const n = Number(el.value); if (!(n > 0)) { bmsg('Every qty must be more than zero.', 'err'); el.focus(); return; } draft[i].qty = n; }
+  for (const el of document.querySelectorAll('#blines .dq')) { const n = Number(el.value); if (!(n > 0)) { bmsg('Every qty must be more than zero.', 'err'); el.focus(); return; } const tr = el.closest('tr'); DR[tr.dataset.n][Number(tr.dataset.i)].qty = n; }
   $('bsave').disabled = true; bmsg('Saving…');
   try {
     const id = await api('rpc/save_bom', {method: 'POST', body: {p: {fg, lines: draft}}});
     await api('product?select=id&id=eq.' + Number(id), {method: 'PATCH', body: extra}); await savePo(Number(id), bpo); await loadOptions();
-    for (const [i, d] of draft.entries()) if (d.process_id && (d.seq != null || d.wait_hours || d.elapsed)) // save_bom writes the lines in draft order (sort_order 1..n)
-      await api('bom_line?parent_product_id=eq.' + Number(id) + '&sort_order=eq.' + (i + 1), {method: 'PATCH', body: {seq: d.seq ?? null, wait_hours: Number(d.wait_hours || 0), elapsed: !!d.elapsed}});
+    await saveSubBoms(Number(id));
     await loadItems(); await loadBom();
     bomEdit = null; show(); renderBomList();
     bomView = Number(id); renderBomList();
@@ -2024,6 +2083,7 @@ async function saveBom(e) {
     return true;
   } catch (err) {
     const m = String(err.message || err);
+    if (/can hold only/.test(m)) return void bmsg(m.replace(/^.*?(A \w+ BOM can hold only[^"]*?)("|$).*$/s, '$1') + '. Add the next process to a new SA or MI.', 'err');
     bmsg(/save_bom/.test(m) && /function|schema cache/i.test(m) ? 'The save-BOM function isn’t installed yet: run bom_uom_and_save.sql in Supabase.'
       : /product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : /codes must be 6 digits/.test(m) ? m.replace(/^.*?(\w[\w ]* codes must be 6 digits starting with \d).*$/s, '$1') + '.' : /circular BOM|cannot have|is required for type/.test(m) ? m.replace(/^.*?((That would|A \w+ item|\S[^:]*is required)[^\n]*?)(\s*\(?SQLSTATE.*)?$/s, '$1') : 'Could not save: ' + m.slice(0, 200), 'err');
   } finally { $('bsave').disabled = false; }
@@ -2031,7 +2091,7 @@ async function saveBom(e) {
 // Unsaved-changes guard for the BOM editor
 const BOM_FIELDS = ['btype', 'bfg', 'bsku', 'bstatus', 'bdesc', 'bgroup', 'buom', 'btracked', 'bserial', 'bph', 'bbatch', 'bnotes'];
 let bomSnap = '';
-const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), (poSync(BPO), BPO.draft.map(x => [x.option_group_id, x.required])), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.description, Number(document.querySelectorAll('#blines .dq')[i]?.value ?? d.qty), d.seq, d.wait_hours, d.elapsed])]);
+const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), (poSync(BPO), BPO.draft.map(x => [x.option_group_id, x.required])), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.description, d.qty, d.wait_hours, d.elapsed]), JSON.stringify(DR)]);
 const bomDirty = () => !!bomEdit && bomState() !== bomSnap;
 function leaveChoice() {
   if (!bomDirty()) return 'leave';
@@ -2053,7 +2113,7 @@ $('bq').addEventListener('input', renderBomList);
 $('binact').addEventListener('change', renderBomList);
 $('bftype').addEventListener('change', renderBomList);
 $('btype').addEventListener('change', parentTypeChanged);
-$('bfg').addEventListener('change', () => { setFg($('bfg').value ? byId(Number($('bfg').value)) : null); fillPick(); const self = idOrNull($('bfg').value); draft = draft.filter(d => !self || d.component_product_id !== self); renderDraft(); });
+$('bfg').addEventListener('change', () => { setFg($('bfg').value ? byId(Number($('bfg').value)) : null); fillPick(); const self = idOrNull($('bfg').value); DR.root = draft = draft.filter(d => !self || d.component_product_id !== self); renderDraft(); });
 $('bkind').addEventListener('change', kindChanged);
 $('nptype').addEventListener('change', npTypeChanged);
 $('baddline').addEventListener('click', addLine);
@@ -2061,18 +2121,19 @@ $('bqty').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventD
 $('bpick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('bqty').focus(); $('bqty').select(); } });
 $('blines').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const i = Number(b.closest('tr').dataset.i);
-  if (b.classList.contains('drm')) { draft.splice(i, 1); renderDraft(); return; }
+  if (b.classList.contains('dto')) { const k = b.dataset.k; if (!(k in DR)) DR[k] = k[0] !== 'n' ? bomOf(Number(k)).map(drLine) : []; renderDraft(); $('bto').value = k; fillPick(); kindChanged(); $(($('bkind').value === 'process' ? 'bproc' : 'bpick')).focus(); bmsg('Adding to ' + keyLabel(k) + '.', 'ok'); return; }
+  const tr = b.closest('tr'), ls = DR[tr.dataset.n], i = Number(tr.dataset.i); if (!ls) return;
+  if (b.classList.contains('drm')) { ls.splice(i, 1); renderDraft(); return; }
   const j = b.classList.contains('dup') ? i - 1 : b.classList.contains('ddn') ? i + 1 : -1;
-  if (j < 0 || j >= draft.length) return;
-  [draft[i], draft[j]] = [draft[j], draft[i]]; renderDraft();
-  const btn = $('blines').rows[j]?.querySelector(b.classList.contains('dup') ? '.dup' : '.ddn'); (btn && !btn.disabled ? btn : $('blines').rows[j]?.querySelector('.drm'))?.focus();
+  if (j < 0 || j >= ls.length) return;
+  [ls[i], ls[j]] = [ls[j], ls[i]]; renderDraft();
+  const row = $('blines').querySelector(`tr[data-n="${tr.dataset.n}"][data-i="${j}"]`), btn = row?.querySelector(b.classList.contains('dup') ? '.dup' : '.ddn'); (btn && !btn.disabled ? btn : row?.querySelector('.drm'))?.focus();
 });
-$('blines').addEventListener('change', e => { const d = draft[Number(e.target.closest('tr')?.dataset.i)]; if (!d) return;
+$('blines').addEventListener('change', e => { const tr = e.target.closest('tr'); const d = tr && (DR[tr.dataset.n] || [])[Number(tr.dataset.i)]; if (!d) return;
   if (e.target.matches('.dq')) d.qty = Number(e.target.value);
-  if (e.target.matches('.dseq')) d.seq = e.target.value.trim() === '' ? null : Math.round(Number(e.target.value));
   if (e.target.matches('.dwait')) d.wait_hours = Number(e.target.value || 0);
   if (e.target.matches('.delap')) d.elapsed = e.target.checked; });
+$('bto').addEventListener('change', () => { fillPick(); kindChanged(); });
 $('bf').addEventListener('submit', saveBom);
 $('bcancel').addEventListener('click', () => guardLeave(show));
 $('baddnew').addEventListener('click', addLine);
