@@ -322,7 +322,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-woproc" hidden>
       <div class="bhead"><h2>Process load</h2></div>
-      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each works order's hours are spread evenly over the days from its start date (or today, if later) to its due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
+      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each works order's hours are shown on its due date (a weekend due date moves to the Friday before when showing working days). Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <h3 class="wosub">Totals by process</h3>
@@ -1509,7 +1509,7 @@ function renderWos() {
       <td class="nw">${esc(woSo(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
     : `<tr><td colspan="10" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
 }
-// Process load: hours left per open works order operation, spread evenly over its days (start or today .. due).
+// Process load: hours left per open works order operation, placed on its due date.
 const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 function renderLoad() {
@@ -1522,10 +1522,8 @@ function renderLoad() {
     for (const o of WOP) { if (o.work_order_id !== w.id) continue; const left = Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)); if (!left) continue;
       if (!w.due_date) { put(o.process_id, 'nodate', left); continue; }
       if (w.due_date < today) { put(o.process_id, 'overdue', left); continue; }
-      const s0 = w.start_date && w.start_date > today ? w.start_date : today, from = s0 > w.due_date ? w.due_date : s0;
-      const span = []; for (let d = new Date(from + 'T12:00:00'); isoDay(d) <= w.due_date; d = addDays(d, 1)) if (work(d)) span.push(isoDay(d));
-      if (!span.length) span.push(w.due_date);
-      for (const k of span) put(o.process_id, k > end ? 'later' : keys.includes(k) ? k : (k < today ? 'overdue' : k), left / span.length); } }
+      let d = new Date(w.due_date + 'T12:00:00'); while (!work(d) && isoDay(d) > today) d = addDays(d, -1); // weekend due date: the working day before
+      const k = isoDay(d); put(o.process_id, k > end ? 'later' : keys.includes(k) ? k : 'overdue', left); } }
   const cols = ['overdue', ...keys, 'later', 'nodate'];
   const weeks = []; for (const d of days) { const mon = isoDay(addDays(d, -((d.getDay() + 6) % 7))); const last = weeks[weeks.length - 1]; if (last && last.k === mon) last.n++; else weeks.push({k: mon, n: 1}); }
   const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
