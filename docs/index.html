@@ -123,7 +123,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a><a href="#sales" id="tab-sales">Sales orders</a><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials &amp; movements</a></span></span><a href="#stock" id="tab-stock">Transactions</a><a href="#setup" id="tab-setup">Setup</a></nav>
+  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a><a href="#sales" id="tab-sales">Sales orders</a><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a></span></span><a href="#stock" id="tab-stock">Transactions</a><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -312,8 +312,8 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
   <section id="v-wo" hidden>
     <div class="reg" id="v-wolist">
       <div class="bhead"><h2>Works orders</h2><button type="button" class="primary" id="wonew">New works order</button></div>
-      <p class="sub">Each works order makes one item from its own BOM level. Sub assemblies and made items get their own works orders. Click a works order to issue materials, book hours and book completions.</p>
-      <div class="tools"><input id="woq" type="search" placeholder="Search WO no., SKU, description or sales order" aria-label="Search works orders"><select id="wostat" aria-label="Status"></select></div>
+      <p class="sub">Works orders for sales orders. Each one makes one item from its own BOM level; its sub assembly and made item works orders open from it (or tick Show sub and stock works orders). Click a works order to issue materials, book hours and book completions.</p>
+      <div class="tools"><input id="woq" type="search" placeholder="Search WO no., SKU, description or sales order" aria-label="Search works orders"><select id="wostat" aria-label="Status"></select><label class="showoff"><input type="checkbox" id="woall"> Show sub and stock works orders</label></div>
       <div class="count"><span id="wocount"></span><span id="womsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
         <thead><tr><th>WO no.</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Done</th><th>Status</th><th>Due</th><th>Sales order</th><th>For WO</th><th class="n">Hours left</th></tr></thead>
@@ -327,7 +327,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
     </div>
     <div class="reg" id="v-womat" hidden>
-      <div class="bhead"><h2>Materials &amp; movements</h2></div>
+      <div class="bhead"><h2>Materials</h2></div>
       <p class="sub">Materials still to issue on open works orders, totalled by item, against stock on hand (all locations). Issue in bulk here: each item's qty is shared out across its works orders, earliest due date first, and posted as one issue per works order line.</p>
       <div class="tools"><input id="wmq" type="search" placeholder="Search SKU or description" aria-label="Search materials"><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc"></select></label></div>
       <div class="count"><span id="wmcount"></span><span id="wmmsg" role="status" aria-live="polite"></span></div>
@@ -336,12 +336,6 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <tbody id="wmrows"></tbody>
       </table></div>
       <div class="actions"><button type="button" class="primary" id="wmiss">Issue materials</button><button type="button" id="wmclear">Clear quantities</button></div>
-      <h3 class="wosub">Works order movements</h3>
-      <p class="sub">The latest 200 issues and completions booked against works orders.</p>
-      <div class="scroll"><table class="stack">
-        <thead><tr><th>#</th><th>Date</th><th>Works order</th><th>Type</th><th>Item</th><th class="n">Qty</th><th>From</th><th>To</th><th>Serial no.</th><th>By</th></tr></thead>
-        <tbody id="wmmv"></tbody>
-      </table></div>
     </div>
     <div class="card" id="v-wonew" hidden>
       <h2>New works order</h2>
@@ -1493,13 +1487,13 @@ function showWo() {
   for (const a of document.querySelectorAll('.ddm a')) a.classList.toggle('cur', a.dataset.sub === sub);
   $('v-wolist').hidden = !(sub === 'works' && v == null); $('v-wonew').hidden = v !== 0; $('v-woview').hidden = !(v > 0);
   $('v-woproc').hidden = sub !== 'works-proc'; $('v-womat').hidden = sub !== 'works-mat';
-  document.title = {works: 'Works orders', 'works-proc': 'Process load', 'works-mat': 'Materials & movements'}[sub] + ' · remrp';
-  if (sub === 'works-proc') renderLoad(); else if (sub === 'works-mat') renderWoMat().catch(e => { $('wmmv').innerHTML = '<tr><td colspan="10" class="empty">' + esc(e.message) + '</td></tr>'; });
+  document.title = {works: 'Works orders', 'works-proc': 'Process load', 'works-mat': 'Materials'}[sub] + ' · remrp';
+  if (sub === 'works-proc') renderLoad(); else if (sub === 'works-mat') renderWoMat();
   else if (v == null) renderWos(); else if (v > 0) renderWoView();
 }
 function renderWos() {
   const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value;
-  const list = WOS.filter(w => (st === '' || (st === 'open' ? woIsOpen(w) : w.status === st)) && (!q || [w.wo_no, woItemCode(w), woItemDesc(w), woSo(w)].some(x => String(x).toLowerCase().includes(q))));
+  const list = WOS.filter(w => ($('woall').checked || w.sales_order_line_id) && (st === '' || (st === 'open' ? woIsOpen(w) : w.status === st)) && (!q || [w.wo_no, woItemCode(w), woItemDesc(w), woSo(w)].some(x => String(x).toLowerCase().includes(q))));
   $('wocount').textContent = `${list.length} of ${WOS.length} works order${WOS.length === 1 ? '' : 's'}`;
   $('worows').innerHTML = list.length ? list.map(w => { const par = woById(w.parent_work_order_id);
     return `<tr data-id="${esc(w.id)}" tabindex="0" class="${woIsOpen(w) ? '' : 'off'}"><td class="sku">${esc(w.wo_no)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td>
@@ -1536,8 +1530,8 @@ function renderLoad() {
   $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id))).join('') + line('Total', sum, 'tot')
     : `<tr><td colspan="${cols.length + 2}" class="empty">No open process hours.</td></tr>`;
 }
-// Materials still to issue on open works orders, and works order movements.
-async function renderWoMat() {
+// Materials still to issue on open works orders (bulk issue).
+function renderWoMat() {
   const q = $('wmq').value.trim().toLowerCase(), onlyShort = $('wmshort').checked, open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
   for (const m of WOM) { if (!open.has(m.work_order_id)) continue; const a = acc.get(m.product_id) || {req: 0, iss: 0, wos: new Set()};
     a.req += Number(m.qty_required); a.iss += Number(m.qty_issued); a.wos.add(m.work_order_id); acc.set(m.product_id, a); }
@@ -1551,13 +1545,6 @@ async function renderWoMat() {
     : `<tr><td colspan="11" class="empty">${acc.size ? 'No items match.' : 'No materials on open works orders.'}</td></tr>`;
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join(''), keep = $('wmloc').value;
   $('wmloc').innerHTML = lo; $('wmloc').value = keep || (LOCS.find(l => l.code === 'MAIN') || LOCS[0] || {}).id || ''; $('wmiss').disabled = !$('wmrows').querySelector('.wmi');
-  const mv = await api('stock_movement?select=id,moved_at,movement_type_id,product_id,variant_id,qty,from_location_id,to_location_id,serial_no,entered_by,reverses_id,work_order_id&work_order_id=not.is.null&order=moved_at.desc,id.desc&limit=200') || [];
-  if (woSub() !== 'works-mat') return;
-  $('wmmv').innerHTML = mv.length ? mv.map(r => { const mt = MTYPES.find(m => m.id === r.movement_type_id) || {}, it = byId(r.product_id) || {}, w = woById(r.work_order_id);
-    const sign = r.to_location_id && !r.from_location_id ? '+' : r.from_location_id && !r.to_location_id ? '−' : '';
-    return `<tr><td class="n">${esc(r.id)}</td><td class="nw">${esc(new Date(r.moved_at).toLocaleDateString('en-GB'))}</td><td>${w ? woLink(w) : ''}</td><td title="${esc(mt.name)}">${esc(mt.code)}${r.reverses_id ? ' (reversal)' : ''}</td>
-      <td class="nw">${esc((r.variant_id && (varOf(r.variant_id) || {}).code) || it.sku)}</td><td class="n">${sign}${esc(fmtQty(r.qty))}</td><td>${esc(locCode(r.from_location_id))}</td><td>${esc(locCode(r.to_location_id))}</td><td>${esc(r.serial_no)}</td><td>${esc(r.entered_by)}</td></tr>`; }).join('')
-    : '<tr><td colspan="10" class="empty">No works order movements yet.</td></tr>';
 }
 let wmEdit = {};
 $('wmrows').addEventListener('input', e => { if (e.target.matches('.wmi')) wmEdit[e.target.dataset.p] = e.target.value; });
@@ -1575,7 +1562,7 @@ $('wmiss').addEventListener('click', async () => {
   if (!rows.length) return msg('Enter a quantity to issue on at least one item.', 'err');
   if (!confirm('Post ' + rows.length + ' issue' + (rows.length === 1 ? '' : 's') + ' from ' + locCode(from) + '?')) return;
   $('wmiss').disabled = true;
-  try { await api('stock_movement', {method: 'POST', body: rows}); wmEdit = {}; await Promise.all([loadWos(), loadSoh()]); await renderWoMat(); msg('Issued ' + rows.length + ' works order line' + (rows.length === 1 ? '' : 's') + ' from ' + locCode(from) + '.', 'ok'); }
+  try { await api('stock_movement', {method: 'POST', body: rows}); wmEdit = {}; await Promise.all([loadWos(), loadSoh()]); renderWoMat(); msg('Issued ' + rows.length + ' works order line' + (rows.length === 1 ? '' : 's') + ' from ' + locCode(from) + '.', 'ok'); }
   catch (err) { msg(woErr(err.message), 'err'); $('wmiss').disabled = false; }
 });
 $('wpdays').addEventListener('change', renderLoad);
@@ -1605,7 +1592,7 @@ $('wonf').addEventListener('submit', async e => {
 $('woitem').addEventListener('input', woItemChanged);
 $('wonew').addEventListener('click', openWoNew);
 $('wonback').addEventListener('click', () => { woView = null; showWo(); });
-$('woq').addEventListener('input', renderWos); $('wostat').addEventListener('change', renderWos);
+$('woq').addEventListener('input', renderWos); $('woall').addEventListener('change', renderWos); $('wostat').addEventListener('change', renderWos);
 $('worows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { woView = Number(tr.dataset.id); wvmsg(''); showWo(); } });
 $('worows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) { woView = Number(tr.dataset.id); wvmsg(''); showWo(); } } });
 // Works order view
