@@ -116,7 +116,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 .count{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){tbody tr.flash{animation:fl 1.2s ease-out}@keyframes fl{from{background:var(--acc)}to{background:transparent}}}
-main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}#bhead th button,#phead th button{all:unset;cursor:pointer;font:inherit;color:inherit}#bhead th button:focus-visible,#phead th button:focus-visible{outline:2px solid currentColor;outline-offset:2px}#bhead th button::after,#phead th button::after{content:'';display:inline-block;width:1em;margin-left:2px}#bhead th[aria-sort=ascending] button::after,#phead th[aria-sort=ascending] button::after{content:'▲';font-size:.7em}#bhead th[aria-sort=descending] button::after,#phead th[aria-sort=descending] button::after{content:'▼';font-size:.7em}tr.kvar td{color:var(--mute);font-size:14px;padding-block:4px}tr.kvar td.sku{padding-left:22px}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.pmx td{padding-block:2px}table.pmx input{width:7em;text-align:right}table.pmx input.chg{border-color:var(--ink);background:#fffbe0}#pbnewcode{width:6.5em}#pbnewname{min-width:12em}#pbnewsort{width:5em}table.setup .pbc{width:6.5em}table.setup .pbn{min-width:12em}table.setup .pbs{width:5em}table.setup .pbdef{width:20px;height:20px;min-height:0 !important}table.setup .oc,#ognewcode,#ovnewcode{width:6.5em}table.setup .on,#ognewname,#ovnewname{min-width:12em}table.setup .os,#ognewsort,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}#ogsel{width:auto;min-width:14em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}h3.wosub{margin:26px 0 6px;font-size:17px}table.wo input{width:6.5em;text-align:right}.wocard{margin:14px 0 0;padding:16px}a.wolink{white-space:nowrap}
+main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}#bhead th button,#phead th button{all:unset;cursor:pointer;font:inherit;color:inherit}#bhead th button:focus-visible,#phead th button:focus-visible{outline:2px solid currentColor;outline-offset:2px}#bhead th button::after,#phead th button::after{content:'';display:inline-block;width:1em;margin-left:2px}#bhead th[aria-sort=ascending] button::after,#phead th[aria-sort=ascending] button::after{content:'▲';font-size:.7em}#bhead th[aria-sort=descending] button::after,#phead th[aria-sort=descending] button::after{content:'▼';font-size:.7em}tr.kvar td{color:var(--mute);font-size:14px;padding-block:4px}tr.kvar td.sku{padding-left:22px}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.pmx td{padding-block:2px}table.pmx input{width:7em;text-align:right}table.pmx input.chg{border-color:var(--ink);background:#fffbe0}#pbnewcode{width:6.5em}#pbnewname{min-width:12em}#pbnewsort{width:5em}table.setup .pbc{width:6.5em}table.setup .pbn{min-width:12em}table.setup .pbs{width:5em}table.setup .pbdef{width:20px;height:20px;min-height:0 !important}table.setup .oc,#ognewcode,#ovnewcode{width:6.5em}table.setup .on,#ognewname,#ovnewname{min-width:12em}table.setup .os,#ognewsort,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}#ogsel{width:auto;min-width:14em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}.pvtools{align-items:flex-end}.pvtools label{flex:0 0 auto}.pvtools input,.pvtools select{flex:none;height:40px}#pvlabel{width:18em}#pvsort{width:5em}.pvtools button{height:40px}h3.wosub{margin:26px 0 6px;font-size:17px}table.wo input{width:6.5em;text-align:right}.wocard{margin:14px 0 0;padding:16px}a.wolink{white-space:nowrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -148,6 +148,18 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="uom" required></select></label>
       </fieldset>
       <p class="hint" id="typehint">Choose a type to see the fields that apply to it.</p>
+      <fieldset class="block" id="pvfs" hidden>
+        <legend>Variants</legend>
+        <p class="hint">This item is an option code. Any FG whose BOM holds it, at any level, asks for one of these variants on its sales order lines. Each variant replaces this item with a real item of the same type and can carry a surcharge.</p>
+        <div class="tools pvtools"><label>Label on sales order <input id="pvlabel" maxlength="60"></label><label>Order <input id="pvsort" type="number" step="1"></label><label>Active <select id="pvact"></select></label><button type="button" id="pvsave">Save label</button></div>
+        <p class="count"><span id="pvinfo"></span> <span id="pvmsg" role="status" aria-live="polite"></span></p>
+          <div class="scroll"><table class="stack proc setup">
+          <thead><tr><th>Code</th><th>Name</th><th>Replace option code with</th><th class="n">Surcharge £</th><th class="n">Order</th><th>Active</th><th></th></tr></thead>
+          <tbody id="ovrows"></tbody>
+          <tfoot><tr><td><input id="ovnewcode" maxlength="12" placeholder="Code" aria-label="New value code"></td><td><input id="ovnewname" maxlength="60" placeholder="Name" aria-label="New value name"></td><td><input id="ovnewitem" list="rmitems" placeholder="Item SKU" aria-label="New value replacement item" autocomplete="off"></td><td class="n"><input id="ovnewsur" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="New value surcharge"></td><td class="n"><input id="ovnewsort" type="number" step="1" placeholder="0" aria-label="New value order"></td><td></td><td><button type="button" class="primary" id="ovadd">Add</button></td></tr></tfoot>
+        </table></div>
+        <datalist id="rmitems"></datalist>
+      </fieldset>
       <fieldset class="dyn block" id="optfs" hidden>
         <legend>Options</legend>
         <div class="scroll"><table class="psup">
@@ -492,22 +504,6 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="scroll"><table class="stack proc setup pmx">
         <thead id="pphead"></thead><tbody id="pprows"></tbody>
       </table></div>
-      <h3 class="sh">Options</h3>
-      <p class="hint">Option groups such as Upholstery colour. Each group has an option code: a placeholder item (RM or SA marked Placeholder). Any FG whose BOM holds that code, at any level, gets the option on its sales order lines (always required). Each value swaps the option code for a real item of the same type, at the BOM's qty, and can carry a surcharge.</p>
-      <div class="scroll"><table class="stack proc setup">
-        <thead><tr><th>Code</th><th>Name</th><th>Option code (placeholder item)</th><th class="n">Order</th><th>Active</th><th></th></tr></thead>
-        <tbody id="ogrows"></tbody>
-        <tfoot><tr><td><input id="ognewcode" maxlength="12" placeholder="Code" aria-label="New group code"></td><td><input id="ognewname" maxlength="60" placeholder="Name" aria-label="New group name"></td><td><input id="ognewph" list="phitems" placeholder="Placeholder SKU" aria-label="New group option code" autocomplete="off"></td><td class="n"><input id="ognewsort" type="number" step="1" placeholder="0" aria-label="New group order"></td><td></td><td><button type="button" class="primary" id="ogadd">Add</button></td></tr></tfoot>
-      </table></div>
-      <div id="ovwrap">
-        <div class="opt-tools"><label>Values for <select id="ogsel" aria-label="Option group"></select></label></div>
-        <div class="scroll"><table class="stack proc setup">
-          <thead><tr><th>Code</th><th>Name</th><th>Replace option code with</th><th class="n">Surcharge £</th><th class="n">Order</th><th>Active</th><th></th></tr></thead>
-          <tbody id="ovrows"></tbody>
-          <tfoot><tr><td><input id="ovnewcode" maxlength="12" placeholder="Code" aria-label="New value code"></td><td><input id="ovnewname" maxlength="60" placeholder="Name" aria-label="New value name"></td><td><input id="ovnewitem" list="rmitems" placeholder="Item SKU" aria-label="New value replacement item" autocomplete="off"></td><td class="n"><input id="ovnewsur" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="New value surcharge"></td><td class="n"><input id="ovnewsort" type="number" step="1" placeholder="0" aria-label="New value order"></td><td></td><td><button type="button" class="primary" id="ovadd">Add</button></td></tr></tfoot>
-        </table></div>
-        <datalist id="phitems"></datalist><datalist id="rmitems"></datalist>
-      </div>
     </div>
   </section>
   <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
@@ -710,7 +706,7 @@ function edit(id) {
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
   $('tracked').value = i.tracked === false ? 'N' : 'Y'; $('serialised').value = i.serialised ? 'Y' : 'N'; $('mto').value = i.make_to_order ? 'Y' : 'N'; $('placeholder').value = i.is_placeholder ? 'Y' : 'N';
   PO.draft = POG.filter(x => x.product_id === id).map(x => ({...x})); renderPo();
-  applyTypeRules();
+  applyTypeRules(); pvmsg(''); renderOptions();
   $('ftitle').textContent = 'Edit ' + i.sku;
   $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
   $('save').textContent = 'Save changes'; $('clear').textContent = 'Back to list';
@@ -718,7 +714,7 @@ function edit(id) {
   say(''); $('lmsg').textContent = ''; show(); $('description').focus();
 }
 function reset() {
-  editId = null; $('f').reset(); psDraft = []; renderPs(); PO.draft = []; renderPo();
+  editId = null; $('f').reset(); psDraft = []; renderPs(); PO.draft = []; renderPo(); renderOptions();
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   applyTypeRules();
   skuNew($('sku'), $('type').value);
@@ -889,7 +885,7 @@ $('psrows').addEventListener('click', e => { if (!e.target.closest('.psrm')) ret
 $('psrows').addEventListener('input', psCostLink);
 $('psrows').addEventListener('change', psCostLink);
 // ---- Options: groups, values (surcharge), swaps; groups offered per made-to-order FG ----
-let OG = [], OV = [], OSW = [], POG = [], ogSel = null;
+let OG = [], OV = [], OSW = [], POG = [], ogSel = null, phSel = null;
 async function loadOptions() {
   [OG, OV, OSW, POG] = await Promise.all([api('option_group?select=id,code,name,sort_order,active,placeholder_product_id&order=sort_order,code'),
     api('option_value?select=id,option_group_id,code,name,surcharge,sort_order,active&order=sort_order,code'),
@@ -980,44 +976,46 @@ $('pbadd').addEventListener('click', () => { let body; try { body = bandBody($('
   priceRun(async () => { await api('price_band', {method: 'POST', body: {...body, is_default: !PB.length}}); $('pbnewcode').value = $('pbnewname').value = $('pbnewsort').value = ''; }, 'Saved ' + body.code + '.'); });
 // Setup: option groups, values and swaps
 const skuOf = id => (byId(id) || {}).sku || '';
+const phGroup = pid => OG.find(g => g.placeholder_product_id === pid);
+function fgsUsing(pid) { return items.filter(i => i.type_code === 'FG' && (() => { const seen = new Set(), walk = (id, d) => { for (const l of bomOf(id)) { const c = l.component_product_id; if (!c || seen.has(c)) continue; seen.add(c); if (d < 12) walk(c, d + 1); } }; walk(i.id, 0); return seen.has(pid); })()); }
 function renderOptions() {
-  $('ogrows').innerHTML = OG.length ? OG.map(g => `<tr data-id="${esc(g.id)}"><td><input class="oc" maxlength="12" value="${esc(g.code)}" aria-label="Code"></td><td><input class="on" maxlength="60" value="${esc(g.name)}" aria-label="Name"></td>
-    <td><input class="oph" list="phitems" value="${esc(skuOf(g.placeholder_product_id))}" aria-label="Option code" autocomplete="off"> <span class="off">${esc((byId(g.placeholder_product_id) || {}).description || '')}</span></td>
-    <td class="n"><input class="os" type="number" step="1" value="${esc(g.sort_order)}" aria-label="Order"></td><td><select class="oa" aria-label="Active">${yn(g.active)}</select></td><td><button type="button" class="ogsave">Save</button></td></tr>`).join('')
-    : '<tr><td colspan="6" class="empty">No option groups yet. Add one, such as COL Upholstery colour.</td></tr>';
-  if (!OG.some(g => g.id === ogSel)) ogSel = OG.length ? OG[0].id : null;
-  $('ogsel').innerHTML = OG.map(g => `<option value="${esc(g.id)}"${g.id === ogSel ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
-  $('ovwrap').hidden = ogSel == null;
-  const vals = OV.filter(v => v.option_group_id === ogSel);
+  const ph = editId != null ? byId(editId) || items.find(x => x.id === editId) : null;
+  $('pvfs').hidden = !(ph && ph.is_placeholder); if ($('pvfs').hidden) { phSel = null; return; }
+  phSel = ph.id; const grp = phGroup(phSel); ogSel = grp ? grp.id : null;
+  $('pvlabel').value = grp ? grp.name : ph.description; $('pvsort').value = grp ? grp.sort_order : 0; $('pvact').innerHTML = yn(grp ? grp.active : true);
+  if (!bomLoaded) loadBom().then(() => { if (phSel === ph.id) renderOptions(); }).catch(() => {});
+  const fgs = bomLoaded ? fgsUsing(phSel) : null;
+  $('pvinfo').textContent = fgs == null ? '' : fgs.length ? 'Used in ' + fgs.length + ' FG' + (fgs.length === 1 ? '' : 's') + ': ' + fgs.map(f => f.sku).join(', ') + '.' : 'Not in any FG BOM yet.';
+  const vals = ogSel ? OV.filter(v => v.option_group_id === ogSel) : [];
   $('ovrows').innerHTML = vals.length ? vals.map(v => `<tr data-id="${esc(v.id)}"><td><input class="oc" maxlength="12" value="${esc(v.code)}" aria-label="Code"></td><td><input class="on" maxlength="60" value="${esc(v.name)}" aria-label="Name"></td>
     <td><input class="orp" list="rmitems" value="${esc(skuOf((OSW.find(x => x.option_value_id === v.id) || {}).product_id))}" aria-label="Replace with" autocomplete="off"> <span class="off">${esc((byId((OSW.find(x => x.option_value_id === v.id) || {}).product_id) || {}).description || '')}</span></td>
     <td class="n"><input class="ov" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(v.surcharge)}" aria-label="Surcharge"></td><td class="n"><input class="os" type="number" step="1" value="${esc(v.sort_order)}" aria-label="Order"></td>
     <td><select class="oa" aria-label="Active">${yn(v.active)}</select></td><td><button type="button" class="ovsave">Save</button></td></tr>`).join('')
-    : '<tr><td colspan="7" class="empty">No values yet.</td></tr>';
-  $('phitems').innerHTML = items.filter(i => i.is_placeholder).map(i => `<option value="${esc(i.sku)}">${esc(i.description)}</option>`).join('');
-  const gph = byId((OG.find(g => g.id === ogSel) || {}).placeholder_product_id);
+    : '<tr><td colspan="7" class="empty">No variants yet. Add the first one below.</td></tr>';
+  const gph = byId(phSel);
   $('rmitems').innerHTML = items.filter(i => !i.is_placeholder && i.type_code !== 'FG' && i.status_code !== '0' && (!gph || i.type_code === gph.type_code)).map(i => `<option value="${esc(i.sku)}">${esc(i.description)}</option>`).join('');
 }
 const optBody = (c, n, so) => { const code = String(c || '').trim().toUpperCase(), name = String(n || '').trim(); if (!code || !name) throw new Error('Enter a code and a name.'); return {code, name, sort_order: Number(so) || 0}; };
-async function optRun(fn, label) { try { await fn(); await loadOptions(); renderOptions(); umsg(label, 'ok'); } catch (err) { umsg(setupErr(err.message), 'err'); } }
-$('ogrows').addEventListener('click', e => { const b = e.target.closest('.ogsave'); if (!b) return; const tr = b.closest('tr'); let body;
-  try { body = {...optBody(tr.querySelector('.oc').value, tr.querySelector('.on').value, tr.querySelector('.os').value), active: tr.querySelector('.oa').value === 'Y', placeholder_product_id: phId(tr.querySelector('.oph').value)}; } catch (err) { umsg(err.message, 'err'); return; }
-  optRun(() => api('option_group?id=eq.' + Number(tr.dataset.id), {method: 'PATCH', body}), 'Saved ' + body.code + '.'); });
-const phId = v => { const s = String(v || '').trim().toUpperCase(); if (!s) return null; const i = items.find(x => x.sku.toUpperCase() === s && x.is_placeholder); if (!i) throw new Error('Option code must be a placeholder item (mark an RM or SA as Placeholder on its Products card).'); return i.id; };
-const realId = (v, gid) => { const s = String(v || '').trim().toUpperCase(); if (!s) return null; const i = items.find(x => x.sku.toUpperCase() === s && !x.is_placeholder); if (!i) throw new Error('Pick the replacement item from the list.');
-  const ph = byId((OG.find(g => g.id === gid) || {}).placeholder_product_id); if (!ph) throw new Error('Give the group its option code first.'); if (ph.type_code !== i.type_code) throw new Error('The replacement must be the same type as the option code (' + ph.type_code + ').'); return i.id; };
-async function saveSwap(vid, gid, rid) { const ph = (OG.find(g => g.id === gid) || {}).placeholder_product_id, ex = OSW.find(x => x.option_value_id === vid);
+const pvmsg = (t, k) => { $('pvmsg').textContent = t; $('pvmsg').className = k || ''; };
+async function optRun(fn, label) { try { await fn(); await loadOptions(); renderOptions(); pvmsg(label, 'ok'); } catch (err) { pvmsg(setupErr(err.message), 'err'); } }
+// Each placeholder item has one option group behind it (created on first save or first variant).
+async function ensureGroup(pid, patch) { const g = phGroup(pid), p = byId(pid);
+  if (g) { if (patch) await api('option_group?id=eq.' + g.id, {method: 'PATCH', body: patch}); return g.id; }
+  const r = await api('option_group?select=id', {method: 'POST', body: {code: p.sku, name: p.description, sort_order: 0, active: true, placeholder_product_id: pid, ...(patch || {})}}); return r[0].id; }
+$('pvsave').addEventListener('click', () => { const name = $('pvlabel').value.trim(); if (!name) return pvmsg('Enter the label shown on the sales order.', 'err');
+  optRun(() => ensureGroup(phSel, {name, sort_order: Number($('pvsort').value) || 0, active: $('pvact').value === 'Y'}), 'Saved.'); });
+$('pvfs').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); }); // don't submit the product card
+const realId = v => { const s = String(v || '').trim().toUpperCase(); if (!s) return null; const i = items.find(x => x.sku.toUpperCase() === s && !x.is_placeholder); if (!i) throw new Error('Pick the replacement item from the list.');
+  const ph = byId(phSel); if (!ph) throw new Error('Choose a placeholder first.'); if (ph.type_code !== i.type_code) throw new Error('The replacement must be the same type as the option code (' + ph.type_code + ').'); return i.id; };
+async function saveSwap(vid, rid) { const ph = phSel, ex = OSW.find(x => x.option_value_id === vid);
   if (!rid) { if (ex) await api('option_swap?id=eq.' + ex.id, {method: 'DELETE'}); return; }
   if (ex) { if (ex.product_id !== rid || ex.placeholder_product_id !== ph) await api('option_swap?id=eq.' + ex.id, {method: 'PATCH', body: {product_id: rid, placeholder_product_id: ph}}); }
   else await api('option_swap', {method: 'POST', body: {option_value_id: vid, placeholder_product_id: ph, product_id: rid}}); }
-$('ogadd').addEventListener('click', () => { let body; try { body = {...optBody($('ognewcode').value, $('ognewname').value, $('ognewsort').value), placeholder_product_id: phId($('ognewph').value)}; } catch (err) { umsg(err.message, 'err'); return; }
-  optRun(async () => { const r = await api('option_group?select=id', {method: 'POST', body}); ogSel = r[0].id; $('ognewcode').value = $('ognewname').value = $('ognewsort').value = $('ognewph').value = ''; }, 'Saved ' + body.code + '.'); });
-$('ogsel').addEventListener('change', () => { ogSel = Number($('ogsel').value); renderOptions(); });
 $('ovrows').addEventListener('click', e => { const b = e.target.closest('.ovsave'); if (!b) return; const tr = b.closest('tr'); let body;
-  let rid; try { body = {...optBody(tr.querySelector('.oc').value, tr.querySelector('.on').value, tr.querySelector('.os').value), surcharge: numOrNull(tr.querySelector('.ov').value) ?? 0, active: tr.querySelector('.oa').value === 'Y'}; rid = realId(tr.querySelector('.orp').value, ogSel); } catch (err) { umsg(err.message, 'err'); return; }
-  optRun(async () => { await api('option_value?id=eq.' + Number(tr.dataset.id), {method: 'PATCH', body}); await saveSwap(Number(tr.dataset.id), ogSel, rid); }, 'Saved ' + body.code + '.'); });
-$('ovadd').addEventListener('click', () => { let body, rid; try { body = {...optBody($('ovnewcode').value, $('ovnewname').value, $('ovnewsort').value), surcharge: numOrNull($('ovnewsur').value) ?? 0, option_group_id: ogSel}; rid = realId($('ovnewitem').value, ogSel); } catch (err) { umsg(err.message, 'err'); return; }
-  optRun(async () => { const r = await api('option_value?select=id', {method: 'POST', body}); if (rid) await saveSwap(r[0].id, ogSel, rid); $('ovnewitem').value = ''; $('ovnewcode').value = $('ovnewname').value = $('ovnewsort').value = $('ovnewsur').value = ''; }, 'Saved ' + body.code + '.'); });
+  let rid; try { body = {...optBody(tr.querySelector('.oc').value, tr.querySelector('.on').value, tr.querySelector('.os').value), surcharge: numOrNull(tr.querySelector('.ov').value) ?? 0, active: tr.querySelector('.oa').value === 'Y'}; rid = realId(tr.querySelector('.orp').value); } catch (err) { pvmsg(err.message, 'err'); return; }
+  optRun(async () => { await api('option_value?id=eq.' + Number(tr.dataset.id), {method: 'PATCH', body}); await saveSwap(Number(tr.dataset.id), rid); }, 'Saved ' + body.code + '.'); });
+$('ovadd').addEventListener('click', () => { let body, rid; try { body = {...optBody($('ovnewcode').value, $('ovnewname').value, $('ovnewsort').value), surcharge: numOrNull($('ovnewsur').value) ?? 0}; rid = realId($('ovnewitem').value); } catch (err) { pvmsg(err.message, 'err'); return; }
+  optRun(async () => { body.option_group_id = await ensureGroup(phSel); const r = await api('option_value?select=id', {method: 'POST', body}); if (rid) await saveSwap(r[0].id, rid); $('ovnewitem').value = ''; $('ovnewcode').value = $('ovnewname').value = $('ovnewsort').value = $('ovnewsur').value = ''; }, 'Saved ' + body.code + '.'); });
 // ---- Suppliers ----
 let SUP = [], supEdit = null, supAdding = false;
 const supName = i => (SUP.find(x => x.id === i.supplier_id) || {}).name || i.supplier_name || '';
@@ -1145,7 +1143,7 @@ async function loadLocTypes() {
   [LOCS, MTYPES] = await Promise.all([api('location?select=id,code,name,location_type,active&order=code'), api('movement_type?select=id,code,name,effect,reference_label,reference_required,sort_order,active&order=sort_order,code')]);
 }
 async function loadSetup() {
-  await Promise.all([loadLocTypes(), loadOptions(), loadPrices(), CUR.length ? null : loadCustomers(), bomLoaded ? null : loadBom()]); renderOptions(); renderPrices();
+  await Promise.all([loadLocTypes(), loadOptions(), loadPrices(), CUR.length ? null : loadCustomers(), bomLoaded ? null : loadBom()]); renderPrices();
   $('lnewtype').innerHTML = selOpts(LTYPES, 'stores'); $('tneweffect').innerHTML = selOpts(EFFECTS, 'in');
   $('lrows').innerHTML = LOCS.map(l => `<tr data-id="${esc(l.id)}"><td><input class="lc" maxlength="12" value="${esc(l.code)}" aria-label="Code"></td><td><input class="ln" maxlength="60" value="${esc(l.name)}" aria-label="Name"></td>
     <td><select class="lt2" aria-label="Type">${selOpts(LTYPES, l.location_type)}</select></td><td><select class="la" aria-label="Active">${yn(l.active)}</select></td><td><button type="button" class="lsave">Save</button></td></tr>`).join('');
