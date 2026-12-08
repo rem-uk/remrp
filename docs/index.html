@@ -74,7 +74,7 @@ table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none
 #bmsg,#blmsg{font-size:14px;margin-left:10px}#bmsg.err{color:var(--err)}#bmsg.ok,#blmsg.ok{color:var(--ok)}
 nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
-nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])){max-width:none}table.pl td,table.pl th{min-width:2.8em}
+nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])){max-width:none}table.pl td,table.pl th{min-width:2.8em}
 nav a[aria-current=page]{background:var(--acc);color:#111;border-color:#111}
 nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #conn{flex-basis:100%;order:3}
@@ -325,6 +325,14 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each works order's hours are shown on its due date (a weekend due date moves to the Friday before when showing working days). Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
+      <p class="sub">Click a value to see the works order lines behind it.</p>
+      <div id="wpldet" hidden>
+        <h3 class="wosub" id="wpldt"></h3>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>WO no.</th><th>Process</th><th>Item</th><th>Description</th><th class="n">Qty</th><th>Due</th><th>Status</th><th>For</th><th class="n">Planned h</th><th class="n">Booked h</th><th class="n">Hours left</th></tr></thead>
+          <tbody id="wpldb"></tbody>
+        </table></div>
+      </div>
     </div>
     <div class="reg" id="v-womat" hidden>
       <div class="bhead"><h2>Materials</h2></div>
@@ -784,7 +792,7 @@ function show() {
   document.title = TABS[t] + ' · remrp';
   if (t === 'setup' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { kView = 'list'; woView = null; bomView = null; soEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+window.addEventListener('hashchange', () => { kView = 'list'; woView = null; loadPick = null; bomView = null; soEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
 $('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('description').focus(); });
 // Processes tab
@@ -1509,13 +1517,13 @@ function renderLoad() {
   const work = d => allDays || (d.getDay() > 0 && d.getDay() < 6);
   const days = []; for (let n = 0; n < 28; n++) { const d = addDays(t0, n); if (work(d)) days.push(d); }
   const end = isoDay(addDays(t0, 27)), keys = days.map(isoDay), grid = new Map(); // process -> Map(key -> hours)
-  const put = (pid, k, h) => { const m = grid.get(pid) || new Map(); m.set(k, (m.get(k) || 0) + h); grid.set(pid, m); };
+  LOADC = []; const put = (pid, k, h, w, o) => { const m = grid.get(pid) || new Map(); m.set(k, (m.get(k) || 0) + h); grid.set(pid, m); LOADC.push({pid, k, h, w, o}); };
   for (const w of WOS) { if (!woIsOpen(w)) continue;
     for (const o of WOP) { if (o.work_order_id !== w.id) continue; const left = Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)); if (!left) continue;
-      if (!w.due_date) { put(o.process_id, 'nodate', left); continue; }
-      if (w.due_date < today) { put(o.process_id, 'overdue', left); continue; }
+      if (!w.due_date) { put(o.process_id, 'nodate', left, w, o); continue; }
+      if (w.due_date < today) { put(o.process_id, 'overdue', left, w, o); continue; }
       let d = new Date(w.due_date + 'T12:00:00'); while (!work(d) && isoDay(d) > today) d = addDays(d, -1); // weekend due date: the working day before
-      const k = isoDay(d); put(o.process_id, k > end ? 'later' : keys.includes(k) ? k : 'overdue', left); } }
+      const k = isoDay(d); put(o.process_id, k > end ? 'later' : keys.includes(k) ? k : 'overdue', left, w, o); } }
   const cols = ['overdue', ...keys, 'later', 'nodate'];
   const weeks = []; for (const d of days) { const mon = isoDay(addDays(d, -((d.getDay() + 6) % 7))); const last = weeks[weeks.length - 1]; if (last && last.k === mon) last.n++; else weeks.push({k: mon, n: 1}); }
   const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -1523,13 +1531,31 @@ function renderLoad() {
     + `<tr><th>Process</th><th>Overdue</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Later</th><th>No date</th><th>Total</th></tr>`;
   const rows = procs.filter(p => grid.has(p.id)), f = v => v ? fmtQty(Math.round(v * 100) / 100) : '';
   const shade = v => v >= 8 ? ' h3' : v >= 4 ? ' h2' : v > 0 ? ' h1' : '';
-  const line = (label, m, cls) => { const tot = cols.reduce((t, k) => t + (m.get(k) || 0), 0);
+  const line = (label, m, cls, pid) => { const tot = cols.reduce((t, k) => t + (m.get(k) || 0), 0);
     return `<tr class="${cls || ''}"><td>${label}</td>${cols.map((k, i) => { const v = m.get(k) || 0, d = days[i - 1];
-      return `<td class="${k === 'overdue' ? 'od' : ''}${k === 'later' || (d && (i === 1 || d.getDay() === 1)) ? ' ws' : ''}${cls ? '' : shade(keys.includes(k) ? v : 0)}">${esc(f(v))}</td>`; }).join('')}<td><b>${esc(f(tot))}</b></td></tr>`; };
+      return `<td class="${k === 'overdue' ? 'od' : ''}${k === 'later' || (d && (i === 1 || d.getDay() === 1)) ? ' ws' : ''}${cls ? '' : shade(keys.includes(k) ? v : 0)}${v ? ' pick' : ''}"${v ? ` data-p="${esc(pid || '')}" data-k="${esc(k)}" tabindex="0"` : ''}>${esc(f(v))}</td>`; }).join('')}<td class="${tot ? 'pick' : ''}"${tot ? ` data-p="${esc(pid || '')}" data-k="" tabindex="0"` : ''}><b>${esc(f(tot))}</b></td></tr>`; };
   const sum = new Map(); for (const m of grid.values()) for (const [k, v] of m) sum.set(k, (sum.get(k) || 0) + v);
-  $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id))).join('') + line('Total', sum, 'tot')
+  $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id), '', p.id)).join('') + line('Total', sum, 'tot')
     : `<tr><td colspan="${cols.length + 2}" class="empty">No open process hours.</td></tr>`;
+  if (loadPick) showLoadDetail(loadPick.p, loadPick.k); else $('wpldet').hidden = true;
 }
+// Click a value: list the works order lines behind it (a process total = all its days; the Total row = all processes).
+let LOADC = [], loadPick = null;
+function showLoadDetail(p, k) {
+  loadPick = {p, k}; const ls = LOADC.filter(x => (!p || x.pid === p) && (!k || x.k === k));
+  for (const td of $('wplb').querySelectorAll('td.sel')) td.classList.remove('sel');
+  $('wplb').querySelector(`td[data-p="${p || ''}"][data-k="${k}"]`)?.classList.add('sel');
+  if (!ls.length) { loadPick = null; $('wpldet').hidden = true; return; }
+  const when = !k ? 'all dates' : k === 'overdue' ? 'overdue' : k === 'later' ? 'after the 4 weeks' : k === 'nodate' ? 'no due date' : new Date(k + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+  $('wpldt').textContent = (p ? (procById(p) || {}).process : 'All processes') + ' · ' + when;
+  ls.sort((a, b) => String(a.w.due_date || '9999').localeCompare(String(b.w.due_date || '9999')) || a.w.id - b.w.id);
+  $('wpldb').innerHTML = ls.map(({w, o, h}) => `<tr><td>${woLink(w)}</td><td><b>${esc((procById(o.process_id) || {}).process)}</b></td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td><td class="n">${esc(fmtQty(w.qty))}</td>
+    <td class="nw">${esc(fmtDate(w.due_date))}</td><td>${esc(woStatName(w.status))}</td><td class="nw">${esc(woSo(w) || (woById(w.parent_work_order_id) || {}).wo_no || '')}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n"><b>${esc(fmtQty(r4(h)))}</b></td></tr>`).join('')
+    + `<tr class="tot"><td colspan="10"><b>Total</b></td><td class="n"><b>${esc(fmtQty(r4(ls.reduce((t, x) => t + x.h, 0))))}</b></td></tr>`;
+  $('wpldet').hidden = false;
+}
+$('wplb').addEventListener('click', e => { const td = e.target.closest('td.pick'); if (td) showLoadDetail(td.dataset.p ? Number(td.dataset.p) : null, td.dataset.k); });
+$('wplb').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const td = e.target.closest('td.pick'); if (td) showLoadDetail(td.dataset.p ? Number(td.dataset.p) : null, td.dataset.k); });
 // Materials still to issue on open works orders (bulk issue).
 function renderWoMat() {
   const q = $('wmq').value.trim().toLowerCase(), onlyShort = $('wmshort').checked, open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
