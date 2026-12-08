@@ -325,8 +325,6 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each works order's hours are shown on its due date (a weekend due date moves to the Friday before when showing working days). Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
-      <h3 class="wosub">Totals by process</h3>
-      <div class="scroll"><table class="stack wol"><thead><tr><th>Process</th><th class="n">Works orders</th><th class="n">Hours left</th><th class="n">Rate</th><th class="n">Cost</th></tr></thead><tbody id="woload"></tbody></table></div>
     </div>
     <div class="reg" id="v-womat" hidden>
       <div class="bhead"><h2>Materials &amp; movements</h2></div>
@@ -1537,14 +1535,6 @@ function renderLoad() {
   const sum = new Map(); for (const m of grid.values()) for (const [k, v] of m) sum.set(k, (sum.get(k) || 0) + v);
   $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id))).join('') + line('Total', sum, 'tot')
     : `<tr><td colspan="${cols.length + 2}" class="empty">No open process hours.</td></tr>`;
-  const open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
-  for (const o of WOP) { if (!open.has(o.work_order_id)) continue; const left = Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)); if (!left) continue;
-    const a = acc.get(o.process_id) || {h: 0, wos: new Set()}; a.h += left; a.wos.add(o.work_order_id); acc.set(o.process_id, a); }
-  const trows = procs.filter(p => acc.has(p.id)); let th = 0, tc = 0;
-  $('woload').innerHTML = trows.length ? trows.map(p => { const a = acc.get(p.id), c = a.h * Number(p.cost_per_hour || 0); th += a.h; tc += c;
-    return `<tr><td><b>${esc(p.process)}</b></td><td class="n">${a.wos.size}</td><td class="n">${esc(fmtQty(r4(a.h)))}</td><td class="n">${esc(gbp(p.cost_per_hour))}</td><td class="n">${esc(gbp(c))}</td></tr>`; }).join('')
-    + `<tr><td><b>Total</b></td><td></td><td class="n"><b>${esc(fmtQty(r4(th)))}</b></td><td></td><td class="n"><b>${esc(gbp(tc))}</b></td></tr>`
-    : '<tr><td colspan="5" class="empty">No open process hours.</td></tr>';
 }
 // Materials still to issue on open works orders, and works order movements.
 async function renderWoMat() {
