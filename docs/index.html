@@ -66,7 +66,7 @@ table.bt .bedit.sm{min-height:0;padding:1px 8px;font-size:12px;margin-left:6px;v
 td.mv{white-space:nowrap}td.mv button{min-height:40px;min-width:40px;padding:0;margin-right:4px}
 td.seq{color:var(--mute)}
 fieldset.block{display:block}
-table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none}table.blines td{vertical-align:middle}table.blines input{max-width:130px;min-height:40px}
+table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none}table.blines td{vertical-align:middle}table.blines input{max-width:130px;min-height:40px}table.blines .dseq,table.blines .dwait{max-width:5.5em}table.blines .delap{width:22px;height:22px;min-height:0}
 .addline{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:14px}.addline>label:nth-child(1){flex:0 1 180px}#bpickwrap,#bprocwrap{flex:1 1 240px}.addline>label:nth-child(4){flex:0 1 130px}.addline button{flex:0 0 auto}
 .np{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:4px;background:var(--bg)}
 .npgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 16px}
@@ -322,7 +322,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-woproc" hidden>
       <div class="bhead"><h2>Process load</h2></div>
-      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each works order's hours are shown on its due date (a weekend due date moves to the Friday before when showing working days). Overdue means the due date has passed. Later means after the 4 weeks.</p>
+      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each process's hours are shown on its planned date, worked back from the works order due date using the BOM steps, wait hours and elapsed hours (8 h a working day). Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <p class="sub">Click a value to see the works order lines behind it.</p>
@@ -385,7 +385,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="actions"><button type="button" class="primary" id="wviss">Issue materials</button></div>
       <h3 class="wosub">Processes</h3>
       <div class="scroll"><table class="stack wo">
-        <thead><tr><th class="n">#</th><th>Process</th><th class="n">Planned h</th><th class="n">Booked h</th><th class="n">Rate</th><th class="n">Planned cost</th><th class="n">Booked cost</th><th class="n">Book hours</th></tr></thead>
+        <thead><tr><th class="n">Step</th><th>Process</th><th>Planned date</th><th class="n">Wait h</th><th class="n">Planned h</th><th class="n">Booked h</th><th class="n">Rate</th><th class="n">Planned cost</th><th class="n">Booked cost</th><th class="n">Book hours</th></tr></thead>
         <tbody id="wvops"></tbody><tfoot id="wvopsf"></tfoot>
       </table></div>
       <div class="actions"><button type="button" class="primary" id="wvbook">Book hours</button></div>
@@ -569,7 +569,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <legend>BOM lines</legend>
         <div class="scroll">
           <table class="stack blines">
-            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th>Move</th><th></th></tr></thead>
+            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n" title="Process step: processes with the same step can run side by side">Step</th><th class="n" title="Hours to wait after this process before the next step (8 h = one working day)">Wait h</th><th title="The hours take calendar time (8 h a working day)">Elapsed</th><th>Move</th><th></th></tr></thead>
             <tbody id="blines"></tbody>
           </table>
         </div>
@@ -1475,7 +1475,7 @@ async function loadWos() {
   [WOST, WOS, WOM, WOP] = await Promise.all([api('work_order_status?select=code,name,sort_order,is_open&order=sort_order'),
     api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
     api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued&order=work_order_id,line_no'),
-    api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual&order=work_order_id,line_no')]);
+    api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no')]);
   WOST = WOST || []; WOS = WOS || []; WOM = WOM || []; WOP = WOP || [];
 }
 const loadSoh = async () => { SOH = await api('stock_on_hand?select=product_id,location_id,qty,variant_id') || []; };
@@ -1520,9 +1520,10 @@ function renderLoad() {
   LOADC = []; const put = (pid, k, h, w, o) => { const m = grid.get(pid) || new Map(); m.set(k, (m.get(k) || 0) + h); grid.set(pid, m); LOADC.push({pid, k, h, w, o}); };
   for (const w of WOS) { if (!woIsOpen(w)) continue;
     for (const o of WOP) { if (o.work_order_id !== w.id) continue; const left = Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)); if (!left) continue;
-      if (!w.due_date) { put(o.process_id, 'nodate', left, w, o); continue; }
-      if (w.due_date < today) { put(o.process_id, 'overdue', left, w, o); continue; }
-      let d = new Date(w.due_date + 'T12:00:00'); while (!work(d) && isoDay(d) > today) d = addDays(d, -1); // weekend due date: the working day before
+      const due = o.planned_date || w.due_date; // scheduled finish date of the process, else the works order due date
+      if (!due) { put(o.process_id, 'nodate', left, w, o); continue; }
+      if (due < today) { put(o.process_id, 'overdue', left, w, o); continue; }
+      let d = new Date(due + 'T12:00:00'); while (!work(d) && isoDay(d) > today) d = addDays(d, -1); // weekend due date: the working day before
       const k = isoDay(d); put(o.process_id, k > end ? 'later' : keys.includes(k) ? k : 'overdue', left, w, o); } }
   const cols = ['overdue', ...keys, 'later', 'nodate'];
   const weeks = []; for (const d of days) { const mon = isoDay(addDays(d, -((d.getDay() + 6) % 7))); const last = weeks[weeks.length - 1]; if (last && last.k === mon) last.n++; else weeks.push({k: mon, n: 1}); }
@@ -1652,10 +1653,10 @@ async function renderWoView() {
   $('wviss').disabled = closed || !$('wvmat').querySelector('.wvi');
   const ops = WOP.filter(o => o.work_order_id === w.id); let tp = 0, ta = 0, cp = 0, ca = 0;
   $('wvops').innerHTML = ops.length ? ops.map(o => { const pr = procById(o.process_id) || {}, rate = Number(pr.cost_per_hour || 0); tp += Number(o.hours_planned); ta += Number(o.hours_actual); cp += o.hours_planned * rate; ca += o.hours_actual * rate;
-    return `<tr><td class="n">${esc(o.line_no)}</td><td><b>${esc(pr.process || 'Process ' + o.process_id)}</b></td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n">${esc(gbp(pr.cost_per_hour))}</td><td class="n">${esc(gbp(o.hours_planned * rate))}</td><td class="n">${esc(gbp(o.hours_actual * rate))}</td>
+    return `<tr><td class="n">${esc(o.seq ?? o.line_no)}</td><td><b>${esc(pr.process || 'Process ' + o.process_id)}</b>${o.elapsed ? ' <span class="tag" title="Hours take calendar time">elapsed</span>' : ''}</td><td class="nw">${esc(o.planned_start && o.planned_start !== o.planned_date ? fmtDate(o.planned_start) + ' to ' + fmtDate(o.planned_date) : fmtDate(o.planned_date))}</td><td class="n">${Number(o.wait_hours) ? esc(fmtQty(o.wait_hours)) : ''}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n">${esc(gbp(pr.cost_per_hour))}</td><td class="n">${esc(gbp(o.hours_planned * rate))}</td><td class="n">${esc(gbp(o.hours_actual * rate))}</td>
       <td class="n"><input class="wvh" data-o="${esc(o.id)}" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Book hours"${closed ? ' disabled' : ''}></td></tr>`; }).join('')
-    : '<tr><td colspan="8" class="empty">No processes on this works order.</td></tr>';
-  $('wvopsf').innerHTML = ops.length ? `<tr><td></td><td><b>Total</b></td><td class="n"><b>${esc(fmtQty(r4(tp)))}</b></td><td class="n"><b>${esc(fmtQty(r4(ta)))}</b></td><td></td><td class="n"><b>${esc(gbp(cp))}</b></td><td class="n"><b>${esc(gbp(ca))}</b></td><td></td></tr>` : '';
+    : '<tr><td colspan="10" class="empty">No processes on this works order.</td></tr>';
+  $('wvopsf').innerHTML = ops.length ? `<tr><td></td><td><b>Total</b></td><td></td><td></td><td class="n"><b>${esc(fmtQty(r4(tp)))}</b></td><td class="n"><b>${esc(fmtQty(r4(ta)))}</b></td><td></td><td class="n"><b>${esc(gbp(cp))}</b></td><td class="n"><b>${esc(gbp(ca))}</b></td><td></td></tr>` : '';
   $('wvbook').disabled = closed || !ops.length;
   const left = r4(Math.max(0, Number(w.qty) - Number(w.qty_done)));
   $('wvcserwrap').hidden = !p.serialised; $('wvcq').value = p.serialised ? (left ? 1 : '') : (left || ''); $('wvcq').disabled = !!p.serialised || closed; $('wvcser').value = '';
@@ -1676,7 +1677,10 @@ const enteredBy = () => txtOrNull(localStorage.getItem('remrp_by'));
 async function woRefresh(msg, kind) { await Promise.all([loadWos(), loadSoh(), loadVariants()]); await renderWoView(); if (msg) wvmsg(msg, kind || 'ok'); }
 $('wvf').addEventListener('submit', async e => {
   e.preventDefault(); const w = woById(woView); if (!w) return; $('wvsave').disabled = true;
-  try { await api('work_order?id=eq.' + Number(w.id), {method: 'PATCH', body: {status: $('wvstatus').value, start_date: $('wvstart').value || null, due_date: $('wvdue').value || null, notes: txtOrNull($('wvnotes').value)}}); await woRefresh('Saved ' + w.wo_no + '.'); }
+  try { const due = $('wvdue').value || null, moved = due !== (w.due_date || null);
+    await api('work_order?id=eq.' + Number(w.id), {method: 'PATCH', body: {status: $('wvstatus').value, start_date: $('wvstart').value || null, due_date: due, notes: txtOrNull($('wvnotes').value)}});
+    if (moved) await api('rpc/schedule_work_order', {method: 'POST', body: {p_wo: w.id}}); // re-plan its processes (and start date) from the new due date
+    await woRefresh('Saved ' + w.wo_no + '.' + (moved ? ' Processes re-planned from the new due date; sub works orders keep their dates.' : '')); }
   catch (err) { wvmsg(woErr(err.message), 'err'); } finally { $('wvsave').disabled = false; }
 });
 $('wvdel').addEventListener('click', async () => { const w = woById(woView); if (!w || !confirm('Delete works order ' + w.wo_no + '? This cannot be undone.')) return;
@@ -1744,7 +1748,7 @@ const fmtQty = v => Number(v).toLocaleString('en-GB', {maximumFractionDigits: 4}
 const allowedKinds = parentCode => new Set(bomRules.filter(r => r.parent_type_code === parentCode).map(r => r.component_kind));
 function bmsg(t, k) { $('bmsg').textContent = t; $('bmsg').className = k || ''; }
 async function loadBom() {
-  const [rules, lines] = await Promise.all([api('bom_rule?select=parent_type_code,component_kind'), api('bom_line?select=id,parent_product_id,component_product_id,process_id,qty,sort_order&order=sort_order')]);
+  const [rules, lines] = await Promise.all([api('bom_rule?select=parent_type_code,component_kind'), api('bom_line?select=id,parent_product_id,component_product_id,process_id,qty,sort_order,seq,wait_hours,elapsed&order=sort_order')]);
   bomRules = rules || []; bomLines = lines || [];
   if (!procs.length) await loadProcs();
   bomLoaded = true;
@@ -1918,7 +1922,7 @@ function openBomEditor(fgId) {
   fillBomSelects();
   bomEdit = {fgId: fgId || null};
   const p = fgId ? byId(fgId) : null;
-  draft = fgId ? bomLines.filter(l => l.parent_product_id === fgId).map(l => ({component_product_id: l.component_product_id, process_id: l.process_id, qty: Number(l.qty)})) : [];
+  draft = fgId ? bomLines.filter(l => l.parent_product_id === fgId).map(l => ({component_product_id: l.component_product_id, process_id: l.process_id, qty: Number(l.qty), ...(l.process_id ? {seq: l.seq ?? l.sort_order * 10, wait_hours: Number(l.wait_hours || 0), elapsed: !!l.elapsed} : {})})) : [];
   $('btype').value = p ? p.product_type_id : (L.type.find(t => t.code === 'FG') || {}).id; $('btype').disabled = !!p;
   $('bfgwrap').hidden = !!fgId; bmsg('');
   parentTypeChanged(); $('bfg').value = '';
@@ -1936,9 +1940,10 @@ function renderDraft() {
     else ({name, desc, type, unit} = lineLabel(d));
     return `<tr data-i="${i}"><td class="n seq">${i + 1}</td><td><b>${esc(name)}</b> ${esc(desc)}</td><td><span class="tag">${esc(type)}</span></td>
       <td class="n"><input class="dq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(d.qty)}" aria-label="Qty"></td><td>${esc(unit)}</td>
+      ${d.process_id ? `<td class="n"><input class="dseq" type="number" min="0" max="32000" step="1" inputmode="numeric" value="${esc(d.seq ?? '')}" aria-label="Step"></td><td class="n"><input class="dwait" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(d.wait_hours || '')}" aria-label="Wait hours"></td><td><input class="delap" type="checkbox"${d.elapsed ? ' checked' : ''} aria-label="Elapsed"></td>` : '<td></td><td></td><td></td>'}
       <td class="mv"><button type="button" class="dup" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="ddn" aria-label="Move down"${i === draft.length - 1 ? ' disabled' : ''}>↓</button></td>
       <td><button type="button" class="drm" aria-label="Remove line">Remove</button></td></tr>`;
-  }).join('') : '<tr><td colspan="7" class="empty">No lines yet. Add items or processes below.</td></tr>';
+  }).join('') : '<tr><td colspan="10" class="empty">No lines yet. Add items or processes below.</td></tr>';
 }
 function kindChanged() {
   const k = $('bkind').value;
@@ -1986,6 +1991,7 @@ function addLine() {
     d = {new_product: np, qty};
   }
   if (hasLine(d)) { bmsg('That item is already on this BOM. Change its qty instead.', 'err'); return; }
+  if (d.process_id) Object.assign(d, {seq: draft.reduce((m, x) => Math.max(m, x.process_id ? Number(x.seq || 0) : 0), 0) + 10, wait_hours: 0, elapsed: false});
   draft.push(d); renderDraft(); bmsg('');
   $('bpick').value = ''; $('bqty').value = 1;
   if (k === 'new') { $('npdesc').value = ''; $('bkind').value = 'product'; kindChanged(); bmsg('Added ' + d.new_product.description + '. It gets its code when you save the BOM.', 'ok'); $('bpick').focus(); }
@@ -2009,6 +2015,8 @@ async function saveBom(e) {
   try {
     const id = await api('rpc/save_bom', {method: 'POST', body: {p: {fg, lines: draft}}});
     await api('product?select=id&id=eq.' + Number(id), {method: 'PATCH', body: extra}); await savePo(Number(id), bpo); await loadOptions();
+    for (const [i, d] of draft.entries()) if (d.process_id && (d.seq != null || d.wait_hours || d.elapsed)) // save_bom writes the lines in draft order (sort_order 1..n)
+      await api('bom_line?parent_product_id=eq.' + Number(id) + '&sort_order=eq.' + (i + 1), {method: 'PATCH', body: {seq: d.seq ?? null, wait_hours: Number(d.wait_hours || 0), elapsed: !!d.elapsed}});
     await loadItems(); await loadBom();
     bomEdit = null; show(); renderBomList();
     bomView = Number(id); renderBomList();
@@ -2023,7 +2031,7 @@ async function saveBom(e) {
 // Unsaved-changes guard for the BOM editor
 const BOM_FIELDS = ['btype', 'bfg', 'bsku', 'bstatus', 'bdesc', 'bgroup', 'buom', 'btracked', 'bserial', 'bph', 'bbatch', 'bnotes'];
 let bomSnap = '';
-const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), (poSync(BPO), BPO.draft.map(x => [x.option_group_id, x.required])), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.description, Number(document.querySelectorAll('#blines .dq')[i]?.value ?? d.qty)])]);
+const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), (poSync(BPO), BPO.draft.map(x => [x.option_group_id, x.required])), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.description, Number(document.querySelectorAll('#blines .dq')[i]?.value ?? d.qty), d.seq, d.wait_hours, d.elapsed])]);
 const bomDirty = () => !!bomEdit && bomState() !== bomSnap;
 function leaveChoice() {
   if (!bomDirty()) return 'leave';
@@ -2060,7 +2068,11 @@ $('blines').addEventListener('click', e => {
   [draft[i], draft[j]] = [draft[j], draft[i]]; renderDraft();
   const btn = $('blines').rows[j]?.querySelector(b.classList.contains('dup') ? '.dup' : '.ddn'); (btn && !btn.disabled ? btn : $('blines').rows[j]?.querySelector('.drm'))?.focus();
 });
-$('blines').addEventListener('change', e => { if (e.target.matches('.dq')) draft[Number(e.target.closest('tr').dataset.i)].qty = Number(e.target.value); });
+$('blines').addEventListener('change', e => { const d = draft[Number(e.target.closest('tr')?.dataset.i)]; if (!d) return;
+  if (e.target.matches('.dq')) d.qty = Number(e.target.value);
+  if (e.target.matches('.dseq')) d.seq = e.target.value.trim() === '' ? null : Math.round(Number(e.target.value));
+  if (e.target.matches('.dwait')) d.wait_hours = Number(e.target.value || 0);
+  if (e.target.matches('.delap')) d.elapsed = e.target.checked; });
 $('bf').addEventListener('submit', saveBom);
 $('bcancel').addEventListener('click', () => guardLeave(show));
 $('baddnew').addEventListener('click', addLine);
