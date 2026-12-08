@@ -116,7 +116,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 .count{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){tbody tr.flash{animation:fl 1.2s ease-out}@keyframes fl{from{background:var(--acc)}to{background:transparent}}}
-main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}#bhead th button,#phead th button{all:unset;cursor:pointer;font:inherit;color:inherit}#bhead th button:focus-visible,#phead th button:focus-visible{outline:2px solid currentColor;outline-offset:2px}#bhead th button::after,#phead th button::after{content:'';display:inline-block;width:1em;margin-left:2px}#bhead th[aria-sort=ascending] button::after,#phead th[aria-sort=ascending] button::after{content:'▲';font-size:.7em}#bhead th[aria-sort=descending] button::after,#phead th[aria-sort=descending] button::after{content:'▼';font-size:.7em}tr.kvar td{color:var(--mute);font-size:14px;padding-block:4px}tr.kvar td.sku{padding-left:22px}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.pmx td{padding-block:2px}table.pmx input{width:7em;text-align:right}table.pmx input.chg{border-color:var(--ink);background:#fffbe0}#pbnewcode{width:6.5em}#pbnewname{min-width:12em}#pbnewsort{width:5em}table.setup .pbc{width:6.5em}table.setup .pbn{min-width:12em}table.setup .pbs{width:5em}table.setup .pbdef{width:20px;height:20px;min-height:0 !important}table.setup .oc,#ognewcode,#ovnewcode{width:6.5em}table.setup .on,#ognewname,#ovnewname{min-width:12em}table.setup .os,#ognewsort,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}#ogsel{width:auto;min-width:14em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}.pvtools{align-items:flex-end}.pvtools label{flex:0 0 auto}.pvtools input,.pvtools select{flex:none;height:40px}#pvlabel{width:18em}#pvsort{width:5em}.pvtools button{height:40px}h3.wosub{margin:26px 0 6px;font-size:17px}table.wo input{width:6.5em;text-align:right}.wocard{margin:14px 0 0;padding:16px}a.wolink{white-space:nowrap}
+main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}#bhead th button,#phead th button{all:unset;cursor:pointer;font:inherit;color:inherit}#bhead th button:focus-visible,#phead th button:focus-visible{outline:2px solid currentColor;outline-offset:2px}#bhead th button::after,#phead th button::after{content:'';display:inline-block;width:1em;margin-left:2px}#bhead th[aria-sort=ascending] button::after,#phead th[aria-sort=ascending] button::after{content:'▲';font-size:.7em}#bhead th[aria-sort=descending] button::after,#phead th[aria-sort=descending] button::after{content:'▼';font-size:.7em}tr.kvar td{color:var(--mute);font-size:14px;padding-block:4px}tr.kvar td.sku{padding-left:22px}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.pmx td{padding-block:2px}table.pmx input{width:7em;text-align:right}table.pmx input.chg{border-color:var(--ink);background:#fffbe0}#pbnewcode{width:6.5em}#pbnewname{min-width:12em}#pbnewsort{width:5em}table.setup .pbc{width:6.5em}table.setup .pbn{min-width:12em}table.setup .pbs{width:5em}table.setup .pbdef{width:20px;height:20px;min-height:0 !important}table.setup .oc,#ovnewcode{width:6.5em}table.setup .on,#ovnewname{min-width:12em}table.setup .os,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}.pvtools{align-items:flex-end}.pvtools label{flex:0 0 auto}.pvtools input,.pvtools select{flex:none;height:40px}#pvlabel{width:18em}#pvsort{width:5em}.pvtools button{height:40px}h3.wosub{margin:26px 0 6px;font-size:17px}table.wo input{width:6.5em;text-align:right}.wocard{margin:14px 0 0;padding:16px}a.wolink{white-space:nowrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -159,15 +159,6 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
           <tfoot><tr><td><input id="ovnewcode" maxlength="12" placeholder="Code" aria-label="New value code"></td><td><input id="ovnewname" maxlength="60" placeholder="Name" aria-label="New value name"></td><td><input id="ovnewitem" list="rmitems" placeholder="Item SKU" aria-label="New value replacement item" autocomplete="off"></td><td class="n"><input id="ovnewsur" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="New value surcharge"></td><td class="n"><input id="ovnewsort" type="number" step="1" placeholder="0" aria-label="New value order"></td><td></td><td><button type="button" class="primary" id="ovadd">Add</button></td></tr></tfoot>
         </table></div>
         <datalist id="rmitems"></datalist>
-      </fieldset>
-      <fieldset class="dyn block" id="optfs" hidden>
-        <legend>Options</legend>
-        <div class="scroll"><table class="psup">
-          <thead><tr><th>Option group</th><th>Required</th><th></th></tr></thead>
-          <tbody id="porows"></tbody>
-        </table></div>
-        <button type="button" id="poadd">Add option group</button>
-        <p class="hint">Options are picked on the sales order line. Set up groups, values, surcharges and swaps in Setup.</p>
       </fieldset>
       <fieldset class="dyn">
         <legend>Cost (£)</legend>
@@ -546,15 +537,6 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <label id="bbatchwrap"><span class="lt">Batch qty <span class="req" id="bbatchreq" aria-hidden="true" hidden>*</span></span><input id="bbatch" type="number" min="0" step="0.001" inputmode="decimal"></label>
         <label class="wide" id="bnoteswrap">Notes <textarea id="bnotes" maxlength="2000"></textarea></label>
       </fieldset>
-      <fieldset class="block" id="boptfs" hidden>
-        <legend>Options</legend>
-        <div class="scroll"><table class="psup">
-          <thead><tr><th>Option group</th><th>Required</th><th></th></tr></thead>
-          <tbody id="bporows"></tbody>
-        </table></div>
-        <button type="button" id="bpoadd">Add option group</button>
-        <p class="hint">Options are picked on the sales order line. Set up groups, values, surcharges and swaps in Setup.</p>
-      </fieldset>
       <fieldset class="block">
         <legend>BOM lines</legend>
         <div class="scroll">
@@ -705,7 +687,6 @@ function edit(id) {
   psDraft = (PS || []).filter(x => x.product_id === id).sort((a, b) => b.is_default - a.is_default || a.id - b.id).map(x => ({...x})); renderPs();
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
   $('tracked').value = i.tracked === false ? 'N' : 'Y'; $('serialised').value = i.serialised ? 'Y' : 'N'; $('mto').value = i.make_to_order ? 'Y' : 'N'; $('placeholder').value = i.is_placeholder ? 'Y' : 'N';
-  PO.draft = POG.filter(x => x.product_id === id).map(x => ({...x})); renderPo();
   applyTypeRules(); pvmsg(''); renderOptions();
   $('ftitle').textContent = 'Edit ' + i.sku;
   $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
@@ -714,7 +695,7 @@ function edit(id) {
   say(''); $('lmsg').textContent = ''; show(); $('description').focus();
 }
 function reset() {
-  editId = null; $('f').reset(); psDraft = []; renderPs(); PO.draft = []; renderPo(); renderOptions();
+  editId = null; $('f').reset(); psDraft = []; renderPs(); renderOptions();
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   applyTypeRules();
   skuNew($('sku'), $('type').value);
@@ -738,7 +719,7 @@ async function save(e) {
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
       batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
   } catch (err) { say(err.message, 'err'); return; }
-  let ps, po; try { ps = psCollect(); po = poCollect(); } catch (err) { say(err.message, 'err'); return; }
+  let ps; try { ps = psCollect(); } catch (err) { say(err.message, 'err'); return; }
   $('save').disabled = true; say('Saving…');
   try {
     const r = editId == null ? await api('product?select=id,sku', {method: 'POST', body: v}) : await api('product?select=id,sku&id=eq.' + Number(editId), {method: 'PATCH', body: v});
@@ -884,13 +865,12 @@ $('psadd').addEventListener('click', () => { psSync(); psDraft.push({supplier_id
 $('psrows').addEventListener('click', e => { if (!e.target.closest('.psrm')) return; psSync(); const i = Number(e.target.closest('tr').dataset.i); const wasDef = psDraft[i].is_default; psDraft.splice(i, 1); if (wasDef && psDraft.length) psDraft[0].is_default = true; renderPs(); });
 $('psrows').addEventListener('input', psCostLink);
 $('psrows').addEventListener('change', psCostLink);
-// ---- Options: groups, values (surcharge), swaps; groups offered per made-to-order FG ----
-let OG = [], OV = [], OSW = [], POG = [], ogSel = null, phSel = null;
+// ---- Options: each option group belongs to a placeholder item (option code); values carry a surcharge and a swap item ----
+let OG = [], OV = [], OSW = [], ogSel = null, phSel = null;
 async function loadOptions() {
-  [OG, OV, OSW, POG] = await Promise.all([api('option_group?select=id,code,name,sort_order,active,placeholder_product_id&order=sort_order,code'),
+  [OG, OV, OSW] = await Promise.all([api('option_group?select=id,code,name,sort_order,active,placeholder_product_id&order=sort_order,code'),
     api('option_value?select=id,option_group_id,code,name,surcharge,sort_order,active&order=sort_order,code'),
-    api('option_swap?select=id,option_value_id,placeholder_product_id,product_id&order=id'),
-    api('product_option_group?select=id,product_id,option_group_id,required,sort_order&order=sort_order,id')]);
+    api('option_swap?select=id,option_value_id,placeholder_product_id,product_id&order=id')]);
 }
 const ogName = id => (OG.find(g => g.id === id) || {}).name || '';
 // Options offered on an item: every active option group whose option code (placeholder item) appears anywhere in its BOM tree. All are required.
@@ -898,32 +878,6 @@ function prodGroups(pid) {
   if (!bomLoaded) return [];
   const seen = new Set(), walk = (id, d) => { for (const l of bomOf(id)) { const c = l.component_product_id; if (!c || seen.has(c)) continue; seen.add(c); if (d < 12) walk(c, d + 1); } }; walk(pid, 0);
   return OG.filter(g => g.active && g.placeholder_product_id && seen.has(g.placeholder_product_id)).map(g => ({option_group_id: g.id, required: true, sort_order: g.sort_order, id: g.id}));
-}
-const PO = {rows: 'porows', fs: 'optfs', add: 'poadd', draft: []}, BPO = {rows: 'bporows', fs: 'boptfs', add: 'bpoadd', draft: []};
-function renderPo(c = PO) {
-  if (!c.draft.length) { $(c.rows).innerHTML = '<tr><td colspan="3" class="empty">No options. Use Add option group.</td></tr>'; return; }
-  $(c.rows).innerHTML = c.draft.map((x, i) => `<tr data-i="${i}">
-    <td><select class="pog" aria-label="Option group"><option value="">Choose…</option>${OG.filter(g => g.active || g.id === x.option_group_id).map(g => `<option value="${esc(g.id)}"${g.id === x.option_group_id ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></td>
-    <td><select class="poreq" aria-label="Required">${yn(x.required)}</select></td>
-    <td><button type="button" class="porm">Remove</button></td></tr>`).join('');
-}
-function poSync(c = PO) { for (const tr of $(c.rows).querySelectorAll('tr[data-i]')) { const x = c.draft[Number(tr.dataset.i)]; x.option_group_id = idOrNull(tr.querySelector('.pog').value); x.required = tr.querySelector('.poreq').value === 'Y'; } }
-function poCollect(c = PO) {
-  if ($(c.fs).hidden) return null;
-  poSync(c);
-  const rows = c.draft.filter(x => x.option_group_id).map((x, i) => ({...x, sort_order: i + 1}));
-  const ids = rows.map(x => x.option_group_id); if (new Set(ids).size !== ids.length) throw new Error('Each option group can only be listed once.');
-  return rows;
-}
-async function savePo(pid, rows) {
-  const old = POG.filter(x => x.product_id === pid);
-  for (const o of old) if (rows === null || !rows.some(x => x.id === o.id)) await api('product_option_group?id=eq.' + o.id, {method: 'DELETE'});
-  for (const x of rows || []) { const b = {option_group_id: x.option_group_id, required: x.required, sort_order: x.sort_order};
-    if (x.id) await api('product_option_group?id=eq.' + x.id, {method: 'PATCH', body: b}); else await api('product_option_group', {method: 'POST', body: {...b, product_id: pid}}); }
-}
-for (const c of [PO, BPO]) {
-  $(c.add).addEventListener('click', () => { poSync(c); c.draft.push({option_group_id: null, required: true}); renderPo(c); $(c.rows).querySelector('tr:last-child .pog').focus(); });
-  $(c.rows).addEventListener('click', e => { if (!e.target.closest('.porm')) return; poSync(c); c.draft.splice(Number(e.target.closest('tr').dataset.i), 1); renderPo(c); });
 }
 // Setup: selling price bands and the price matrix (FG x band)
 let PB = [], PP = [];
@@ -1870,7 +1824,7 @@ function renderBomView() {
   if (fieldOn('is_placeholder', c)) f.push(['Placeholder', yesno(p.is_placeholder)]);
   if (fieldOn('make_to_order', c)) f.push(['Made to order', yesno(p.make_to_order)]);
   if (fieldOn('batch_qty', c)) f.push(['Batch qty', p.batch_qty == null ? '' : fmtQty(p.batch_qty)]);
-  if (fieldOn('options', c)) { const gs = prodGroups(p.id); f.push(['Options', gs.length ? gs.map(g => ogName(g.option_group_id) + (g.required ? '' : ' (optional)')).join(', ') : 'None']); }
+  { const gs = prodGroups(p.id); if (gs.length) f.push(['Options', gs.map(g => ogName(g.option_group_id)).join(', ')]); }
   if (fieldOn('notes', c) && p.notes) f.push(['Notes', p.notes]);
   $('bvcard').innerHTML = `<dl>${f.map(([k, v]) => `<div${k === 'Description' || k === 'Options' || k === 'Notes' ? ' class="wide"' : ''}><dt>${esc(k)}</dt><dd>${esc(v ?? '')}</dd></div>`).join('')}</dl><p class="hint">Qty in the BOM multiplies the item's unit of measure. Use Edit BOM to change the item or its lines.</p>`;
   $('btree').innerHTML = treeHtml(p.id, new Set([p.id]));
@@ -1895,7 +1849,7 @@ function parentTypeChanged() {
   const code = parentCode(), kinds = allowedKinds(code);
   if (bomEdit && !bomEdit.fgId && !$('bfg').value) skuNew($('bsku'), $('btype').value);
   $('bgroupwrap').hidden = !fieldOn('product_group_id', code); if ($('bgroupwrap').hidden) $('bgroup').value = '';
-  $('bserialwrap').hidden = !fieldOn('serialised', code); $('bphwrap').hidden = !fieldOn('is_placeholder', code); $('boptfs').hidden = true; // options now come from option codes in the BOM (Setup > Options)
+  $('bserialwrap').hidden = !fieldOn('serialised', code); $('bphwrap').hidden = !fieldOn('is_placeholder', code);
   const tl = (L.type.find(t => t.code === code) || {}).label || code;
   $('bnp').hidden = true;
   $('nptype').innerHTML = opt(L.type.filter(t => kinds.has(t.code)), 'label', 'Choose…');
@@ -1923,7 +1877,6 @@ function setFg(p) {
   $('bsku').value = p ? p.sku : ''; if (p) { $('bsku').readOnly = false; $('bsku').placeholder = ''; } else skuNew($('bsku'), $('btype').value); $('bdesc').value = p ? p.description : ''; $('bnotes').value = p ? (p.notes || '') : ''; $('bnoteswrap').hidden = !fieldOn('notes', parentCode()); if ($('bnoteswrap').hidden) $('bnotes').value = '';
   $('bgroup').value = p && p.product_group_id && fieldOn('product_group_id', parentCode()) ? p.product_group_id : ''; $('bgroupwrap').hidden = !fieldOn('product_group_id', parentCode()); $('buom').value = p ? p.product_uom_id : '';
   $('btracked').value = p && p.tracked === false ? 'N' : 'Y'; $('bserial').value = p && p.serialised ? 'Y' : 'N'; $('bph').value = p && p.is_placeholder ? 'Y' : 'N';
-  BPO.draft = p ? POG.filter(x => x.product_id === p.id).map(x => ({...x})) : []; renderPo(BPO);
   $('bbatch').value = p && p.batch_qty != null ? Number(p.batch_qty) : '';
   const active = L.status.find(s => s.code === '1'); $('bstatus').value = p ? p.product_status_id : (active ? active.id : '');
 }
@@ -2061,7 +2014,6 @@ async function saveBom(e) {
   if (!$('bbatchreq').hidden && batch == null) miss.push('batch qty');
   if (miss.length) { bmsg('Please fill in: ' + miss.join(', ') + '.', 'err'); return; }
   if (!draft.length) { bmsg('Add at least one line.', 'err'); return; }
-  let bpo; try { bpo = poCollect(BPO); } catch (err) { bmsg(err.message, 'err'); return; }
   const extra = {serialised: !$('bserialwrap').hidden && $('bserial').value === 'Y', is_placeholder: $('bphwrap').hidden ? null : $('bph').value === 'Y'};
   for (const el of document.querySelectorAll('#blines .dq')) { const n = Number(el.value); if (!(n > 0)) { bmsg('Every qty must be more than zero.', 'err'); el.focus(); return; } const tr = el.closest('tr'); DR[tr.dataset.n][Number(tr.dataset.i)].qty = n; }
   $('bsave').disabled = true; bmsg('Saving…');
@@ -2084,7 +2036,7 @@ async function saveBom(e) {
 // Unsaved-changes guard for the BOM editor
 const BOM_FIELDS = ['btype', 'bfg', 'bsku', 'bstatus', 'bdesc', 'bgroup', 'buom', 'btracked', 'bserial', 'bph', 'bbatch', 'bnotes'];
 let bomSnap = '';
-const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), (poSync(BPO), BPO.draft.map(x => [x.option_group_id, x.required])), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.description, d.qty, d.wait_hours, d.elapsed]), JSON.stringify(DR)]);
+const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.description, d.qty, d.wait_hours, d.elapsed]), JSON.stringify(DR)]);
 const bomDirty = () => !!bomEdit && bomState() !== bomSnap;
 function leaveChoice() {
   if (!bomDirty()) return 'leave';
