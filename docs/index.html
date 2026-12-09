@@ -330,7 +330,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="tools"><input id="woq" type="search" placeholder="Search WO no., SKU, description or sales order" aria-label="Search works orders"><select id="wostat" aria-label="Status"></select><label class="showoff"><input type="checkbox" id="woall"> Show sub and stock works orders</label></div>
       <div class="count"><span id="wocount"></span><span id="womsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>WO no.</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Done</th><th>Status</th><th title="Latest start to finish by the due date">Latest start</th><th>Due</th><th>Sales order</th><th>For WO</th><th class="n">Hours left</th></tr></thead>
+        <thead><tr><th>WO no.</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Done</th><th>Status</th><th title="The date you plan to start">Planned start</th><th title="Latest start to finish by the due date">Latest start</th><th>Due</th><th>Sales order</th><th>For WO</th><th class="n">Hours left</th></tr></thead>
         <tbody id="worows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
@@ -389,7 +389,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
           <legend>Details</legend>
           <label>Status <select id="wvstatus"></select></label>
           <label>Latest start <input id="wvlatest" readonly title="Calculated: the last day this works order can start and still be finished (process hours plus buffers) by its due date"></label>
-          <label>Start date <input id="wvstart" type="date"></label>
+          <label>Planned start <input id="wvstart" type="date" title="The date you plan to start this works order. Leave blank to use the latest start."></label>
           <label>Due date <input id="wvdue" type="date"></label>
           <label>Qty <input id="wvqty" readonly></label>
           <label>Done <input id="wvdone" readonly></label>
@@ -1490,9 +1490,9 @@ function renderWos() {
   $('wocount').textContent = `${list.length} of ${WOS.length} works order${WOS.length === 1 ? '' : 's'}`;
   $('worows').innerHTML = list.length ? list.map(w => { const par = woById(w.parent_work_order_id);
     return `<tr data-id="${esc(w.id)}" tabindex="0" class="${woIsOpen(w) ? '' : 'off'}"><td class="sku">${esc(w.wo_no)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td>
-      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDate(w.latest_start))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
+      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw${w.start_date && w.latest_start && w.start_date > w.latest_start && woIsOpen(w) ? ' late' : ''}">${esc(fmtDate(w.start_date))}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDate(w.latest_start))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
       <td class="nw">${esc(woSo(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
-    : `<tr><td colspan="11" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
+    : `<tr><td colspan="12" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
 }
 // Availability: process.hours_per_day on Mon-Fri (0 at weekends), overridden per day by process_availability.
 let AVP = [], AVO = [];
