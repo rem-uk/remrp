@@ -1734,7 +1734,7 @@ const fmtQty = v => Number(v).toLocaleString('en-GB', {maximumFractionDigits: 4}
 const allowedKinds = parentCode => new Set(bomRules.filter(r => r.parent_type_code === parentCode).map(r => r.component_kind));
 function bmsg(t, k) { $('bmsg').textContent = t; $('bmsg').className = k || ''; }
 async function loadBom() {
-  const [rules, lines] = await Promise.all([api('bom_rule?select=parent_type_code,component_kind,max_count'), api('bom_line?select=id,parent_product_id,component_product_id,process_id,qty,sort_order,seq,wait_hours,elapsed&order=sort_order')]);
+  const [rules, lines] = await Promise.all([api('bom_rule?select=parent_type_code,component_kind,max_count'), api('bom_line?select=id,parent_product_id,component_product_id,process_id,qty,sort_order,wait_hours,elapsed&order=sort_order')]);
   bomRules = rules || []; bomLines = lines || [];
   if (!procs.length) await loadProcs();
   bomLoaded = true;
@@ -1811,7 +1811,7 @@ function buildTime(id, mult = 1, seen = new Set([id])) {
   for (const b of ls) { if (!b.component_product_id) continue; let cid = b.component_product_id; const c = byId(cid); if (isOpt(c)) cid = defVariant(cid);
     if (!cid || seen.has(cid) || !hasBom(cid)) continue; const t = buildTime(cid, mult * Number(b.qty), new Set([...seen, cid])); if (t.h > sub.h) sub = t; }
   const steps = new Map();
-  for (const b of ls) { if (!b.process_id) continue; const k = b.seq ?? (b.sort_order || 0) * 10, run = Number(b.qty) * mult / bq, buf = Number(b.wait_hours || 0);
+  for (const b of ls) { if (!b.process_id) continue; const k = (b.sort_order || 0) * 10, run = Number(b.qty) * mult / bq, buf = Number(b.wait_hours || 0);
     const cur = steps.get(k); if (!cur || run + buf > cur.run + cur.buf) steps.set(k, {run, buf}); }
   let run = sub.run, buf = sub.buf; for (const x of steps.values()) { run += x.run; buf += x.buf; }
   return {h: run + buf, run, buf};

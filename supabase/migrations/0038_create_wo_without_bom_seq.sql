@@ -1,0 +1,1 @@
+-- Live: remrp_create_wo_without_bom_seq (create_work_order uses sort_order*10 for operation seq). Then James runs sql/cleanup_old_groups_and_bom_seq.sql.
