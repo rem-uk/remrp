@@ -342,7 +342,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-woproc" hidden>
       <div class="bhead"><h2>Process load</h2></div>
-      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the buffer after it (8 h a working day). Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
+      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the buffer after it (8 h a working day), then moved to the works order's planned start if that differs from its latest start. Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <p class="sub">Click a value to see the works order lines behind it.</p>
@@ -1483,6 +1483,13 @@ function showWo() {
   else if (v == null) renderWos(); else if (v > 0) renderWoView();
 }
 // Latest start has passed and the works order hasn't started yet.
+// Planned start moves a works order's processes: shift each scheduled date by the working days between latest start and planned start.
+const isWd = d => d.getDay() > 0 && d.getDay() < 6;
+function wdDiff(a, b) { if (!a || !b || a === b) return 0; const sgn = b > a ? 1 : -1; let d = new Date(a + 'T12:00:00'), n = 0; const end = b;
+  while (isoDay(d) !== end) { d.setDate(d.getDate() + sgn); if (isWd(d)) n += sgn; if (Math.abs(n) > 400) break; } return n; }
+function wdShift(day, n) { if (!day || !n) return day; const d = new Date(day + 'T12:00:00'), sgn = n > 0 ? 1 : -1; let k = Math.abs(n); while (k) { d.setDate(d.getDate() + sgn); if (isWd(d)) k--; } return isoDay(d); }
+const woShift = w => w.start_date && w.latest_start ? wdDiff(w.latest_start, w.start_date) : 0;
+const opDate = (w, o, f = 'planned_date') => wdShift(o[f], woShift(w));
 const lateStart = w => !!w.latest_start && ['PLAN', 'REL'].includes(w.status) && w.latest_start < isoDay(new Date());
 function renderWos() {
   const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value;
@@ -1550,7 +1557,7 @@ function renderLoad() {
   LOADC = []; const put = (pid, k, h, w, o) => { const m = grid.get(pid) || new Map(); m.set(k, (m.get(k) || 0) + h); grid.set(pid, m); LOADC.push({pid, k, h, w, o}); };
   for (const w of WOS) { if (!woIsOpen(w)) continue;
     for (const o of WOP) { if (o.work_order_id !== w.id) continue; const left = Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)); if (!left) continue;
-      const due = o.planned_date || w.due_date; // scheduled finish date of the process, else the works order due date
+      const due = o.planned_date ? opDate(w, o) : w.due_date; // scheduled finish date of the process (moved by the planned start), else the works order due date
       if (!due) { put(o.process_id, 'nodate', left, w, o); continue; }
       if (due < today) { put(o.process_id, 'overdue', left, w, o); continue; }
       let d = new Date(due + 'T12:00:00'); while (!work(d) && isoDay(d) > today) d = addDays(d, -1); // weekend due date: the working day before
@@ -1683,7 +1690,7 @@ async function renderWoView() {
   $('wviss').disabled = closed || !$('wvmat').querySelector('.wvi');
   const ops = WOP.filter(o => o.work_order_id === w.id); let tp = 0, ta = 0, cp = 0, ca = 0;
   $('wvops').innerHTML = ops.length ? ops.map(o => { const pr = procById(o.process_id) || {}, rate = Number(pr.cost_per_hour || 0); tp += Number(o.hours_planned); ta += Number(o.hours_actual); cp += o.hours_planned * rate; ca += o.hours_actual * rate;
-    return `<tr><td class="n">${esc(o.seq ?? o.line_no)}</td><td><b>${esc(pr.process || 'Process ' + o.process_id)}</b>${o.elapsed ? ' <span class="tag" title="Hours run on their own (for example curing)">elapsed</span>' : ''}</td><td class="nw">${esc(o.planned_start && o.planned_start !== o.planned_date ? fmtDate(o.planned_start) + ' to ' + fmtDate(o.planned_date) : fmtDate(o.planned_date))}</td><td class="n">${Number(o.wait_hours) ? esc(fmtQty(o.wait_hours)) : ''}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n">${esc(gbp(pr.cost_per_hour))}</td><td class="n">${esc(gbp(o.hours_planned * rate))}</td><td class="n">${esc(gbp(o.hours_actual * rate))}</td>
+    return `<tr><td class="n">${esc(o.seq ?? o.line_no)}</td><td><b>${esc(pr.process || 'Process ' + o.process_id)}</b>${o.elapsed ? ' <span class="tag" title="Hours run on their own (for example curing)">elapsed</span>' : ''}</td><td class="nw">${esc(o.planned_start && o.planned_start !== o.planned_date ? fmtDate(opDate(w, o, 'planned_start')) + ' to ' + fmtDate(opDate(w, o)) : fmtDate(opDate(w, o)))}</td><td class="n">${Number(o.wait_hours) ? esc(fmtQty(o.wait_hours)) : ''}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n">${esc(gbp(pr.cost_per_hour))}</td><td class="n">${esc(gbp(o.hours_planned * rate))}</td><td class="n">${esc(gbp(o.hours_actual * rate))}</td>
       <td class="n"><input class="wvh" data-o="${esc(o.id)}" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Book hours"${closed ? ' disabled' : ''}></td></tr>`; }).join('')
     : '<tr><td colspan="10" class="empty">No processes on this works order.</td></tr>';
   $('wvopsf').innerHTML = ops.length ? `<tr><td></td><td><b>Total</b></td><td></td><td></td><td class="n"><b>${esc(fmtQty(r4(tp)))}</b></td><td class="n"><b>${esc(fmtQty(r4(ta)))}</b></td><td></td><td class="n"><b>${esc(gbp(cp))}</b></td><td class="n"><b>${esc(gbp(ca))}</b></td><td></td></tr>` : '';

@@ -1,0 +1,1 @@
+-- Live: remrp_planned_start_defaults_to_latest + remrp_planned_start_existing_wos. start_date (planned start) defaults to and follows latest_start unless changed; open WOs reset to latest start.
