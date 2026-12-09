@@ -1806,13 +1806,14 @@ function flowNode(id, seen, qty) {
 }
 // End-to-end build time for `mult` units, as the scheduler plans it: sub items first (longest one wins),
 // then this item's processes by step (side-by-side processes: longest wins), each = run hours + buffer after it.
+// Batch items run whole batches, as works orders plan them.
 function buildTime(id, mult = 1, seen = new Set([id])) {
   const ls = bomOf(id), bq = batchOf(byId(id));
   let sub = {h: 0, run: 0, buf: 0};
   for (const b of ls) { if (!b.component_product_id) continue; let cid = b.component_product_id; const c = byId(cid); if (isOpt(c)) cid = defVariant(cid);
     if (!cid || seen.has(cid) || !hasBom(cid)) continue; const t = buildTime(cid, mult * Number(b.qty), new Set([...seen, cid])); if (t.h > sub.h) sub = t; }
   const steps = new Map();
-  for (const b of ls) { if (!b.process_id) continue; const k = (b.sort_order || 0) * 10, run = Number(b.qty) * mult / bq, buf = Number(b.wait_hours || 0);
+  for (const b of ls) { if (!b.process_id) continue; const k = (b.sort_order || 0) * 10, run = Number(b.qty) * (bq > 1 ? Math.ceil(mult / bq - 1e-9) : mult), buf = Number(b.wait_hours || 0);
     const cur = steps.get(k); if (!cur || run + buf > cur.run + cur.buf) steps.set(k, {run, buf}); }
   let run = sub.run, buf = sub.buf; for (const x of steps.values()) { run += x.run; buf += x.buf; }
   return {h: run + buf, run, buf};

@@ -1,0 +1,1 @@
+-- Live: remrp_wo_hours_whole_batches. create_work_order plans process hours for whole batches (ceil(qty/batch_qty) x batch hours) on MI batch items; existing PLAN WOs fixed and re-planned.
