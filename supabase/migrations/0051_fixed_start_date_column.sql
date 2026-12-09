@@ -1,0 +1,5 @@
+-- Mirror of live migration remrp_fixed_start_date_column (2026-12-09).
+-- work_order.fixed_start = the day chosen by hand (null = auto). plan_work_order sets fixed_start = p_from, uses
+-- children's fixed_start, and sets start_date = first day with planned hours (incl. kept frozen-day hours).
+-- replan_all_work_orders plans fixed_start WOs first (from fixed_start), then auto top-level WOs.
+-- Availability save on the page now calls replan_all_work_orders.

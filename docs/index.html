@@ -1493,7 +1493,7 @@ const sohTotal = pid => SOH.filter(x => x.product_id === pid).reduce((t, x) => t
 const woLink = w => `<a href="#works" class="wolink" data-wo="${esc(w.id)}">${esc(w.wo_no)}</a>`;
 async function loadWos() {
   [WOST, WOS, WOM, WOP, WOL] = await Promise.all([api('work_order_status?select=code,name,sort_order,is_open&order=sort_order'),
-    api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,start_fixed,latest_start,planned_end,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
+    api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,start_fixed,fixed_start,latest_start,planned_end,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
     api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued&order=work_order_id,line_no'),
     api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no'),
     api('wo_op_load?select=operation_id,day,hours&hours=gt.0&order=day').catch(() => [])]);
@@ -1582,7 +1582,8 @@ $('wasave').addEventListener('click', async () => {
       if (n === avStd(p, d)) del.push(el); else up.push({process_id: p.id, day: el.dataset.d, hours: n}); }
     if (up.length) await api('process_availability?on_conflict=process_id,day', {method: 'POST', body: up, prefer: 'resolution=merge-duplicates'});
     for (const el of del) await api('process_availability?process_id=eq.' + Number(el.dataset.p) + '&day=eq.' + el.dataset.d, {method: 'DELETE'});
-    await loadAvail(); wamsg('Saved ' + (std.length + cells.length) + ' change' + (std.length + cells.length === 1 ? '' : 's') + '.', 'ok');
+    let rp = ''; try { await api('rpc/replan_all_work_orders', {method: 'POST', body: {}}); rp = ' Works orders re-planned to use the new hours.'; } catch (e2) { rp = ' Could not re-plan works orders: use Re-plan all on Processes.'; }
+    await loadAvail(); wamsg('Saved ' + (std.length + cells.length) + ' change' + (std.length + cells.length === 1 ? '' : 's') + '.' + rp, 'ok');
   } catch (err) { wamsg('Could not save: ' + String(err.message).slice(0, 200), 'err'); } finally { $('wasave').disabled = false; }
 });
 // Process load: hours left per open works order operation, placed on its due date.
@@ -1740,7 +1741,7 @@ async function renderWoView() {
   $('wvtitle').textContent = 'Works order ' + w.wo_no;
   $('wvsub').innerHTML = esc(woItemCode(w) + ' · ' + woItemDesc(w)) + ` · <span class="tag">${esc(p.type_code)}</span>` + (so ? ' · for sales order ' + esc(so) + ' line ' + esc(w.sales_order_line.line_no) : '') + (par ? ' · for works order ' + woLink(par) : '');
   $('wvstatus').innerHTML = WOST.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join(''); $('wvstatus').value = w.status;
-  $('wvlatest').value = w.latest_start ? fmtDate(w.latest_start) : ''; $('wvlatest').classList.toggle('late', lateStart(w)); $('wvstart').value = w.start_date || ''; $('wvend').value = w.planned_end ? fmtDate(w.planned_end) : ''; $('wvend').classList.toggle('late', lateEnd(w)); $('wvdue').value = w.due_date || ''; $('wvqty').value = fmtQty(w.qty) + ' ' + (p.uom || ''); $('wvdone').value = fmtQty(w.qty_done); $('wvnotes').value = w.notes || '';
+  $('wvlatest').value = w.latest_start ? fmtDate(w.latest_start) : ''; $('wvlatest').classList.toggle('late', lateStart(w)); $('wvstart').value = w.fixed_start || w.start_date || ''; $('wvend').value = w.planned_end ? fmtDate(w.planned_end) : ''; $('wvend').classList.toggle('late', lateEnd(w)); $('wvdue').value = w.due_date || ''; $('wvqty').value = fmtQty(w.qty) + ' ' + (p.uom || ''); $('wvdone').value = fmtQty(w.qty_done); $('wvnotes').value = w.notes || '';
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join('');
   const main = (LOCS.find(l => l.code === 'MAIN') || LOCS[0] || {}).id;
   const keepI = $('wvissloc').value, keepC = $('wvcloc').value; $('wvissloc').innerHTML = lo; $('wvcloc').innerHTML = lo;
@@ -1785,7 +1786,7 @@ const enteredBy = () => txtOrNull(localStorage.getItem('remrp_by'));
 async function woRefresh(msg, kind) { await Promise.all([loadWos(), loadSoh(), loadVariants()]); await renderWoView(); if (msg) wvmsg(msg, kind || 'ok'); }
 $('wvf').addEventListener('submit', async e => {
   e.preventDefault(); const w = woById(woView); if (!w) return; $('wvsave').disabled = true;
-  try { const due = $('wvdue').value || null, moved = due !== (w.due_date || null), st = $('wvstart').value || null, restart = st !== (w.start_date || null);
+  try { const due = $('wvdue').value || null, moved = due !== (w.due_date || null), st = $('wvstart').value || null, restart = st !== (w.fixed_start || w.start_date || null);
     await api('work_order?id=eq.' + Number(w.id), {method: 'PATCH', body: {status: $('wvstatus').value, due_date: due, notes: txtOrNull($('wvnotes').value)}});
     if (moved) await api('rpc/reschedule_work_order_tree', {method: 'POST', body: {p_wo: w.id}}); // latest start of it and its sub works orders from the new due date
     if (restart) await api('rpc/plan_work_order', {method: 'POST', body: {p_wo: w.id, p_from: st}}); // manual planned start (blank = auto, earliest with capacity)
