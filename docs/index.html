@@ -874,7 +874,7 @@ $('psrows').addEventListener('click', e => { if (!e.target.closest('.psrm')) ret
 $('psrows').addEventListener('input', psCostLink);
 $('psrows').addEventListener('change', psCostLink);
 // ---- Options: each option group belongs to an option code (OPT item); values carry a surcharge and a swap item ----
-let OG = [], OV = [], OSW = [], ogSel = null, phSel = null;
+let OG = [], OV = [], OSW = [], phSel = null;
 async function loadOptions() {
   [OG, OV, OSW] = await Promise.all([api('option_group?select=id,code,name,sort_order,active,placeholder_product_id&order=sort_order,code'),
     api('option_value?select=id,option_group_id,code,name,surcharge,sort_order,active&order=sort_order,code'),
@@ -949,14 +949,14 @@ function fgsUsing(pid) { return items.filter(i => i.type_code === 'FG' && (() =>
 function renderOptions() {
   const ph = editId != null ? byId(editId) || items.find(x => x.id === editId) : null;
   $('pvfs').hidden = !isOpt(ph); if ($('pvfs').hidden) { phSel = null; return; }
-  phSel = ph.id; const grp = phGroup(phSel); ogSel = grp ? grp.id : null;
+  phSel = ph.id; const grp = phGroup(phSel);
   $('pvlabel').value = grp ? grp.name : ph.description; $('pvsort').value = grp ? grp.sort_order : 0; $('pvact').innerHTML = yn(grp ? grp.active : true);
   if (!bomLoaded) loadBom().then(() => { if (phSel === ph.id) renderOptions(); }).catch(() => {});
   const fgs = bomLoaded ? fgsUsing(phSel) : null;
   const dv = byId(defVariant(phSel)), dc = dv ? productCost(dv.id) : null;
   $('pvinfo').textContent = (fgs == null ? '' : fgs.length ? 'Used in ' + fgs.length + ' FG' + (fgs.length === 1 ? '' : 's') + ': ' + fgs.map(f => f.sku).join(', ') + '. ' : 'Not in any FG BOM yet. ')
     + (dv ? 'Cost ' + gbp(dc) + ', from the default variant (lowest order): ' + dv.sku + '.' : 'No cost yet: add a variant with a replacement item.');
-  const vals = ogSel ? OV.filter(v => v.option_group_id === ogSel) : [];
+  const vals = grp ? OV.filter(v => v.option_group_id === grp.id) : [];
   $('ovrows').innerHTML = vals.length ? vals.map(v => `<tr data-id="${esc(v.id)}"><td><input class="oc" maxlength="12" value="${esc(v.code)}" aria-label="Code"></td><td><input class="on" maxlength="60" value="${esc(v.name)}" aria-label="Name"></td>
     <td><input class="orp" list="rmitems" value="${esc(skuOf((OSW.find(x => x.option_value_id === v.id) || {}).product_id))}" aria-label="Replace with" autocomplete="off"> <span class="off">${esc((byId((OSW.find(x => x.option_value_id === v.id) || {}).product_id) || {}).description || '')}</span></td>
     <td class="n"><input class="ov" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(v.surcharge)}" aria-label="Surcharge"></td><td class="n"><input class="os" type="number" step="1" value="${esc(v.sort_order)}" aria-label="Order"></td>
@@ -1007,10 +1007,6 @@ let CUR = [];
 async function loadSuppliers() {
   CUR = await api('currency?select=code,name,symbol,active&order=code').catch(() => []) || [];
   SUP = await api('supplier?select=id,name,contact_name,email,phone,address,currency,xero_contact_id,active&order=name') || []; }
-function fillSupplierSelect(sel, current) {
-  sel.innerHTML = '<option value="">None</option>' + SUP.filter(x => x.active || x.id === current).map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.active ? '' : ' (inactive)'}</option>`).join('');
-  sel.value = current ?? '';
-}
 const SF = {sname: 'name', scontact: 'contact_name', semail: 'email', sphone: 'phone', saddress: 'address', scurrency: 'currency', sxero: 'xero_contact_id'};
 function smsg(t, k) { $('smsg').textContent = t; $('smsg').className = k || ''; }
 function renderSuppliers() {
@@ -1306,7 +1302,6 @@ function renderSales() {
       <td>${esc(o.customer_ref)}</td><td>${esc((SOS.find(x => x.code === o.status) || {}).name || o.status)}</td><td class="n">${ls.length}</td><td class="n">${esc(moneyIn(ls.reduce((t, l) => t + lineTotal(l), 0), o.currency))}</td></tr>`; }).join('')
     : `<tr><td colspan="8" class="empty">${SOL.length ? 'No orders match.' : 'No sales orders yet. Use New sales order to add one.'}</td></tr>`;
 }
-const soItemLabel = i => i.sku;
 function openSo(id) {
   const o = id != null ? SOL.find(x => x.id === id) : null;
   soEdit = o ? o.id : 0;
@@ -2075,8 +2070,7 @@ async function saveBom(e) {
   } catch (err) {
     const m = String(err.message || err);
     if (/can hold only/.test(m)) return void bmsg(m.replace(/^.*?(A \w+ BOM can hold only[^"]*?)("|$).*$/s, '$1') + '. Add the next process to a new SA or MI.', 'err');
-    bmsg(/save_bom/.test(m) && /function|schema cache/i.test(m) ? 'The save-BOM function isn’t installed yet: run bom_uom_and_save.sql in Supabase.'
-      : /product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : /codes must be 6 digits/.test(m) ? m.replace(/^.*?(\w[\w ]* codes must be 6 digits starting with \d).*$/s, '$1') + '.' : /circular BOM|cannot have|is required for type/.test(m) ? m.replace(/^.*?((That would|A \w+ item|\S[^:]*is required)[^\n]*?)(\s*\(?SQLSTATE.*)?$/s, '$1') : 'Could not save: ' + m.slice(0, 200), 'err');
+    bmsg(/product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : /codes must be 6 digits/.test(m) ? m.replace(/^.*?(\w[\w ]* codes must be 6 digits starting with \d).*$/s, '$1') + '.' : /circular BOM|cannot have|is required for type/.test(m) ? m.replace(/^.*?((That would|A \w+ item|\S[^:]*is required)[^\n]*?)(\s*\(?SQLSTATE.*)?$/s, '$1') : 'Could not save: ' + m.slice(0, 200), 'err');
   } finally { $('bsave').disabled = false; }
 }
 // Unsaved-changes guard for the BOM editor
