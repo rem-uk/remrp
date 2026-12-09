@@ -1,0 +1,1 @@
+-- Live: remrp_process_availability. process.hours_per_day (default 8, Mon-Fri), table process_availability(process_id, day, hours) overrides (anon all), function process_hours_available(process, day).

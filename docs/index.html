@@ -80,6 +80,7 @@ table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none
 nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
 nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])),main:has(#v-bomedit:not([hidden])){max-width:none}table.blines tr.sub td{font-size:14px}table.pl td,table.pl th{min-width:2.8em}
+table.av input{width:3.6em;min-height:0;height:30px;padding:2px 4px;text-align:right}table.av input.ov{outline:2px solid var(--ink);outline-offset:-2px}table.av input.chg{background:#fffbe0;border-color:var(--ink)}table.av td{padding-block:2px}
 nav a[aria-current=page]{background:var(--acc);color:#111;border-color:#111}
 nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #conn{flex-basis:100%;order:3}
@@ -128,7 +129,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a><a href="#sales" id="tab-sales">Sales orders</a><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a></span></span><a href="#stock" id="tab-stock">Transactions</a><a href="#setup" id="tab-setup">Setup</a></nav>
+  <nav aria-label="Stock items"><a href="#edit" id="tab-edit">Products</a><a href="#bom" id="tab-bom">BOMs</a><a href="#suppliers" id="tab-suppliers">Suppliers</a><a href="#customers" id="tab-customers">Customers</a><a href="#sales" id="tab-sales">Sales orders</a><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#stock" id="tab-stock">Transactions</a><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -332,6 +333,12 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <thead><tr><th>WO no.</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Done</th><th>Status</th><th title="Latest start to finish by the due date">Latest start</th><th>Due</th><th>Sales order</th><th>For WO</th><th class="n">Hours left</th></tr></thead>
         <tbody id="worows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
       </table></div>
+    </div>
+    <div class="reg" id="v-woavail" hidden>
+      <div class="bhead"><h2>Availability</h2></div>
+      <p class="sub">Hours each process is available, per day for the next 4 weeks. Std h/day is the normal availability on a working day (Mon to Fri); weekends are 0. Change any day to override it, for example for holidays, overtime or a second shift. Overridden days are outlined.</p>
+      <div class="tools"><select id="wadays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select><button type="button" class="primary" id="wasave">Save changes</button><button type="button" id="wareset">Undo changes</button><span id="wamsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="pl av"><thead id="wah"></thead><tbody id="wab"></tbody></table></div>
     </div>
     <div class="reg" id="v-woproc" hidden>
       <div class="bhead"><h2>Process load</h2></div>
@@ -752,7 +759,7 @@ $('clear').addEventListener('click', () => { const back = editId != null || addi
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
 const TABS = {edit: 'Products', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales orders', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
-const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' ? 'works' : h in TABS ? h : 'edit'; };
+const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' || h === 'works-avail' ? 'works' : h in TABS ? h : 'edit'; };
 function show() {
   const t = tab();
   for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
@@ -1465,14 +1472,14 @@ async function showWoTab() {
   if (woOpen != null) { woView = woOpen; woOpen = null; }
   showWo();
 }
-const woSub = () => { const h = location.hash.slice(1); return h === 'works-proc' || h === 'works-mat' ? h : 'works'; };
+const woSub = () => { const h = location.hash.slice(1); return ['works-proc', 'works-mat', 'works-avail'].includes(h) ? h : 'works'; };
 function showWo() {
   const sub = woSub(), v = sub === 'works' ? woView : undefined;
   for (const a of document.querySelectorAll('.ddm a')) a.classList.toggle('cur', a.dataset.sub === sub);
   $('v-wolist').hidden = !(sub === 'works' && v == null); $('v-wonew').hidden = v !== 0; $('v-woview').hidden = !(v > 0);
-  $('v-woproc').hidden = sub !== 'works-proc'; $('v-womat').hidden = sub !== 'works-mat';
-  document.title = {works: 'Works orders', 'works-proc': 'Process load', 'works-mat': 'Materials'}[sub] + ' · remrp';
-  if (sub === 'works-proc') renderLoad(); else if (sub === 'works-mat') renderWoMat();
+  $('v-woproc').hidden = sub !== 'works-proc'; $('v-womat').hidden = sub !== 'works-mat'; $('v-woavail').hidden = sub !== 'works-avail';
+  document.title = {works: 'Works orders', 'works-proc': 'Process load', 'works-mat': 'Materials', 'works-avail': 'Availability'}[sub] + ' · remrp';
+  if (sub === 'works-avail') loadAvail(); else if (sub === 'works-proc') renderLoad(); else if (sub === 'works-mat') renderWoMat();
   else if (v == null) renderWos(); else if (v > 0) renderWoView();
 }
 // Latest start has passed and the works order hasn't started yet.
@@ -1487,6 +1494,51 @@ function renderWos() {
       <td class="nw">${esc(woSo(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
     : `<tr><td colspan="11" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
 }
+// Availability: process.hours_per_day on Mon-Fri (0 at weekends), overridden per day by process_availability.
+let AVP = [], AVO = [];
+const wamsg = (t, k) => { $('wamsg').textContent = t; $('wamsg').className = k || ''; };
+const avDays = () => { const all = $('wadays').value === 'all', t0 = new Date(); t0.setHours(12, 0, 0, 0); const out = []; for (let n = 0; n < 28; n++) { const d = addDays(t0, n); if (all || (d.getDay() > 0 && d.getDay() < 6)) out.push(d); } return out; };
+const avStd = (p, d) => d.getDay() > 0 && d.getDay() < 6 ? Number(p.hours_per_day) : 0;
+async function loadAvail() {
+  const t0 = new Date(); t0.setHours(12, 0, 0, 0);
+  try { [AVP, AVO] = await Promise.all([api('process?select=id,process,hours_per_day&order=process'), api('process_availability?select=process_id,day,hours&day=gte.' + isoDay(t0) + '&day=lte.' + isoDay(addDays(t0, 27)))]); AVP = AVP || []; AVO = AVO || []; renderAvail(); }
+  catch (err) { $('wab').innerHTML = '<tr><td class="empty">Couldn’t load availability: ' + esc(String(err.message).slice(0, 200)) + '</td></tr>'; }
+}
+function renderAvail() {
+  const days = avDays(), dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const weeks = []; for (const d of days) { const mon = isoDay(addDays(d, -((d.getDay() + 6) % 7))); const last = weeks[weeks.length - 1]; if (last && last.k === mon) last.n++; else weeks.push({k: mon, n: 1}); }
+  $('wah').innerHTML = `<tr><th></th><th></th>${weeks.map(w => `<th class="wk" colspan="${w.n}">w/c ${esc(new Date(w.k + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}<th></th></tr>`
+    + `<tr><th>Process</th><th title="Standard hours on a working day">Std h/day</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Total</th></tr>`;
+  const val = (p, d) => { const o = AVO.find(x => x.process_id === p.id && x.day === isoDay(d)); return o ? Number(o.hours) : avStd(p, d); };
+  const f = v => fmtQty(Math.round(v * 100) / 100);
+  const tot = new Array(days.length).fill(0);
+  $('wab').innerHTML = AVP.length ? AVP.map(p => { let t = 0;
+    const cells = days.map((d, i) => { const v = val(p, d), ov = AVO.some(x => x.process_id === p.id && x.day === isoDay(d)); t += v; tot[i] += v;
+      return `<td class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}"><input class="avc${ov ? ' ov' : ''}" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(f(v))}" data-p="${esc(p.id)}" data-d="${esc(isoDay(d))}" aria-label="${esc(p.process + ' ' + d.toLocaleDateString('en-GB'))}"></td>`; }).join('');
+    return `<tr><td><b>${esc(p.process)}</b></td><td><input class="avs" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(f(Number(p.hours_per_day)))}" data-p="${esc(p.id)}" aria-label="${esc(p.process)} standard hours per day"></td>${cells}<td class="ws">${esc(f(t))}</td></tr>`; }).join('')
+    + `<tr class="tot"><td>Total</td><td></td>${tot.map((v, i) => `<td class="${i === 0 || days[i].getDay() === 1 ? 'ws' : ''}">${esc(f(v))}</td>`).join('')}<td class="ws">${esc(f(tot.reduce((a, b) => a + b, 0)))}</td></tr>`
+    : '<tr><td class="empty">No processes yet. Add them in Setup.</td></tr>';
+}
+$('wadays').addEventListener('change', renderAvail);
+$('wareset').addEventListener('click', () => { renderAvail(); wamsg(''); });
+$('wab').addEventListener('input', e => { if (e.target.matches('.avc, .avs')) e.target.classList.add('chg');
+  if (e.target.matches('.avs')) { const p = AVP.find(x => x.id === Number(e.target.dataset.p)), n = Number(e.target.value); // preview: days that follow the standard move with it
+    if (p && e.target.value !== '' && n >= 0) for (const c of $('wab').querySelectorAll(`.avc[data-p="${p.id}"]:not(.ov):not(.chg)`)) { const d = new Date(c.dataset.d + 'T12:00:00'); c.value = d.getDay() > 0 && d.getDay() < 6 ? n : 0; } } });
+$('wasave').addEventListener('click', async () => {
+  const std = [...$('wab').querySelectorAll('.avs.chg')], cells = [...$('wab').querySelectorAll('.avc.chg')];
+  if (!std.length && !cells.length) return wamsg('No changes to save.');
+  const bad = [...std, ...cells].find(el => el.value.trim() === '' || !(Number(el.value) >= 0)); if (bad) { bad.focus(); return wamsg('Hours must be zero or more.', 'err'); }
+  $('wasave').disabled = true; wamsg('Saving…');
+  try {
+    for (const el of std) { const id = Number(el.dataset.p), n = Number(el.value); await api('process?id=eq.' + id, {method: 'PATCH', body: {hours_per_day: n}}); const p = AVP.find(x => x.id === id); if (p) p.hours_per_day = n; }
+    const up = [], del = [];
+    for (const el of cells) { const p = AVP.find(x => x.id === Number(el.dataset.p)), d = new Date(el.dataset.d + 'T12:00:00'), n = Number(el.value);
+      if (n === avStd(p, d)) del.push(el); else up.push({process_id: p.id, day: el.dataset.d, hours: n}); }
+    if (up.length) await api('process_availability?on_conflict=process_id,day', {method: 'POST', body: up, prefer: 'resolution=merge-duplicates'});
+    for (const el of del) await api('process_availability?process_id=eq.' + Number(el.dataset.p) + '&day=eq.' + el.dataset.d, {method: 'DELETE'});
+    await loadAvail(); wamsg('Saved ' + (std.length + cells.length) + ' change' + (std.length + cells.length === 1 ? '' : 's') + '.', 'ok');
+  } catch (err) { wamsg('Could not save: ' + String(err.message).slice(0, 200), 'err'); } finally { $('wasave').disabled = false; }
+});
 // Process load: hours left per open works order operation, placed on its due date.
 const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
