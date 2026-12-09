@@ -1,0 +1,2 @@
+-- See live migration remrp_schedule_run_time: every process takes its planned hours on the schedule; wait = gap after it.
+-- Adds remrp.reschedule_work_order_tree(p_wo, p_end_hour) and re-plans existing top-level works orders.

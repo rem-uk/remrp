@@ -324,7 +324,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-woproc" hidden>
       <div class="bhead"><h2>Process load</h2></div>
-      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each process's hours are shown on its planned date, worked back from the works order due date using the BOM steps, wait hours and elapsed hours (8 h a working day). Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
+      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the wait after it (8 h a working day). Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <p class="sub">Click a value to see the works order lines behind it.</p>
@@ -539,7 +539,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <legend>BOM lines</legend>
         <div class="scroll">
           <table class="stack blines">
-            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n" title="Hours to wait after this process before the next step (8 h = one working day)">Wait h</th><th title="The hours take calendar time (8 h a working day)">Elapsed</th><th>Move</th><th></th></tr></thead>
+            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n" title="Hours to wait after this process before the next step (8 h = one working day)">Wait h</th><th title="Marks hours that run on their own (for example curing). Every process's hours are planned back from the due date either way.">Elapsed</th><th>Move</th><th></th></tr></thead>
             <tbody id="blines"></tbody>
           </table>
         </div>
@@ -1606,7 +1606,7 @@ async function renderWoView() {
   $('wviss').disabled = closed || !$('wvmat').querySelector('.wvi');
   const ops = WOP.filter(o => o.work_order_id === w.id); let tp = 0, ta = 0, cp = 0, ca = 0;
   $('wvops').innerHTML = ops.length ? ops.map(o => { const pr = procById(o.process_id) || {}, rate = Number(pr.cost_per_hour || 0); tp += Number(o.hours_planned); ta += Number(o.hours_actual); cp += o.hours_planned * rate; ca += o.hours_actual * rate;
-    return `<tr><td class="n">${esc(o.seq ?? o.line_no)}</td><td><b>${esc(pr.process || 'Process ' + o.process_id)}</b>${o.elapsed ? ' <span class="tag" title="Hours take calendar time">elapsed</span>' : ''}</td><td class="nw">${esc(o.planned_start && o.planned_start !== o.planned_date ? fmtDate(o.planned_start) + ' to ' + fmtDate(o.planned_date) : fmtDate(o.planned_date))}</td><td class="n">${Number(o.wait_hours) ? esc(fmtQty(o.wait_hours)) : ''}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n">${esc(gbp(pr.cost_per_hour))}</td><td class="n">${esc(gbp(o.hours_planned * rate))}</td><td class="n">${esc(gbp(o.hours_actual * rate))}</td>
+    return `<tr><td class="n">${esc(o.seq ?? o.line_no)}</td><td><b>${esc(pr.process || 'Process ' + o.process_id)}</b>${o.elapsed ? ' <span class="tag" title="Hours run on their own (for example curing)">elapsed</span>' : ''}</td><td class="nw">${esc(o.planned_start && o.planned_start !== o.planned_date ? fmtDate(o.planned_start) + ' to ' + fmtDate(o.planned_date) : fmtDate(o.planned_date))}</td><td class="n">${Number(o.wait_hours) ? esc(fmtQty(o.wait_hours)) : ''}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n">${esc(gbp(pr.cost_per_hour))}</td><td class="n">${esc(gbp(o.hours_planned * rate))}</td><td class="n">${esc(gbp(o.hours_actual * rate))}</td>
       <td class="n"><input class="wvh" data-o="${esc(o.id)}" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Book hours"${closed ? ' disabled' : ''}></td></tr>`; }).join('')
     : '<tr><td colspan="10" class="empty">No processes on this works order.</td></tr>';
   $('wvopsf').innerHTML = ops.length ? `<tr><td></td><td><b>Total</b></td><td></td><td></td><td class="n"><b>${esc(fmtQty(r4(tp)))}</b></td><td class="n"><b>${esc(fmtQty(r4(ta)))}</b></td><td></td><td class="n"><b>${esc(gbp(cp))}</b></td><td class="n"><b>${esc(gbp(ca))}</b></td><td></td></tr>` : '';
