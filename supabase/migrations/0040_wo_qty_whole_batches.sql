@@ -1,0 +1,1 @@
+-- Live: remrp_wo_qty_whole_batches. create_work_order rounds MI batch-item WO qty up to whole batches (materials and hours follow); untouched PLAN WOs updated.
