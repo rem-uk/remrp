@@ -79,7 +79,8 @@ table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none
 #bmsg,#blmsg{font-size:14px;margin-left:10px}#bmsg.err{color:var(--err)}#bmsg.ok,#blmsg.ok{color:var(--ok)}
 nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
-nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])),main:has(#v-bomedit:not([hidden])){max-width:none}table.blines tr.sub td{font-size:14px}table.pl td,table.pl th{min-width:2.8em}
+nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}
+table.pl td.ovr{background:#ffd6d6;color:#9b0000;font-weight:600}table.pl td.mute{color:var(--mute)}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])),main:has(#v-bomedit:not([hidden])){max-width:none}table.blines tr.sub td{font-size:14px}table.pl td,table.pl th{min-width:2.8em}
 table.av input{width:3.6em;min-height:0;height:30px;padding:2px 4px;text-align:right}table.av input.ov{outline:2px solid var(--ink);outline-offset:-2px}table.av input.chg{background:#fffbe0;border-color:var(--ink)}table.av td{padding-block:2px}
 nav a[aria-current=page]{background:var(--acc);color:#111;border-color:#111}
 nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -342,7 +343,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-woproc" hidden>
       <div class="bhead"><h2>Process load</h2></div>
-      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the buffer after it (8 h a working day), then moved to the works order's planned start if that differs from its latest start. Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
+      <p class="sub">Remaining availability per process and day for the next 4 weeks: the hours available (see Availability) minus the hours still to book on open works orders. Red means the process is over its hours that day. Overdue, Later and No date show loaded hours, and Loaded is the total. Hover a day to see available and loaded hours. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the buffer after it (8 h a working day), then moved to the works order's planned start if that differs from its latest start. Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <p class="sub">Click a value to see the works order lines behind it.</p>
@@ -1485,7 +1486,7 @@ function showWo() {
   $('v-wolist').hidden = !(sub === 'works' && v == null); $('v-wonew').hidden = v !== 0; $('v-woview').hidden = !(v > 0);
   $('v-woproc').hidden = sub !== 'works-proc'; $('v-womat').hidden = sub !== 'works-mat'; $('v-woavail').hidden = sub !== 'works-avail';
   document.title = {works: 'Works orders', 'works-proc': 'Process load', 'works-mat': 'Materials', 'works-avail': 'Availability'}[sub] + ' · remrp';
-  if (sub === 'works-avail') loadAvail(); else if (sub === 'works-proc') renderLoad(); else if (sub === 'works-mat') renderWoMat();
+  if (sub === 'works-avail') loadAvail(); else if (sub === 'works-proc') { renderLoad(); fetchAvail().then(() => { if (woSub() === 'works-proc') renderLoad(); }).catch(() => {}); } else if (sub === 'works-mat') renderWoMat();
   else if (v == null) renderWos(); else if (v > 0) renderWoView();
 }
 // Latest start has passed and the works order hasn't started yet.
@@ -1511,10 +1512,13 @@ function renderWos() {
 let AVP = [], AVO = [];
 const wamsg = (t, k) => { $('wamsg').textContent = t; $('wamsg').className = k || ''; };
 const avDays = () => { const all = $('wadays').value === 'all', t0 = new Date(); t0.setHours(12, 0, 0, 0); const out = []; for (let n = 0; n < 28; n++) { const d = addDays(t0, n); if (all || (d.getDay() > 0 && d.getDay() < 6)) out.push(d); } return out; };
-const avStd = (p, d) => d.getDay() > 0 && d.getDay() < 6 ? Number(p.hours_per_day) : 0;
+const avStd = (p, d) => d.getDay() > 0 && d.getDay() < 6 ? Number(p.hours_per_day) || 0 : 0;
+async function fetchAvail() { const t0 = new Date(); t0.setHours(12, 0, 0, 0);
+  [AVP, AVO] = await Promise.all([api('process?select=id,process,hours_per_day&order=process'), api('process_availability?select=process_id,day,hours&day=gte.' + isoDay(t0) + '&day=lte.' + isoDay(addDays(t0, 27)))]); AVP = AVP || []; AVO = AVO || []; }
+// Hours a process is available on a day (yyyy-mm-dd): the day's override, else its standard on Mon-Fri, 0 at weekends.
+function availOn(pid, k) { const o = AVO.find(x => x.process_id === pid && x.day === k); if (o) return Number(o.hours); const p = AVP.find(x => x.id === pid); return p ? avStd(p, new Date(k + 'T12:00:00')) : 0; }
 async function loadAvail() {
-  const t0 = new Date(); t0.setHours(12, 0, 0, 0);
-  try { [AVP, AVO] = await Promise.all([api('process?select=id,process,hours_per_day&order=process'), api('process_availability?select=process_id,day,hours&day=gte.' + isoDay(t0) + '&day=lte.' + isoDay(addDays(t0, 27)))]); AVP = AVP || []; AVO = AVO || []; renderAvail(); }
+  try { await fetchAvail(); renderAvail(); }
   catch (err) { $('wab').innerHTML = '<tr><td class="empty">Couldn’t load availability: ' + esc(String(err.message).slice(0, 200)) + '</td></tr>'; }
 }
 function renderAvail() {
@@ -1572,14 +1576,19 @@ function renderLoad() {
   const weeks = []; for (const d of days) { const mon = isoDay(addDays(d, -((d.getDay() + 6) % 7))); const last = weeks[weeks.length - 1]; if (last && last.k === mon) last.n++; else weeks.push({k: mon, n: 1}); }
   const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   $('wplh').innerHTML = `<tr><th></th><th></th>${weeks.map(w => `<th class="wk" colspan="${w.n}">w/c ${esc(new Date(w.k + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}<th></th><th></th><th></th></tr>`
-    + `<tr><th>Process</th><th>Overdue</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Later</th><th>No date</th><th>Total</th></tr>`;
-  const rows = procs.filter(p => grid.has(p.id)), f = v => v ? fmtQty(Math.round(v * 100) / 100) : '';
-  const shade = v => v >= 8 ? ' h3' : v >= 4 ? ' h2' : v > 0 ? ' h1' : '';
-  const line = (label, m, cls, pid) => { const tot = cols.reduce((t, k) => t + (m.get(k) || 0), 0);
-    return `<tr class="${cls || ''}"><td>${label}</td>${cols.map((k, i) => { const v = m.get(k) || 0, d = days[i - 1];
-      return `<td class="${k === 'overdue' ? 'od' : ''}${k === 'later' || (d && (i === 1 || d.getDay() === 1)) ? ' ws' : ''}${cls ? '' : shade(keys.includes(k) ? v : 0)}${v ? ' pick' : ''}"${v ? ` data-p="${esc(pid || '')}" data-k="${esc(k)}" tabindex="0"` : ''}>${esc(f(v))}</td>`; }).join('')}<td class="${tot ? 'pick' : ''}"${tot ? ` data-p="${esc(pid || '')}" data-k="" tabindex="0"` : ''}><b>${esc(f(tot))}</b></td></tr>`; };
+    + `<tr><th>Process</th><th>Overdue</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Later</th><th>No date</th><th title="All loaded hours for the process">Loaded</th></tr>`;
+  // Day columns show remaining availability (available minus loaded); Overdue, Later and No date show loaded hours.
+  const haveAv = AVP.length > 0, rows = (haveAv ? AVP.map(a => procById(a.id) || {id: a.id, process: a.process}) : procs.filter(p => grid.has(p.id)));
+  const f = v => v ? fmtQty(Math.round(v * 100) / 100) : '', f0 = v => fmtQty(Math.round(v * 100) / 100);
+  const line = (label, m, cls, pid, av) => { const tot = cols.reduce((t, k) => t + (m.get(k) || 0), 0);
+    return `<tr class="${cls || ''}"><td>${label}</td>${cols.map((k, i) => { const v = m.get(k) || 0, d = days[i - 1], isDay = keys.includes(k);
+      const base = `${k === 'overdue' ? 'od' : ''}${k === 'later' || (d && (i === 1 || d.getDay() === 1)) ? ' ws' : ''}${v ? ' pick' : ''}`, data = v ? ` data-p="${esc(pid || '')}" data-k="${esc(k)}" tabindex="0"` : '';
+      if (!isDay || !haveAv) return `<td class="${base}"${data}>${esc(f(v))}</td>`;
+      const a = av(k), r = a - v;
+      return `<td class="${base}${r < 0 ? ' ovr' : v ? ' h1' : ''}${!a && !v ? ' mute' : ''}"${data} title="${esc('Available ' + f0(a) + ' h, loaded ' + f0(v) + ' h')}">${esc(a || v ? f0(r) : '')}</td>`; }).join('')}<td class="${tot ? 'pick' : ''}"${tot ? ` data-p="${esc(pid || '')}" data-k="" tabindex="0"` : ''}><b>${esc(f(tot))}</b></td></tr>`; };
   const sum = new Map(); for (const m of grid.values()) for (const [k, v] of m) sum.set(k, (sum.get(k) || 0) + v);
-  $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id), '', p.id)).join('') + line('Total', sum, 'tot')
+  $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id) || new Map(), '', p.id, k => availOn(p.id, k))).join('')
+      + line('Total', sum, 'tot', '', k => rows.reduce((t, p) => t + availOn(p.id, k), 0))
     : `<tr><td colspan="${cols.length + 2}" class="empty">No open process hours.</td></tr>`;
   if (loadPick) showLoadDetail(loadPick.p, loadPick.k); else $('wpldet').hidden = true;
 }
