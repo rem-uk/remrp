@@ -21,7 +21,7 @@ header{padding:16px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;gap:8px 20px;
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #conn{font-size:14px;color:var(--mute)}
 main{max-width:1100px}
-main:has(#v-list:not([hidden])){max-width:none}
+main:has(#v-list:not([hidden])),main:has(#v-wolist:not([hidden])){max-width:none}
 td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.nw{white-space:nowrap}
 table.hide-notes .colnotes{display:none}
 table.psup{max-width:760px;margin-bottom:10px}table.psup td{vertical-align:middle}table.psup input,table.psup select{min-height:40px}table.psup .pssup{min-width:12em}table.psup .psdef{width:20px;height:20px;min-height:0}table.psup .pscost,table.psup .pslead{max-width:8em}#cost[readonly]{background:transparent;border-style:dashed;color:var(--mute)}table.psup tbody tr{cursor:default}table.psup tbody tr:hover{background:none}.mute{color:var(--mute)}
@@ -330,10 +330,10 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="reg" id="v-wolist">
       <div class="bhead"><h2>Works orders</h2><button type="button" class="primary" id="wonew">New works order</button></div>
       <p class="sub">Works orders for sales orders. Each one makes one item from its own BOM level; its sub assembly and made item works orders open from it (or tick Show sub and stock works orders). Click a works order to issue materials, book hours and book completions.</p>
-      <div class="tools"><input id="woq" type="search" placeholder="Search WO no., SKU, description or sales order" aria-label="Search works orders"><select id="wostat" aria-label="Status"></select><label class="showoff"><input type="checkbox" id="woall"> Show sub and stock works orders</label></div>
+      <div class="tools"><input id="woq" type="search" placeholder="Search WO no., SKU, description or sales order" aria-label="Search works orders"><select id="wostat" aria-label="Status"></select><select id="woproc" aria-label="Process"><option value="">All processes</option></select><label class="showoff"><input type="checkbox" id="woall"> Show sub and stock works orders</label></div>
       <div class="count"><span id="wocount"></span><span id="womsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead id="wohead" class="sorth"><tr><th data-k="no">WO no.</th><th data-k="item">Item</th><th data-k="desc">Description</th><th class="n" data-k="qty">Qty</th><th class="n" data-k="done">Done</th><th data-k="status">Status</th><th data-k="ps" title="The date you plan to start">Planned start</th><th data-k="ls" title="Latest start to finish by the due date">Latest start</th><th data-k="pe" title="Planned finish from the capacity plan; red = after the due date">Planned end</th><th data-k="due">Due</th><th data-k="so">Sales order</th><th data-k="par">For WO</th><th class="n" data-k="left">Hours left</th></tr></thead>
+        <thead id="wohead" class="sorth"><tr><th data-k="no">WO no.</th><th data-k="item">Item</th><th data-k="desc">Description</th><th class="n" data-k="qty">Qty</th><th class="n" data-k="done">Done</th><th data-k="status">Status</th><th data-k="proc">Process</th><th data-k="ls" title="Latest start to finish by the due date">Latest start</th><th data-k="ps" title="The date you plan to start">Planned start</th><th data-k="pe" title="Planned finish from the capacity plan; red = after the due date">Planned end</th><th data-k="due">Due</th><th data-k="so" title="Sales order (for sub works orders, the sales order of the top works order)">SO</th><th data-k="par">For WO</th><th class="n" data-k="left">Hours left</th></tr></thead>
         <tbody id="worows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
@@ -1483,6 +1483,10 @@ const woStatName = c => (WOST.find(s => s.code === c) || {}).name || c;
 const woIsOpen = w => (WOST.find(s => s.code === w.status) || {}).is_open !== false;
 const woById = id => WOS.find(w => w.id === id);
 const woSo = w => w.sales_order_line && w.sales_order_line.sales_order ? w.sales_order_line.sales_order.order_no : '';
+// Sales order of the works order, or of its top works order for sub works orders.
+const woSoTop = w => { let x = w, n = 0; while (x && !woSo(x) && x.parent_work_order_id && n++ < 12) x = woById(x.parent_work_order_id); return x ? woSo(x) : ''; };
+// Process codes on a works order (its operations).
+const woProcs = w => [...new Set(WOP.filter(o => o.work_order_id === w.id).map(o => (procById(o.process_id) || {}).process || 'Process ' + o.process_id))];
 const woItemCode = w => (w.variant_id && (varOf(w.variant_id) || {}).code) || (byId(w.product_id) || {}).sku || '';
 const woItemDesc = w => (w.variant_id && (varOf(w.variant_id) || {}).description) || (byId(w.product_id) || {}).description || '';
 const woHoursLeft = id => WOP.filter(o => o.work_order_id === id).reduce((t, o) => t + Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)), 0);
@@ -1528,16 +1532,17 @@ const lateEnd = w => !!w.planned_end && !!w.due_date && w.planned_end > w.due_da
 function frozenDays() { const d = new Date(); d.setHours(12, 0, 0, 0); const out = [isoDay(d)]; do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); out.push(isoDay(d)); return out; }
 const lateStart = w => !!w.latest_start && ['PLAN', 'REL'].includes(w.status) && w.latest_start < isoDay(new Date());
 function renderWos() {
-  const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value;
+  const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value, pf = $('woproc').value;
+  const pv = pf; $('woproc').innerHTML = '<option value="">All processes</option>' + [...new Set(WOS.flatMap(woProcs))].sort().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''); $('woproc').value = pv; if ($('woproc').value !== pv) $('woproc').value = '';
   if (!woSort) woSort = sortable('wohead', {no: w => w.wo_no, item: w => woItemCode(w), desc: w => woItemDesc(w), qty: w => Number(w.qty), done: w => Number(w.qty_done), status: w => woStatName(w.status),
-    ps: w => w.start_date, ls: w => w.latest_start, pe: w => w.planned_end, due: w => w.due_date, so: w => woSo(w), par: w => (woById(w.parent_work_order_id) || {}).wo_no, left: w => woHoursLeft(w.id)}, renderWos);
-  const list = woSort(WOS.filter(w => ($('woall').checked || w.sales_order_line_id) && (st === '' || (st === 'open' ? woIsOpen(w) : w.status === st)) && (!q || [w.wo_no, woItemCode(w), woItemDesc(w), woSo(w)].some(x => String(x).toLowerCase().includes(q)))));
+    ps: w => w.start_date, ls: w => w.latest_start, pe: w => w.planned_end, due: w => w.due_date, so: w => woSoTop(w), proc: w => woProcs(w).join(', '), par: w => (woById(w.parent_work_order_id) || {}).wo_no, left: w => woHoursLeft(w.id)}, renderWos);
+  const list = woSort(WOS.filter(w => ($('woall').checked || pf || w.sales_order_line_id) && (st === '' || (st === 'open' ? woIsOpen(w) : w.status === st)) && (!pf || woProcs(w).includes(pf)) && (!q || [w.wo_no, woItemCode(w), woItemDesc(w), woSoTop(w)].some(x => String(x).toLowerCase().includes(q)))));
   $('wocount').textContent = `${list.length} of ${WOS.length} works order${WOS.length === 1 ? '' : 's'}`;
   $('worows').innerHTML = list.length ? list.map(w => { const par = woById(w.parent_work_order_id);
     return `<tr data-id="${esc(w.id)}" tabindex="0" class="${woIsOpen(w) ? '' : 'off'}"><td class="sku">${esc(w.wo_no)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td>
-      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw${w.start_date && w.latest_start && w.start_date > w.latest_start && woIsOpen(w) ? ' late' : ''}">${esc(fmtDate(w.start_date))}${w.start_fixed ? ' <span class="tag" title="Planned start fixed by hand">fixed</span>' : ''}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDate(w.latest_start))}</td><td class="nw${lateEnd(w) ? ' late' : ''}"${lateEnd(w) ? ' title="Planned to finish after the due date"' : ''}>${esc(fmtDate(w.planned_end))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
-      <td class="nw">${esc(woSo(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
-    : `<tr><td colspan="12" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
+      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw">${esc(woProcs(w).join(', '))}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDate(w.latest_start))}</td><td class="nw${w.start_date && w.latest_start && w.start_date > w.latest_start && woIsOpen(w) ? ' late' : ''}">${esc(fmtDate(w.start_date))}${w.start_fixed ? ' <span class="tag" title="Planned start fixed by hand">fixed</span>' : ''}</td><td class="nw${lateEnd(w) ? ' late' : ''}"${lateEnd(w) ? ' title="Planned to finish after the due date"' : ''}>${esc(fmtDate(w.planned_end))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
+      <td class="nw">${esc(woSoTop(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
+    : `<tr><td colspan="14" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
 }
 // Availability: process.hours_per_day on Mon-Fri (0 at weekends), overridden per day by process_availability.
 let AVP = [], AVO = [];
@@ -1730,7 +1735,7 @@ $('wonf').addEventListener('submit', async e => {
 $('woitem').addEventListener('input', woItemChanged);
 $('wonew').addEventListener('click', openWoNew);
 $('wonback').addEventListener('click', () => { woView = null; showWo(); });
-$('woq').addEventListener('input', renderWos); $('woall').addEventListener('change', renderWos); $('wostat').addEventListener('change', renderWos);
+$('woq').addEventListener('input', renderWos); $('woall').addEventListener('change', renderWos); $('wostat').addEventListener('change', renderWos); $('woproc').addEventListener('change', renderWos);
 $('worows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { woView = Number(tr.dataset.id); wvmsg(''); showWo(); } });
 $('worows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) { woView = Number(tr.dataset.id); wvmsg(''); showWo(); } } });
 // Works order view
