@@ -1,0 +1,1 @@
+-- Live: remrp_variant_codes_follow_options. refresh_variant_names(); triggers on option_value (code/name), option_group (sort_order) and product (sku/description) keep product_variant code/description current.
