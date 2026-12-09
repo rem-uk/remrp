@@ -124,7 +124,7 @@ tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 .count{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){tbody tr.flash{animation:fl 1.2s ease-out}@keyframes fl{from{background:var(--acc)}to{background:transparent}}}
-main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}#bhead th button,#phead th button{all:unset;cursor:pointer;font:inherit;color:inherit}#bhead th button:focus-visible,#phead th button:focus-visible{outline:2px solid currentColor;outline-offset:2px}#bhead th button::after,#phead th button::after{content:'';display:inline-block;width:1em;margin-left:2px}#bhead th[aria-sort=ascending] button::after,#phead th[aria-sort=ascending] button::after{content:'▲';font-size:.7em}#bhead th[aria-sort=descending] button::after,#phead th[aria-sort=descending] button::after{content:'▼';font-size:.7em}tr.kvar td{color:var(--mute);font-size:14px;padding-block:4px}tr.kvar td.sku{padding-left:22px}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.pmx td{padding-block:2px}table.pmx input{width:7em;text-align:right}table.pmx input.chg{border-color:var(--ink);background:#fffbe0}#pbnewcode{width:6.5em}#pbnewname{min-width:12em}#pbnewsort{width:5em}table.setup .pbc{width:6.5em}table.setup .pbn{min-width:12em}table.setup .pbs{width:5em}table.setup .pbdef{width:20px;height:20px;min-height:0 !important}table.setup .oc,#ovnewcode{width:6.5em}table.setup .on,#ovnewname{min-width:12em}table.setup .os,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}.pvtools{align-items:flex-end}.pvtools label{flex:0 0 auto}.pvtools input,.pvtools select{flex:none;height:40px}#pvlabel{width:18em}#pvsort{width:5em}.pvtools button{height:40px}h3.wosub{margin:26px 0 6px;font-size:17px}table.wo input{width:6.5em;text-align:right}.wocard{margin:14px 0 0;padding:16px}a.wolink{white-space:nowrap}
+main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;padding-top:0}#bhead th button,#phead th button{all:unset;cursor:pointer;font:inherit;color:inherit}#bhead th button:focus-visible,#phead th button:focus-visible{outline:2px solid currentColor;outline-offset:2px}#bhead th button::after,#phead th button::after{content:'';display:inline-block;width:1em;margin-left:2px}#bhead th[aria-sort=ascending] button::after,#phead th[aria-sort=ascending] button::after{content:'▲';font-size:.7em}#bhead th[aria-sort=descending] button::after,#phead th[aria-sort=descending] button::after{content:'▼';font-size:.7em}thead.sorth th button{all:unset;cursor:pointer;font:inherit;color:inherit}thead.sorth th button:focus-visible{outline:2px solid currentColor;outline-offset:2px}thead.sorth th button::after{content:'';display:inline-block;width:1em;margin-left:2px}thead.sorth th[aria-sort=ascending] button::after{content:'▲';font-size:.7em}thead.sorth th[aria-sort=descending] button::after{content:'▼';font-size:.7em}tr.kvar td{color:var(--mute);font-size:14px;padding-block:4px}tr.kvar td.sku{padding-left:22px}tr.soopt label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 16px 6px 0;font-size:14px}tr.soopt select{min-height:34px;width:auto;padding-block:4px}table.pmx td{padding-block:2px}table.pmx input{width:7em;text-align:right}table.pmx input.chg{border-color:var(--ink);background:#fffbe0}#pbnewcode{width:6.5em}#pbnewname{min-width:12em}#pbnewsort{width:5em}table.setup .pbc{width:6.5em}table.setup .pbn{min-width:12em}table.setup .pbs{width:5em}table.setup .pbdef{width:20px;height:20px;min-height:0 !important}table.setup .oc,#ovnewcode{width:6.5em}table.setup .on,#ovnewname{min-width:12em}table.setup .os,#ovnewsort{width:5em}table.setup .ov,#ovnewsur{width:7em}.opt-tools{margin:14px 0 6px}.opt-tools label{flex-direction:row;align-items:center;gap:8px}table.solines td{padding-inline:4px}.pvtools{align-items:flex-end}.pvtools label{flex:0 0 auto}.pvtools input,.pvtools select{flex:none;height:40px}#pvlabel{width:18em}#pvsort{width:5em}.pvtools button{height:40px}h3.wosub{margin:26px 0 6px;font-size:17px}table.wo input{width:6.5em;text-align:right}.wocard{margin:14px 0 0;padding:16px}a.wolink{white-space:nowrap}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -294,7 +294,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="tools"><input id="soq" type="search" placeholder="Search order no., customer or reference" aria-label="Search sales orders"><select id="sostat" aria-label="Status"></select></div>
       <div class="count"><span id="socount"></span><span id="somsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>Order no.</th><th>Customer</th><th>Order date</th><th>Required</th><th>Customer ref</th><th>Status</th><th class="n">Lines</th><th class="n" title="Order lines with no works order created yet">WO o/s</th><th class="n">Total</th></tr></thead>
+        <thead id="sohead" class="sorth"><tr><th data-k="no">Order no.</th><th data-k="cust">Customer</th><th data-k="date">Order date</th><th data-k="req">Required</th><th data-k="ref">Customer ref</th><th data-k="status">Status</th><th class="n" data-k="lines">Lines</th><th class="n" data-k="woos" title="Order lines with no works order created yet">WO o/s</th><th class="n" data-k="total">Total</th></tr></thead>
         <tbody id="sorows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
@@ -332,7 +332,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="tools"><input id="woq" type="search" placeholder="Search WO no., SKU, description or sales order" aria-label="Search works orders"><select id="wostat" aria-label="Status"></select><label class="showoff"><input type="checkbox" id="woall"> Show sub and stock works orders</label></div>
       <div class="count"><span id="wocount"></span><span id="womsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>WO no.</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Done</th><th>Status</th><th title="The date you plan to start">Planned start</th><th title="Latest start to finish by the due date">Latest start</th><th>Due</th><th>Sales order</th><th>For WO</th><th class="n">Hours left</th></tr></thead>
+        <thead id="wohead" class="sorth"><tr><th data-k="no">WO no.</th><th data-k="item">Item</th><th data-k="desc">Description</th><th class="n" data-k="qty">Qty</th><th class="n" data-k="done">Done</th><th data-k="status">Status</th><th data-k="ps" title="The date you plan to start">Planned start</th><th data-k="ls" title="Latest start to finish by the due date">Latest start</th><th data-k="due">Due</th><th data-k="so">Sales order</th><th data-k="par">For WO</th><th class="n" data-k="left">Hours left</th></tr></thead>
         <tbody id="worows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
@@ -1317,10 +1317,25 @@ async function showSalesTab() {
   showSo();
 }
 function showSo() { $('v-soform').hidden = soEdit == null; $('v-solist').hidden = soEdit != null; if (soEdit == null) renderSales(); }
+// Click-to-sort column headers (th[data-k]); blanks always sort last.
+function sortable(theadId, keys, rerender) {
+  const st = {k: null, dir: 1}, head = $(theadId);
+  head.querySelectorAll('th[data-k]').forEach(th => { th.innerHTML = `<button type="button">${th.innerHTML}</button>`; });
+  head.addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return; st.dir = st.k === th.dataset.k ? -st.dir : 1; st.k = th.dataset.k; rerender(); });
+  return list => { head.querySelectorAll('th[data-k]').forEach(th => th.setAttribute('aria-sort', th.dataset.k === st.k ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'));
+    if (!st.k || !keys[st.k]) return list; const f = keys[st.k];
+    return [...list].sort((a, b) => { const x = f(a), y = f(b), ex = x == null || x === '', ey = y == null || y === '';
+      if (ex || ey) return ex === ey ? 0 : ex ? 1 : -1;
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'en-GB', {numeric: true, sensitivity: 'base'})) * st.dir; }); };
+}
+let soSort = null, woSort = null;
 function renderSales() {
   const q = $('soq').value.trim().toLowerCase(), st = $('sostat').value;
   const open = new Set(SOS.filter(x => x.is_open).map(x => x.code));
-  const list = SOL.filter(o => (st === '' || (st === 'open' ? open.has(o.status) : o.status === st)) && (!q || [o.order_no, custName(o.customer_id), o.customer_ref].some(v => String(v ?? '').toLowerCase().includes(q))));
+  if (!soSort) soSort = sortable('sohead', {no: o => o.order_no, cust: o => custName(o.customer_id), date: o => o.order_date, req: o => o.required_date, ref: o => o.customer_ref,
+    status: o => (SOS.find(x => x.code === o.status) || {}).name || o.status, lines: o => SOLINES.filter(l => l.sales_order_id === o.id).length, woos: o => soWoOs(o.id) || null,
+    total: o => SOLINES.filter(l => l.sales_order_id === o.id).reduce((t, l) => t + lineTotal(l), 0)}, renderSales);
+  const list = soSort(SOL.filter(o => (st === '' || (st === 'open' ? open.has(o.status) : o.status === st)) && (!q || [o.order_no, custName(o.customer_id), o.customer_ref].some(v => String(v ?? '').toLowerCase().includes(q)))));
   $('socount').textContent = `${list.length} of ${SOL.length} order${SOL.length === 1 ? '' : 's'}`;
   $('sorows').innerHTML = list.length ? list.map(o => { const ls = SOLINES.filter(l => l.sales_order_id === o.id);
     return `<tr data-id="${esc(o.id)}" tabindex="0" class="${open.has(o.status) ? '' : 'off'}"><td class="sku">${esc(o.order_no)}</td><td>${esc(custName(o.customer_id))}</td><td class="nw">${esc(fmtDate(o.order_date))}</td><td class="nw">${esc(fmtDate(o.required_date))}</td>
@@ -1512,7 +1527,9 @@ const opDate = (w, o, f = 'planned_date') => wdShift(o[f], woShift(w));
 const lateStart = w => !!w.latest_start && ['PLAN', 'REL'].includes(w.status) && w.latest_start < isoDay(new Date());
 function renderWos() {
   const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value;
-  const list = WOS.filter(w => ($('woall').checked || w.sales_order_line_id) && (st === '' || (st === 'open' ? woIsOpen(w) : w.status === st)) && (!q || [w.wo_no, woItemCode(w), woItemDesc(w), woSo(w)].some(x => String(x).toLowerCase().includes(q))));
+  if (!woSort) woSort = sortable('wohead', {no: w => w.wo_no, item: w => woItemCode(w), desc: w => woItemDesc(w), qty: w => Number(w.qty), done: w => Number(w.qty_done), status: w => woStatName(w.status),
+    ps: w => w.start_date, ls: w => w.latest_start, due: w => w.due_date, so: w => woSo(w), par: w => (woById(w.parent_work_order_id) || {}).wo_no, left: w => woHoursLeft(w.id)}, renderWos);
+  const list = woSort(WOS.filter(w => ($('woall').checked || w.sales_order_line_id) && (st === '' || (st === 'open' ? woIsOpen(w) : w.status === st)) && (!q || [w.wo_no, woItemCode(w), woItemDesc(w), woSo(w)].some(x => String(x).toLowerCase().includes(q)))));
   $('wocount').textContent = `${list.length} of ${WOS.length} works order${WOS.length === 1 ? '' : 's'}`;
   $('worows').innerHTML = list.length ? list.map(w => { const par = woById(w.parent_work_order_id);
     return `<tr data-id="${esc(w.id)}" tabindex="0" class="${woIsOpen(w) ? '' : 'off'}"><td class="sku">${esc(w.wo_no)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td>
