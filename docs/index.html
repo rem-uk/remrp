@@ -292,7 +292,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="tools"><input id="soq" type="search" placeholder="Search order no., customer or reference" aria-label="Search sales orders"><select id="sostat" aria-label="Status"></select></div>
       <div class="count"><span id="socount"></span><span id="somsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>Order no.</th><th>Customer</th><th>Order date</th><th>Required</th><th>Customer ref</th><th>Status</th><th class="n">Lines</th><th class="n">Total</th></tr></thead>
+        <thead><tr><th>Order no.</th><th>Customer</th><th>Order date</th><th>Required</th><th>Customer ref</th><th>Status</th><th class="n">Lines</th><th class="n" title="Open works orders for this order, including sub works orders">WO o/s</th><th class="n">Total</th></tr></thead>
         <tbody id="sorows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
@@ -1278,7 +1278,7 @@ $('krows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr 
 // Works orders are raised automatically (with all sub works orders) when an order is saved with an open status other than Draft.
 // Set AUTO_WO to false to go back to raising them by hand (the Raise WO buttons stay either way).
 const AUTO_WO = true;
-let SOS = [], SOL = [], SOLINES = [], SOLO = [], SOWO = [], soEdit = null, soDraft = [];
+let SOS = [], SOL = [], SOLINES = [], SOLO = [], SOWO = [], SOWOALL = [], SOWOST = [], soEdit = null, soDraft = [];
 function somsg(t, k) { $('somsg').textContent = t; $('somsg').className = k || ''; }
 function sofmsg(t, k) { $('sofmsg').textContent = t; $('sofmsg').className = k || ''; }
 const surOf = l => l.optSur ? Object.values(l.optSur).reduce((t, v) => t + Number(v || 0), 0) : SOLO.filter(o => o.sales_order_line_id === l.id).reduce((t, o) => t + Number(o.surcharge || 0), 0);
@@ -1296,6 +1296,7 @@ async function showSalesTab() {
     api('sales_order_line_option?select=id,sales_order_line_id,option_group_id,option_value_id,surcharge'),
     api('work_order?select=id,wo_no,sales_order_line_id,status&sales_order_line_id=not.is.null&order=id')]);
   SOWO = SOWO || [];
+  [SOWOALL, SOWOST] = await Promise.all([api('work_order?select=id,sales_order_line_id,parent_work_order_id,status'), api('work_order_status?select=code,is_open')]).catch(() => [[], []]); SOWOALL = SOWOALL || []; SOWOST = SOWOST || [];
   const v = $('sostat').value;
   $('sostat').innerHTML = '<option value="open">Open orders</option><option value="">All statuses</option>' + SOS.map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('');
   $('sostat').value = v || 'open';
@@ -1309,9 +1310,14 @@ function renderSales() {
   $('socount').textContent = `${list.length} of ${SOL.length} order${SOL.length === 1 ? '' : 's'}`;
   $('sorows').innerHTML = list.length ? list.map(o => { const ls = SOLINES.filter(l => l.sales_order_id === o.id);
     return `<tr data-id="${esc(o.id)}" tabindex="0" class="${open.has(o.status) ? '' : 'off'}"><td class="sku">${esc(o.order_no)}</td><td>${esc(custName(o.customer_id))}</td><td class="nw">${esc(fmtDate(o.order_date))}</td><td class="nw">${esc(fmtDate(o.required_date))}</td>
-      <td>${esc(o.customer_ref)}</td><td>${esc((SOS.find(x => x.code === o.status) || {}).name || o.status)}</td><td class="n">${ls.length}</td><td class="n">${esc(moneyIn(ls.reduce((t, l) => t + lineTotal(l), 0), o.currency))}</td></tr>`; }).join('')
-    : `<tr><td colspan="8" class="empty">${SOL.length ? 'No orders match.' : 'No sales orders yet. Use New sales order to add one.'}</td></tr>`;
+      <td>${esc(o.customer_ref)}</td><td>${esc((SOS.find(x => x.code === o.status) || {}).name || o.status)}</td><td class="n">${ls.length}</td><td class="n">${soWoOs(o.id) || ''}</td><td class="n">${esc(moneyIn(ls.reduce((t, l) => t + lineTotal(l), 0), o.currency))}</td></tr>`; }).join('')
+    : `<tr><td colspan="9" class="empty">${SOL.length ? 'No orders match.' : 'No sales orders yet. Use New sales order to add one.'}</td></tr>`;
 }
+// Open works orders behind an order, at every level (sub works orders hang off the line's works order).
+function soWoOs(orderId) { const lines = new Set(SOLINES.filter(l => l.sales_order_id === orderId).map(l => l.id)); if (!lines.size) return 0;
+  const ids = new Set(SOWOALL.filter(w => lines.has(w.sales_order_line_id)).map(w => w.id)); let grew = true;
+  while (grew) { grew = false; for (const w of SOWOALL) if (w.parent_work_order_id && ids.has(w.parent_work_order_id) && !ids.has(w.id)) { ids.add(w.id); grew = true; } }
+  return SOWOALL.filter(w => ids.has(w.id) && (SOWOST.find(s => s.code === w.status) || {}).is_open !== false).length; }
 function openSo(id) {
   const o = id != null ? SOL.find(x => x.id === id) : null;
   soEdit = o ? o.id : 0;
