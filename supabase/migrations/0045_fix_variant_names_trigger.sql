@@ -1,0 +1,1 @@
+-- Live: remrp_fix_variant_names_trigger. variant_names_trigger referenced new.code on product rows (plpgsql parses the whole IF condition); split into nested IFs per table.
