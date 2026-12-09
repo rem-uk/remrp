@@ -80,7 +80,7 @@ table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none
 nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
 nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}
-table.pl td.ovr{background:#ffd6d6;color:#9b0000;font-weight:600}table.pl td.mute{color:var(--mute)}
+table.pl td.ovr{background:#ffd6d6;color:#9b0000;font-weight:600}table.pl td.mute{color:var(--mute)}table.pl th.frz,table.pl td.frz{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.06) 0 4px,transparent 4px 8px)}
 table.pl td.pname{text-align:left;text-decoration:underline dotted}#wpldb tr.sub td{background:var(--plane);font-weight:600}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])),main:has(#v-bomedit:not([hidden])){max-width:none}table.blines tr.sub td{font-size:14px}table.pl td,table.pl th{min-width:2.8em}
 table.av input{width:3.6em;min-height:0;height:30px;padding:2px 4px;text-align:right}table.av input.ov{outline:2px solid var(--ink);outline-offset:-2px}table.av input.chg{background:#fffbe0;border-color:var(--ink)}table.av td{padding-block:2px}
 nav a[aria-current=page]{background:var(--acc);color:#111;border-color:#111}
@@ -332,7 +332,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="tools"><input id="woq" type="search" placeholder="Search WO no., SKU, description or sales order" aria-label="Search works orders"><select id="wostat" aria-label="Status"></select><label class="showoff"><input type="checkbox" id="woall"> Show sub and stock works orders</label></div>
       <div class="count"><span id="wocount"></span><span id="womsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead id="wohead" class="sorth"><tr><th data-k="no">WO no.</th><th data-k="item">Item</th><th data-k="desc">Description</th><th class="n" data-k="qty">Qty</th><th class="n" data-k="done">Done</th><th data-k="status">Status</th><th data-k="ps" title="The date you plan to start">Planned start</th><th data-k="ls" title="Latest start to finish by the due date">Latest start</th><th data-k="due">Due</th><th data-k="so">Sales order</th><th data-k="par">For WO</th><th class="n" data-k="left">Hours left</th></tr></thead>
+        <thead id="wohead" class="sorth"><tr><th data-k="no">WO no.</th><th data-k="item">Item</th><th data-k="desc">Description</th><th class="n" data-k="qty">Qty</th><th class="n" data-k="done">Done</th><th data-k="status">Status</th><th data-k="ps" title="The date you plan to start">Planned start</th><th data-k="ls" title="Latest start to finish by the due date">Latest start</th><th data-k="pe" title="Planned finish from the capacity plan; red = after the due date">Planned end</th><th data-k="due">Due</th><th data-k="so">Sales order</th><th data-k="par">For WO</th><th class="n" data-k="left">Hours left</th></tr></thead>
         <tbody id="worows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
@@ -343,8 +343,8 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="scroll"><table class="pl av"><thead id="wah"></thead><tbody id="wab"></tbody></table></div>
     </div>
     <div class="reg" id="v-woproc" hidden>
-      <div class="bhead"><h2>Process load</h2></div>
-      <p class="sub">Remaining availability per process and day for the next 4 weeks: the hours available (see Availability) minus the hours still to book on open works orders. Red means the process is over its hours that day. Overdue, Later and No date show loaded hours. Hover a day to see available and loaded hours. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the buffer after it (8 h a working day), then moved to the works order's planned start if that differs from its latest start. Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
+      <div class="bhead"><h2>Process load</h2><button type="button" id="wpreplan" title="Re-plan every open works order with capacity, oldest first (frozen days are kept)">Re-plan all</button><span id="wpmsg" role="status" aria-live="polite"></span></div>
+      <p class="sub">Remaining availability per process and day for the next 4 weeks: the hours available (see Availability) minus the hours still to book on open works orders. Red means the process is over its hours that day. Overdue, Later and No date show loaded hours. Hover a day to see available and loaded hours. Works orders are planned as soon as possible with capacity: sub works orders first, each process taking that process's free hours day by day (spilling into the next day), then the buffer before the next step. Today and the next working day (shaded) are frozen: nothing is planned into them automatically, only by setting a works order's planned start by hand. Elapsed processes take time but no capacity. New works orders queue behind existing ones; Re-plan all re-plans every open works order, oldest first. Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <p class="sub">Click a value to see the works order lines behind it, or click a process name to see all its works orders by date with a subtotal for each day.</p>
       <div id="wpldet" hidden>
@@ -390,7 +390,8 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
           <legend>Details</legend>
           <label>Status <select id="wvstatus"></select></label>
           <label>Latest start <input id="wvlatest" readonly title="Calculated: the last day this works order can start and still be finished (process hours plus buffers) by its due date"></label>
-          <label>Planned start <input id="wvstart" type="date" title="The date you plan to start this works order. Leave blank to use the latest start."></label>
+          <label>Planned start <input id="wvstart" type="date" title="Set automatically: the earliest day with capacity, never today or the next working day. Change it to plan by hand from that date (today and tomorrow allowed)."></label>
+          <label>Planned end <input id="wvend" readonly title="When the capacity plan finishes this works order. Red = after the due date."></label>
           <label>Due date <input id="wvdue" type="date"></label>
           <label>Qty <input id="wvqty" readonly></label>
           <label>Done <input id="wvdone" readonly></label>
@@ -1423,7 +1424,8 @@ async function soRaise(b, l) {
   const sl = SOLINES.find(x => x.id === l.id), o = SOL.find(x => x.id === soEdit); if (!sl) return;
   const code = (sl.variant_id && (varOf(sl.variant_id) || {}).code) || (byId(sl.product_id) || {}).sku;
   if (!confirm('Raise a works order for ' + fmtQty(sl.qty) + ' × ' + code + ' (as saved on this order)?')) return; b.disabled = true;
-  try { await api('rpc/create_work_order', {method: 'POST', body: {p_product_id: sl.product_id, p_qty: Number(sl.qty), p_variant_id: sl.variant_id, p_due_date: (o && o.required_date) || null, p_sales_order_line_id: sl.id}});
+  try { const nid = await api('rpc/create_work_order', {method: 'POST', body: {p_product_id: sl.product_id, p_qty: Number(sl.qty), p_variant_id: sl.variant_id, p_due_date: (o && o.required_date) || null, p_sales_order_line_id: sl.id}});
+    if (nid) await api('rpc/plan_work_order', {method: 'POST', body: {p_wo: nid}}).catch(() => {});
     SOWO = await api('work_order?select=id,wo_no,sales_order_line_id,status&sales_order_line_id=not.is.null&order=id') || []; renderSoLines(); const w = SOWO.filter(x => x.sales_order_line_id === sl.id).pop();
     sofmsg('Raised ' + (w ? w.wo_no : 'works order') + ' for line ' + sl.line_no + '.', 'ok'); }
   catch (err) { sofmsg(woErr(err.message), 'err'); b.disabled = false; }
@@ -1472,7 +1474,7 @@ $('sorows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr
 // ---- Works orders ----
 // Single level: a works order copies its item's own BOM level (create_work_order). Sub assemblies get their own works orders.
 let wvLocFor = null;
-let WOS = [], WOST = [], WOM = [], WOP = [], woView = null, woOpen = null; // woView: null = list, 0 = new, id = view
+let WOS = [], WOST = [], WOM = [], WOP = [], WOL = [], woView = null, woOpen = null; // woView: null = list, 0 = new, id = view
 function womsg(t, k) { $('womsg').textContent = t; $('womsg').className = k || ''; }
 function wofmsg(t, k) { $('wofmsg').textContent = t; $('wofmsg').className = k || ''; }
 function wvmsg(t, k) { $('wvmsg').textContent = t; $('wvmsg').className = k || ''; }
@@ -1489,11 +1491,12 @@ const madeItems = () => items.filter(i => ['MI', 'SA', 'FG'].includes(i.type_cod
 const sohTotal = pid => SOH.filter(x => x.product_id === pid).reduce((t, x) => t + Number(x.qty), 0);
 const woLink = w => `<a href="#works" class="wolink" data-wo="${esc(w.id)}">${esc(w.wo_no)}</a>`;
 async function loadWos() {
-  [WOST, WOS, WOM, WOP] = await Promise.all([api('work_order_status?select=code,name,sort_order,is_open&order=sort_order'),
-    api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,latest_start,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
+  [WOST, WOS, WOM, WOP, WOL] = await Promise.all([api('work_order_status?select=code,name,sort_order,is_open&order=sort_order'),
+    api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,latest_start,planned_end,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
     api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued&order=work_order_id,line_no'),
-    api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no')]);
-  WOST = WOST || []; WOS = WOS || []; WOM = WOM || []; WOP = WOP || [];
+    api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no'),
+    api('wo_op_load?select=operation_id,day,hours&hours=gt.0&order=day').catch(() => [])]);
+  WOST = WOST || []; WOS = WOS || []; WOM = WOM || []; WOP = WOP || []; WOL = WOL || [];
 }
 const loadSoh = async () => { SOH = await api('stock_on_hand?select=product_id,location_id,qty,variant_id') || []; };
 async function showWoTab() {
@@ -1517,23 +1520,21 @@ function showWo() {
   else if (v == null) renderWos(); else if (v > 0) renderWoView();
 }
 // Latest start has passed and the works order hasn't started yet.
-// Planned start moves a works order's processes: shift each scheduled date by the working days between latest start and planned start.
-const isWd = d => d.getDay() > 0 && d.getDay() < 6;
-function wdDiff(a, b) { if (!a || !b || a === b) return 0; const sgn = b > a ? 1 : -1; let d = new Date(a + 'T12:00:00'), n = 0; const end = b;
-  while (isoDay(d) !== end) { d.setDate(d.getDate() + sgn); if (isWd(d)) n += sgn; if (Math.abs(n) > 400) break; } return n; }
-function wdShift(day, n) { if (!day || !n) return day; const d = new Date(day + 'T12:00:00'), sgn = n > 0 ? 1 : -1; let k = Math.abs(n); while (k) { d.setDate(d.getDate() + sgn); if (isWd(d)) k--; } return isoDay(d); }
-const woShift = w => w.start_date && w.latest_start ? wdDiff(w.latest_start, w.start_date) : 0;
-const opDate = (w, o, f = 'planned_date') => wdShift(o[f], woShift(w));
+// Process dates come from the capacity plan (plan_work_order); planned end later than due = late.
+const opDate = (w, o, f = 'planned_date') => o[f];
+const lateEnd = w => !!w.planned_end && !!w.due_date && w.planned_end > w.due_date && woIsOpen(w);
+// Frozen days: today and the next working day. Auto planning never loads them.
+function frozenDays() { const d = new Date(); d.setHours(12, 0, 0, 0); const out = [isoDay(d)]; do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); out.push(isoDay(d)); return out; }
 const lateStart = w => !!w.latest_start && ['PLAN', 'REL'].includes(w.status) && w.latest_start < isoDay(new Date());
 function renderWos() {
   const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value;
   if (!woSort) woSort = sortable('wohead', {no: w => w.wo_no, item: w => woItemCode(w), desc: w => woItemDesc(w), qty: w => Number(w.qty), done: w => Number(w.qty_done), status: w => woStatName(w.status),
-    ps: w => w.start_date, ls: w => w.latest_start, due: w => w.due_date, so: w => woSo(w), par: w => (woById(w.parent_work_order_id) || {}).wo_no, left: w => woHoursLeft(w.id)}, renderWos);
+    ps: w => w.start_date, ls: w => w.latest_start, pe: w => w.planned_end, due: w => w.due_date, so: w => woSo(w), par: w => (woById(w.parent_work_order_id) || {}).wo_no, left: w => woHoursLeft(w.id)}, renderWos);
   const list = woSort(WOS.filter(w => ($('woall').checked || w.sales_order_line_id) && (st === '' || (st === 'open' ? woIsOpen(w) : w.status === st)) && (!q || [w.wo_no, woItemCode(w), woItemDesc(w), woSo(w)].some(x => String(x).toLowerCase().includes(q)))));
   $('wocount').textContent = `${list.length} of ${WOS.length} works order${WOS.length === 1 ? '' : 's'}`;
   $('worows').innerHTML = list.length ? list.map(w => { const par = woById(w.parent_work_order_id);
     return `<tr data-id="${esc(w.id)}" tabindex="0" class="${woIsOpen(w) ? '' : 'off'}"><td class="sku">${esc(w.wo_no)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td>
-      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw${w.start_date && w.latest_start && w.start_date > w.latest_start && woIsOpen(w) ? ' late' : ''}">${esc(fmtDate(w.start_date))}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDate(w.latest_start))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
+      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw${w.start_date && w.latest_start && w.start_date > w.latest_start && woIsOpen(w) ? ' late' : ''}">${esc(fmtDate(w.start_date))}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDate(w.latest_start))}</td><td class="nw${lateEnd(w) ? ' late' : ''}"${lateEnd(w) ? ' title="Planned to finish after the due date"' : ''}>${esc(fmtDate(w.planned_end))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
       <td class="nw">${esc(woSo(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
     : `<tr><td colspan="12" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
 }
@@ -1594,16 +1595,20 @@ function renderLoad() {
   LOADC = []; const put = (pid, k, h, w, o, day) => { const m = grid.get(pid) || new Map(); m.set(k, (m.get(k) || 0) + h); grid.set(pid, m); LOADC.push({pid, k, h, w, o, day: day || null}); };
   for (const w of WOS) { if (!woIsOpen(w)) continue;
     for (const o of WOP) { if (o.work_order_id !== w.id) continue; const left = Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)); if (!left) continue;
-      const due = o.planned_date ? opDate(w, o) : w.due_date; // scheduled finish date of the process (moved by the planned start), else the works order due date
+      const ld = WOL.filter(x => x.operation_id === o.id);
+      if (ld.length) { // capacity plan: hours on each planned day (the last day takes any rounding)
+        let rest = left; ld.forEach((x, i) => { const h = i === ld.length - 1 ? rest : Math.min(rest, Number(x.hours)); rest -= h; if (h <= 0) return;
+          const k = x.day; put(o.process_id, k < today ? 'overdue' : k > end ? 'later' : keys.includes(k) ? k : 'overdue', h, w, o, k); }); continue; }
+      const due = o.planned_date || w.due_date; // not yet capacity planned: its planned date, else the works order due date
       if (!due) { put(o.process_id, 'nodate', left, w, o); continue; }
       if (due < today) { put(o.process_id, 'overdue', left, w, o, due); continue; }
       let d = new Date(due + 'T12:00:00'); while (!work(d) && isoDay(d) > today) d = addDays(d, -1); // weekend due date: the working day before
       const k = isoDay(d); put(o.process_id, k > end ? 'later' : keys.includes(k) ? k : 'overdue', left, w, o, k); } }
   const cols = ['overdue', ...keys, 'later', 'nodate'];
   const weeks = []; for (const d of days) { const mon = isoDay(addDays(d, -((d.getDay() + 6) % 7))); const last = weeks[weeks.length - 1]; if (last && last.k === mon) last.n++; else weeks.push({k: mon, n: 1}); }
-  const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], frz = frozenDays();
   $('wplh').innerHTML = `<tr><th></th><th></th>${weeks.map(w => `<th class="wk" colspan="${w.n}">w/c ${esc(new Date(w.k + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}<th></th><th></th></tr>`
-    + `<tr><th>Process</th><th>Overdue</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Later</th><th>No date</th></tr>`;
+    + `<tr><th>Process</th><th>Overdue</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}${frz.includes(isoDay(d)) ? ' frz' : ''}"${frz.includes(isoDay(d)) ? ' title="Frozen: only manual planning"' : ''}>${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Later</th><th>No date</th></tr>`;
   // Day columns show remaining availability (available minus loaded); Overdue, Later and No date show loaded hours.
   const haveAv = AVP.length > 0, rows = (haveAv ? AVP.map(a => procById(a.id) || {id: a.id, process: a.process}) : procs.filter(p => grid.has(p.id)));
   const f = v => v ? fmtQty(Math.round(v * 100) / 100) : '', f0 = v => fmtQty(Math.round(v * 100) / 100);
@@ -1612,13 +1617,16 @@ function renderLoad() {
       const base = `${k === 'overdue' ? 'od' : ''}${k === 'later' || (d && (i === 1 || d.getDay() === 1)) ? ' ws' : ''}${v ? ' pick' : ''}`, data = v ? ` data-p="${esc(pid || '')}" data-k="${esc(k)}" tabindex="0"` : '';
       if (!isDay || !haveAv) return `<td class="${base}"${data}>${esc(f(v))}</td>`;
       const a = av(k), r = a - v;
-      return `<td class="${base}${r < 0 ? ' ovr' : v ? ' h1' : ''}${!a && !v ? ' mute' : ''}"${data} title="${esc('Available ' + f0(a) + ' h, loaded ' + f0(v) + ' h')}">${esc(a || v ? f0(r) : '')}</td>`; }).join('')}</tr>`; };
+      return `<td class="${base}${r < 0 ? ' ovr' : v ? ' h1' : ''}${!a && !v ? ' mute' : ''}${frz.includes(k) ? ' frz' : ''}"${data} title="${esc('Available ' + f0(a) + ' h, loaded ' + f0(v) + ' h')}">${esc(a || v ? f0(r) : '')}</td>`; }).join('')}</tr>`; };
   $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id) || new Map(), '', p.id, k => availOn(p.id, k))).join('')
     : `<tr><td colspan="${cols.length + 2}" class="empty">No open process hours.</td></tr>`;
   if (loadPick) showLoadDetail(loadPick.p, loadPick.k); else $('wpldet').hidden = true;
 }
 // Click a value: list the works order lines behind it (a process total = all its days; the Total row = all processes).
 let LOADC = [], loadPick = null;
+$('wpreplan').addEventListener('click', async () => { const b = $('wpreplan'); b.disabled = true; $('wpmsg').textContent = 'Re-planning…';
+  try { const n = await api('rpc/replan_all_work_orders', {method: 'POST', body: {}}); await loadWos(); renderLoad(); $('wpmsg').textContent = 'Re-planned ' + (n || 0) + ' works order' + (n === 1 ? '' : 's') + ' (with their sub works orders).'; }
+  catch (err) { $('wpmsg').textContent = woErr(err.message); } finally { b.disabled = false; } });
 function showLoadDetail(p, k) {
   loadPick = {p, k}; const ls = LOADC.filter(x => (!p || x.pid === p) && (!k || x.k === k));
   for (const td of $('wplb').querySelectorAll('td.sel')) td.classList.remove('sel');
@@ -1690,7 +1698,7 @@ function openWoNew() {
   woView = 0; showWo(); $('woitem').focus();
 }
 const woErr = m => { const x = String(m).match(/(has options[^"]*?|Choose [^"]*?|not offered[^"]*?|is not a made item[^"]*?|has no BOM|Qty must be[^"]*?|has stock movements[^"]*?|is cancelled|is serialised[^"]*?|moves one at a time[^"]*?|is not a tracked item[^"]*?|needs a [^"]*?|has already been reversed|belongs to another[^"]*?)(?:"|$)/); return x ? x[0].replace(/"$/, '') : 'Could not save: ' + String(m).slice(0, 200); };
-async function raiseWo(body) { const id = await api('rpc/create_work_order', {method: 'POST', body}); await loadWos(); return id; }
+async function raiseWo(body) { const id = await api('rpc/create_work_order', {method: 'POST', body}); if (id) await api('rpc/plan_work_order', {method: 'POST', body: {p_wo: id}}).catch(() => {}); await loadWos(); return id; }
 $('wonf').addEventListener('submit', async e => {
   e.preventDefault(); const i = woItem(), qty = Number($('woqty').value);
   if (!i) return wofmsg('Pick a made item (with a BOM) from the list.', 'err'); if (!(qty > 0)) return wofmsg('Qty must be more than zero.', 'err');
@@ -1715,7 +1723,7 @@ async function renderWoView() {
   $('wvtitle').textContent = 'Works order ' + w.wo_no;
   $('wvsub').innerHTML = esc(woItemCode(w) + ' · ' + woItemDesc(w)) + ` · <span class="tag">${esc(p.type_code)}</span>` + (so ? ' · for sales order ' + esc(so) + ' line ' + esc(w.sales_order_line.line_no) : '') + (par ? ' · for works order ' + woLink(par) : '');
   $('wvstatus').innerHTML = WOST.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join(''); $('wvstatus').value = w.status;
-  $('wvlatest').value = w.latest_start ? fmtDate(w.latest_start) : ''; $('wvlatest').classList.toggle('late', lateStart(w)); $('wvstart').value = w.start_date || ''; $('wvdue').value = w.due_date || ''; $('wvqty').value = fmtQty(w.qty) + ' ' + (p.uom || ''); $('wvdone').value = fmtQty(w.qty_done); $('wvnotes').value = w.notes || '';
+  $('wvlatest').value = w.latest_start ? fmtDate(w.latest_start) : ''; $('wvlatest').classList.toggle('late', lateStart(w)); $('wvstart').value = w.start_date || ''; $('wvend').value = w.planned_end ? fmtDate(w.planned_end) : ''; $('wvend').classList.toggle('late', lateEnd(w)); $('wvdue').value = w.due_date || ''; $('wvqty').value = fmtQty(w.qty) + ' ' + (p.uom || ''); $('wvdone').value = fmtQty(w.qty_done); $('wvnotes').value = w.notes || '';
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join('');
   const main = (LOCS.find(l => l.code === 'MAIN') || LOCS[0] || {}).id;
   const keepI = $('wvissloc').value, keepC = $('wvcloc').value; $('wvissloc').innerHTML = lo; $('wvcloc').innerHTML = lo;
@@ -1760,10 +1768,11 @@ const enteredBy = () => txtOrNull(localStorage.getItem('remrp_by'));
 async function woRefresh(msg, kind) { await Promise.all([loadWos(), loadSoh(), loadVariants()]); await renderWoView(); if (msg) wvmsg(msg, kind || 'ok'); }
 $('wvf').addEventListener('submit', async e => {
   e.preventDefault(); const w = woById(woView); if (!w) return; $('wvsave').disabled = true;
-  try { const due = $('wvdue').value || null, moved = due !== (w.due_date || null);
-    await api('work_order?id=eq.' + Number(w.id), {method: 'PATCH', body: {status: $('wvstatus').value, start_date: $('wvstart').value || null, due_date: due, notes: txtOrNull($('wvnotes').value)}});
-    if (moved) await api('rpc/reschedule_work_order_tree', {method: 'POST', body: {p_wo: w.id}}); // re-plan its processes, latest start and sub works orders from the new due date
-    await woRefresh('Saved ' + w.wo_no + '.' + (moved ? ' Processes re-planned from the new due date; sub works orders keep their dates.' : '')); }
+  try { const due = $('wvdue').value || null, moved = due !== (w.due_date || null), st = $('wvstart').value || null, restart = st !== (w.start_date || null);
+    await api('work_order?id=eq.' + Number(w.id), {method: 'PATCH', body: {status: $('wvstatus').value, due_date: due, notes: txtOrNull($('wvnotes').value)}});
+    if (moved) await api('rpc/reschedule_work_order_tree', {method: 'POST', body: {p_wo: w.id}}); // latest start of it and its sub works orders from the new due date
+    if (restart) await api('rpc/plan_work_order', {method: 'POST', body: {p_wo: w.id, p_from: st}}); // manual planned start (blank = auto, earliest with capacity)
+    await woRefresh('Saved ' + w.wo_no + '.' + (restart ? (st ? ' Planned by hand from ' + fmtDate(st) + ' where capacity allows.' : ' Planned automatically.') : '') + (moved ? ' Latest start updated from the new due date.' : '')); }
   catch (err) { wvmsg(woErr(err.message), 'err'); } finally { $('wvsave').disabled = false; }
 });
 $('wvdel').addEventListener('click', async () => { const w = woById(woView); if (!w || !confirm('Delete works order ' + w.wo_no + '? This cannot be undone.')) return;
