@@ -325,7 +325,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-woproc" hidden>
       <div class="bhead"><h2>Process load</h2></div>
-      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the wait after it (8 h a working day). Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
+      <p class="sub">Hours still to book on open works orders, per process and day for the next 4 weeks. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the buffer after it (8 h a working day). Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <p class="sub">Click a value to see the works order lines behind it.</p>
@@ -388,7 +388,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="actions"><button type="button" class="primary" id="wviss">Issue materials</button></div>
       <h3 class="wosub">Processes</h3>
       <div class="scroll"><table class="stack wo">
-        <thead><tr><th class="n">Step</th><th>Process</th><th>Planned date</th><th class="n">Wait h</th><th class="n">Planned h</th><th class="n">Booked h</th><th class="n">Rate</th><th class="n">Planned cost</th><th class="n">Booked cost</th><th class="n">Book hours</th></tr></thead>
+        <thead><tr><th class="n">Step</th><th>Process</th><th>Planned date</th><th class="n" title="Buffer after this process before the next stage">Buffer h</th><th class="n">Planned h</th><th class="n">Booked h</th><th class="n">Rate</th><th class="n">Planned cost</th><th class="n">Booked cost</th><th class="n">Book hours</th></tr></thead>
         <tbody id="wvops"></tbody><tfoot id="wvopsf"></tfoot>
       </table></div>
       <div class="actions"><button type="button" class="primary" id="wvbook">Book hours</button></div>
@@ -540,7 +540,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <legend>BOM lines</legend>
         <div class="scroll">
           <table class="stack blines">
-            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n" title="Hours to wait after this process before the next step (8 h = one working day)">Wait h</th><th title="Marks hours that run on their own (for example curing). Every process's hours are planned back from the due date either way.">Elapsed</th><th>Move</th><th></th></tr></thead>
+            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n" title="Time buffer after this process before the next stage, for transit or problems (8 h = one working day)">Buffer h</th><th title="Marks hours that run on their own (for example curing). Every process's hours are planned back from the due date either way.">Elapsed</th><th>Move</th><th></th></tr></thead>
             <tbody id="blines"></tbody>
           </table>
         </div>
@@ -1780,7 +1780,7 @@ function flowNode(id, seen, qty) {
   const subs = ls.filter(b => b.component_product_id && !seen.has(b.component_product_id) && hasBom(b.component_product_id));
   const ops = ls.filter(b => b.process_id), mats = ls.filter(b => b.component_product_id && !subs.includes(b));
   const ins = subs.length ? `<div class="fl-in">${subs.map(b => flowNode(b.component_product_id, new Set([...seen, b.component_product_id]), b.qty)).join('')}</div><span class="fl-ar">→</span>` : '';
-  const chain = ops.map(b => { const pr = procById(b.process_id) || {}; return `<span class="fl-op" title="${esc(fmtQty(b.qty))} hours"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} hour${batchOf(p) > 1 ? ' / batch of ' + esc(batchOf(p)) : ''}</small>${Number(b.wait_hours) > 0 ? `<small class="fl-w" title="Wait after this process before the next step (8 h = one working day)">then wait ${esc(fmtQty(Number(b.wait_hours)))} h</small>` : ''}${b.elapsed ? '<small class="fl-w">elapsed</small>' : ''}</span><span class="fl-ar">→</span>`; }).join('');
+  const chain = ops.map(b => { const pr = procById(b.process_id) || {}; return `<span class="fl-op" title="${esc(fmtQty(b.qty))} hours"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} hour${batchOf(p) > 1 ? ' / batch of ' + esc(batchOf(p)) : ''}</small>${Number(b.wait_hours) > 0 ? `<small class="fl-w" title="Time buffer after this process before the next stage (8 h = one working day)">then buffer ${esc(fmtQty(Number(b.wait_hours)))} h</small>` : ''}${b.elapsed ? '<small class="fl-w">elapsed</small>' : ''}</span><span class="fl-ar">→</span>`; }).join('');
   const m = mats.length ? `<span class="fl-mat" tabindex="0"><small>+ ${mats.length} material${mats.length === 1 ? '' : 's'}</small><span class="fl-pop" role="tooltip"><table>${mats.map(b => { const c = byId(b.component_product_id) || {}; return `<tr><td class="q">${esc(fmtQty(b.qty))}</td><td>${esc(c.uom || '')}</td><td><b>${esc(c.sku || '')}</b> ${esc(c.description || '')}</td></tr>`; }).join('')}</table></span></span>` : '';
   return `<div class="fl-node">${ins}${chain}<span class="fl-item"><span class="tag">${esc(p.type_code)}</span> <b>${esc(p.sku)}</b>${qty != null ? ` <small>× ${esc(fmtQty(qty))}</small>` : ''}<br><span class="fl-d">${esc(p.description)}</span>${m ? '<br>' + m : ''}</span></div>`;
 }
@@ -1913,7 +1913,7 @@ function renderDraft() {
     const ls = DR[key];
     return `<tr data-n="${esc(key)}" data-i="${i}" class="${depth ? 'sub' : ''}${d.process_id ? ' proc' : ''}"><td class="n seq">${esc(no)}</td><td style="padding-left:${8 + depth * 24}px"><b>${esc(name)}</b> ${esc(desc)}${sub ? ` <button type="button" class="sm dto" data-k="${esc(ck)}">${DR[ck] && DR[ck].length ? 'Add line here' : 'Add BOM lines'}</button>` : ''}${sub && others ? ` <span class="off" title="Changes to this sub BOM apply everywhere it is used">· also in ${others} other BOM${others === 1 ? '' : 's'}</span>` : ''}</td><td><span class="tag">${esc(type)}</span></td>
       <td class="n"><input class="dq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(d.qty)}" aria-label="Qty"></td><td>${esc(unit)}</td>
-      ${d.process_id ? `<td class="n"><input class="dwait" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(d.wait_hours || '')}" aria-label="Wait hours"></td><td><input class="delap" type="checkbox"${d.elapsed ? ' checked' : ''} aria-label="Elapsed"></td>` : '<td></td><td></td>'}
+      ${d.process_id ? `<td class="n"><input class="dwait" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(d.wait_hours || '')}" aria-label="Buffer hours"></td><td><input class="delap" type="checkbox"${d.elapsed ? ' checked' : ''} aria-label="Elapsed"></td>` : '<td></td><td></td>'}
       <td class="mv"><button type="button" class="dup" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="ddn" aria-label="Move down"${i === ls.length - 1 ? ' disabled' : ''}>↓</button></td>
       <td><button type="button" class="drm" aria-label="Remove line">Remove</button></td></tr>` + (sub && DR[ck] ? rows(ck, no, depth + 1, [...path, ck]) : '');
   }).join('');
