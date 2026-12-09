@@ -81,6 +81,7 @@ nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
 nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}
 table.pl td.ovr{background:#ffd6d6;color:#9b0000;font-weight:600}table.pl td.mute{color:var(--mute)}table.pl th.frz,table.pl td.frz{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.06) 0 4px,transparent 4px 8px)}
+table.stack tr.drag{cursor:grab}table.stack tr.dragging{opacity:.45}.grip{color:var(--mute);cursor:grab}body.wodrag table.pl td[data-day]{outline:1px dashed rgba(0,0,0,.15)}.dropt{outline:2px solid #2563eb!important;background-color:rgba(37,99,235,.15)!important}
 table.pl td.pname{text-align:left;text-decoration:underline dotted}#wpldb tr.sub td{background:var(--plane);font-weight:600}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])),main:has(#v-bomedit:not([hidden])){max-width:none}table.blines tr.sub td{font-size:14px}table.pl td,table.pl th{min-width:2.8em}
 table.av input{width:3.6em;min-height:0;height:30px;padding:2px 4px;text-align:right}table.av input.ov{outline:2px solid var(--ink);outline-offset:-2px}table.av input.chg{background:#fffbe0;border-color:var(--ink)}table.av td{padding-block:2px}
 nav a[aria-current=page]{background:var(--acc);color:#111;border-color:#111}
@@ -346,7 +347,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="bhead"><h2>Process load</h2><button type="button" id="wpreplan" title="Re-plan every open works order with capacity, oldest first (frozen days are kept)">Re-plan all</button><span id="wpmsg" role="status" aria-live="polite"></span></div>
       <p class="sub">Remaining availability per process and day for the next 4 weeks: the hours available (see Availability) minus the hours still to book on open works orders. Red means the process is over its hours that day. Overdue, Later and No date show loaded hours. Hover a day to see available and loaded hours. Works orders are planned as soon as possible with capacity: sub works orders first, each process taking that process's free hours day by day (spilling into the next day), then the buffer before the next step. Today and the next working day (shaded) are frozen: nothing is planned into them automatically, only by setting a works order's planned start by hand. Elapsed processes take time but no capacity. New works orders queue behind existing ones; Re-plan all re-plans every open works order, oldest first. Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
-      <p class="sub">Click a value to see the works order lines behind it, or click a process name to see all its works orders by date with a subtotal for each day.</p>
+      <p class="sub">Click a value to see the works order lines behind it, or click a process name to see all its works orders by date with a subtotal for each day. To re-schedule, drag a works order from that list onto a day in the table (or onto a day subtotal): its planned start is fixed there, even on a frozen day or a full one, and Re-plan all keeps it. Blank its planned start on the works order to return it to auto.</p>
       <div id="wpldet" hidden>
         <h3 class="wosub" id="wpldt"></h3>
         <div class="scroll"><table class="stack">
@@ -390,7 +391,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
           <legend>Details</legend>
           <label>Status <select id="wvstatus"></select></label>
           <label>Latest start <input id="wvlatest" readonly title="Calculated: the last day this works order can start and still be finished (process hours plus buffers) by its due date"></label>
-          <label>Planned start <input id="wvstart" type="date" title="Set automatically: the earliest day with capacity, never today or the next working day. Change it to plan by hand from that date (today and tomorrow allowed)."></label>
+          <label>Planned start <input id="wvstart" type="date" title="Set automatically: the earliest day with capacity, never today or the next working day. Change it to fix the start on that date (today and tomorrow allowed); Re-plan all keeps it. Blank it to go back to auto."></label>
           <label>Planned end <input id="wvend" readonly title="When the capacity plan finishes this works order. Red = after the due date."></label>
           <label>Due date <input id="wvdue" type="date"></label>
           <label>Qty <input id="wvqty" readonly></label>
@@ -1492,7 +1493,7 @@ const sohTotal = pid => SOH.filter(x => x.product_id === pid).reduce((t, x) => t
 const woLink = w => `<a href="#works" class="wolink" data-wo="${esc(w.id)}">${esc(w.wo_no)}</a>`;
 async function loadWos() {
   [WOST, WOS, WOM, WOP, WOL] = await Promise.all([api('work_order_status?select=code,name,sort_order,is_open&order=sort_order'),
-    api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,latest_start,planned_end,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
+    api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,start_fixed,latest_start,planned_end,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
     api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued&order=work_order_id,line_no'),
     api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no'),
     api('wo_op_load?select=operation_id,day,hours&hours=gt.0&order=day').catch(() => [])]);
@@ -1534,7 +1535,7 @@ function renderWos() {
   $('wocount').textContent = `${list.length} of ${WOS.length} works order${WOS.length === 1 ? '' : 's'}`;
   $('worows').innerHTML = list.length ? list.map(w => { const par = woById(w.parent_work_order_id);
     return `<tr data-id="${esc(w.id)}" tabindex="0" class="${woIsOpen(w) ? '' : 'off'}"><td class="sku">${esc(w.wo_no)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td>
-      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw${w.start_date && w.latest_start && w.start_date > w.latest_start && woIsOpen(w) ? ' late' : ''}">${esc(fmtDate(w.start_date))}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDate(w.latest_start))}</td><td class="nw${lateEnd(w) ? ' late' : ''}"${lateEnd(w) ? ' title="Planned to finish after the due date"' : ''}>${esc(fmtDate(w.planned_end))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
+      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw${w.start_date && w.latest_start && w.start_date > w.latest_start && woIsOpen(w) ? ' late' : ''}">${esc(fmtDate(w.start_date))}${w.start_fixed ? ' <span class="tag" title="Planned start fixed by hand">fixed</span>' : ''}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDate(w.latest_start))}</td><td class="nw${lateEnd(w) ? ' late' : ''}"${lateEnd(w) ? ' title="Planned to finish after the due date"' : ''}>${esc(fmtDate(w.planned_end))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
       <td class="nw">${esc(woSo(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
     : `<tr><td colspan="12" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
 }
@@ -1617,7 +1618,7 @@ function renderLoad() {
       const base = `${k === 'overdue' ? 'od' : ''}${k === 'later' || (d && (i === 1 || d.getDay() === 1)) ? ' ws' : ''}${v ? ' pick' : ''}`, data = v ? ` data-p="${esc(pid || '')}" data-k="${esc(k)}" tabindex="0"` : '';
       if (!isDay || !haveAv) return `<td class="${base}"${data}>${esc(f(v))}</td>`;
       const a = av(k), r = a - v;
-      return `<td class="${base}${r < 0 ? ' ovr' : v ? ' h1' : ''}${!a && !v ? ' mute' : ''}${frz.includes(k) ? ' frz' : ''}"${data} title="${esc('Available ' + f0(a) + ' h, loaded ' + f0(v) + ' h')}">${esc(a || v ? f0(r) : '')}</td>`; }).join('')}</tr>`; };
+      return `<td data-day="${esc(k)}" class="${base}${r < 0 ? ' ovr' : v ? ' h1' : ''}${!a && !v ? ' mute' : ''}${frz.includes(k) ? ' frz' : ''}"${data} title="${esc('Available ' + f0(a) + ' h, loaded ' + f0(v) + ' h')}">${esc(a || v ? f0(r) : '')}</td>`; }).join('')}</tr>`; };
   $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id) || new Map(), '', p.id, k => availOn(p.id, k))).join('')
     : `<tr><td colspan="${cols.length + 2}" class="empty">No open process hours.</td></tr>`;
   if (loadPick) showLoadDetail(loadPick.p, loadPick.k); else $('wpldet').hidden = true;
@@ -1637,15 +1638,31 @@ function showLoadDetail(p, k) {
   ls.sort((a, b) => String(a.day || '9999').localeCompare(String(b.day || '9999')) || String(a.w.due_date || '9999').localeCompare(String(b.w.due_date || '9999')) || a.w.id - b.w.id);
   const dayLabel = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) : 'No date';
   const sumH = a => fmtQty(r4(a.reduce((t, x) => t + x.h, 0)));
-  const row = ({w, o, h, day}) => `<tr><td class="nw">${esc(day ? fmtDate(day) : '')}</td><td>${woLink(w)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td><td class="n">${esc(fmtQty(w.qty))}</td>
+  const row = ({w, o, h, day}) => `<tr${woIsOpen(w) ? ` class="drag" draggable="true" data-wo="${esc(w.id)}" title="Drag onto a day to fix this works order's planned start there"` : ''}><td class="nw">${woIsOpen(w) ? '<span class="grip" aria-hidden="true">⠿</span> ' : ''}${esc(day ? fmtDate(day) : '')}${w.start_fixed ? ' <span class="tag" title="Planned start fixed by hand">fixed</span>' : ''}</td><td>${woLink(w)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td><td class="n">${esc(fmtQty(w.qty))}</td>
     <td class="nw">${esc(fmtDate(w.due_date))}</td><td>${esc(woStatName(w.status))}</td><td class="nw">${esc(woSo(w) || (woById(w.parent_work_order_id) || {}).wo_no || '')}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n"><b>${esc(fmtQty(r4(h)))}</b></td></tr>`;
   // A whole process (clicked on its name): group by day with a subtotal under each day.
   const groups = []; for (const x of ls) { const g = groups[groups.length - 1]; if (g && g.day === x.day) g.ls.push(x); else groups.push({day: x.day, ls: [x]}); }
-  const sub = g => `<tr class="sub"><td colspan="10">${esc(dayLabel(g.day))} subtotal</td><td class="n"><b>${esc(sumH(g.ls))}</b></td></tr>`;
+  const sub = g => `<tr class="sub"${g.day && /^\d{4}-/.test(g.day) ? ` data-day="${esc(g.day)}"` : ''}><td colspan="10">${esc(dayLabel(g.day))} subtotal</td><td class="n"><b>${esc(sumH(g.ls))}</b></td></tr>`;
   $('wpldb').innerHTML = (k ? ls.map(row).join('') : groups.map(g => g.ls.map(row).join('') + sub(g)).join(''))
     + `<tr class="tot"><td colspan="10"><b>Total</b></td><td class="n"><b>${esc(sumH(ls))}</b></td></tr>`;
   $('wpldet').hidden = false;
 }
+// Drag and drop: drop a works order (from the list below) on a day cell or a day subtotal to fix its planned start there.
+{ let dragWo = null, over = null; const det = $('wpldb'), grid = $('wplb');
+  const tgt = e => { const t = e.target.closest('[data-day]'); return t && (frozenDays().includes(t.dataset.day) || keysOk(t.dataset.day)) ? t : null; };
+  const keysOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= isoDay(new Date());
+  const clear = () => { if (over) over.classList.remove('dropt'); over = null; };
+  det.addEventListener('dragstart', e => { const tr = e.target.closest('tr[data-wo]'); if (!tr) return; dragWo = Number(tr.dataset.wo); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragWo)); tr.classList.add('dragging'); document.body.classList.add('wodrag'); });
+  det.addEventListener('dragend', e => { e.target.closest('tr')?.classList.remove('dragging'); document.body.classList.remove('wodrag'); clear(); dragWo = null; });
+  for (const el of [grid, det]) {
+    el.addEventListener('dragover', e => { if (!dragWo) return; const t = tgt(e); if (!t) return clear(); e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== t) { clear(); over = t; t.classList.add('dropt'); } });
+    el.addEventListener('dragleave', e => { if (over && !over.contains(e.relatedTarget)) clear(); });
+    el.addEventListener('drop', async e => { const t = tgt(e); if (!dragWo || !t) return; e.preventDefault(); const id = dragWo, day = t.dataset.day, w = woById(id); clear(); dragWo = null;
+      $('wpmsg').textContent = 'Moving ' + (w ? w.wo_no : '') + '…';
+      try { await api('rpc/plan_work_order', {method: 'POST', body: {p_wo: id, p_from: day}}); await loadWos(); renderLoad();
+        $('wpmsg').textContent = (w ? w.wo_no : 'Works order') + ' fixed to start ' + fmtDate(day) + '. Re-plan all keeps it there; blank its planned start to go back to auto.'; }
+      catch (err) { $('wpmsg').textContent = woErr(err.message); } });
+  } }
 $('wplb').addEventListener('click', e => { const td = e.target.closest('td.pick'); if (td) showLoadDetail(td.dataset.p ? Number(td.dataset.p) : null, td.dataset.k); });
 $('wplb').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const td = e.target.closest('td.pick'); if (td) showLoadDetail(td.dataset.p ? Number(td.dataset.p) : null, td.dataset.k); });
 // Materials still to issue on open works orders (bulk issue).
@@ -1772,7 +1789,7 @@ $('wvf').addEventListener('submit', async e => {
     await api('work_order?id=eq.' + Number(w.id), {method: 'PATCH', body: {status: $('wvstatus').value, due_date: due, notes: txtOrNull($('wvnotes').value)}});
     if (moved) await api('rpc/reschedule_work_order_tree', {method: 'POST', body: {p_wo: w.id}}); // latest start of it and its sub works orders from the new due date
     if (restart) await api('rpc/plan_work_order', {method: 'POST', body: {p_wo: w.id, p_from: st}}); // manual planned start (blank = auto, earliest with capacity)
-    await woRefresh('Saved ' + w.wo_no + '.' + (restart ? (st ? ' Planned by hand from ' + fmtDate(st) + ' where capacity allows.' : ' Planned automatically.') : '') + (moved ? ' Latest start updated from the new due date.' : '')); }
+    await woRefresh('Saved ' + w.wo_no + '.' + (restart ? (st ? ' Start fixed on ' + fmtDate(st) + ' (Re-plan all keeps it).' : ' Planned automatically.') : '') + (moved ? ' Latest start updated from the new due date.' : '')); }
   catch (err) { wvmsg(woErr(err.message), 'err'); } finally { $('wvsave').disabled = false; }
 });
 $('wvdel').addEventListener('click', async () => { const w = woById(woView); if (!w || !confirm('Delete works order ' + w.wo_no + '? This cannot be undone.')) return;
