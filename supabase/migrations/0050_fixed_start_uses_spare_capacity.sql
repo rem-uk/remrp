@@ -1,0 +1,4 @@
+-- Mirror of live migration remrp_fixed_start_uses_spare_capacity (2026-12-09).
+-- A fixed (manual) planned start no longer ignores other works orders: the WO starts no earlier than p_from and
+-- takes only spare capacity from that day on. Done by removing "if p_from is not null then used := 0; end if;"
+-- from remrp.plan_work_order (see 0049).
