@@ -1,0 +1,1 @@
+-- Live: remrp_default_locations. movement_type.default_location_id (GRN MAIN, ISS WIP, WOR MAIN) and product_type.default_location_id (FG DESP) drive default locations on screens.

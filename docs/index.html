@@ -498,9 +498,9 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <h3 class="sh">Movement types</h3>
       <p class="hint">In adds stock to the To location, Out takes it from the From location, Transfer moves it between two. The reference label is what the reference field asks for.</p>
       <div class="scroll"><table class="stack proc setup">
-        <thead><tr><th>Code</th><th>Name</th><th>Effect</th><th>Reference label</th><th>Reference required</th><th class="n">Order</th><th>Active</th><th></th></tr></thead>
+        <thead><tr><th>Code</th><th>Name</th><th>Effect</th><th>Reference label</th><th>Reference required</th><th title="Default To location for stock in, From location for stock out">Default location</th><th class="n">Order</th><th>Active</th><th></th></tr></thead>
         <tbody id="trows"></tbody>
-        <tfoot><tr><td><input id="tnewcode" maxlength="8" placeholder="Code" aria-label="New type code"></td><td><input id="tnewname" maxlength="60" placeholder="Name" aria-label="New type name"></td><td><select id="tneweffect" aria-label="New type effect"></select></td><td><input id="tnewref" maxlength="40" placeholder="e.g. PO number" aria-label="New type reference label"></td><td><select id="tnewreq" aria-label="Reference required"><option value="N">No</option><option value="Y">Yes</option></select></td><td class="n"><input id="tnewsort" type="number" step="1" value="100" aria-label="Order"></td><td></td><td><button type="button" class="primary" id="tadd">Add</button></td></tr></tfoot>
+        <tfoot><tr><td><input id="tnewcode" maxlength="8" placeholder="Code" aria-label="New type code"></td><td><input id="tnewname" maxlength="60" placeholder="Name" aria-label="New type name"></td><td><select id="tneweffect" aria-label="New type effect"></select></td><td><input id="tnewref" maxlength="40" placeholder="e.g. PO number" aria-label="New type reference label"></td><td><select id="tnewreq" aria-label="Reference required"><option value="N">No</option><option value="Y">Yes</option></select></td><td><select id="tnewloc" aria-label="New type default location"></select></td><td class="n"><input id="tnewsort" type="number" step="1" value="100" aria-label="Order"></td><td></td><td><button type="button" class="primary" id="tadd">Add</button></td></tr></tfoot>
       </table></div>
       <h3 class="sh">Selling prices</h3>
       <p class="hint">Price bands, such as Standard, Trade or Export. One band is the default, used for customers with no band. Give each customer a band on their Customers card.</p>
@@ -648,7 +648,7 @@ function applyTypeRules() {
 }
 async function loadLookups() {
   const [type, status, group, uom, rules] = await Promise.all([
-    api('product_type?select=id,code,label,sku_prefix&order=code'),
+    api('product_type?select=id,code,label,sku_prefix,default_location_id&order=code'),
     api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=id,code,description&order=code'),
     api('product_uom?select=id,code,description&order=code'),
     api('field_rule?select=type_code,field_name,mode,label&table_name=eq.' + RULE_TABLE)]);
@@ -1124,22 +1124,27 @@ $('crows').addEventListener('click', e => { const tr = e.target.closest('tr[data
 $('crows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openCustomer(Number(tr.dataset.id)); } });
 // ---- Setup: locations and movement types ----
 let LOCS = [], MTYPES = [];
+// Default locations are data: movement_type.default_location_id, and product_type.default_location_id for booking in completed works orders.
+const mainLoc = () => (LOCS.find(l => l.code === 'MAIN') || LOCS[0] || {}).id;
+const defLoc = code => (MTYPES.find(m => m.code === code) || {}).default_location_id || mainLoc();
+const bookInLoc = p => ((L.type || []).find(t => t.id === (p || {}).product_type_id) || {}).default_location_id || defLoc('WOR');
 const LTYPES = [['stores', 'Stores'], ['wip', 'Production / WIP'], ['despatch', 'Despatch'], ['quarantine', 'Quarantine'], ['other', 'Other']];
 const EFFECTS = [['in', 'In'], ['out', 'Out'], ['transfer', 'Transfer']];
 const selOpts = (pairs, v) => pairs.map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l)}</option>`).join('');
 const yn = v => `<option value="Y"${v ? ' selected' : ''}>Yes</option><option value="N"${v ? '' : ' selected'}>No</option>`;
 function umsg(t, k) { $('umsg').textContent = t; $('umsg').className = k || ''; }
 async function loadLocTypes() {
-  [LOCS, MTYPES] = await Promise.all([api('location?select=id,code,name,location_type,active&order=code'), api('movement_type?select=id,code,name,effect,reference_label,reference_required,sort_order,active&order=sort_order,code')]);
+  [LOCS, MTYPES] = await Promise.all([api('location?select=id,code,name,location_type,active&order=code'), api('movement_type?select=id,code,name,effect,reference_label,reference_required,sort_order,active,default_location_id&order=sort_order,code')]);
 }
 async function loadSetup() {
   await Promise.all([loadLocTypes(), loadOptions(), loadPrices(), CUR.length ? null : loadCustomers(), bomLoaded ? null : loadBom()]); renderPrices();
   $('lnewtype').innerHTML = selOpts(LTYPES, 'stores'); $('tneweffect').innerHTML = selOpts(EFFECTS, 'in');
   $('lrows').innerHTML = LOCS.map(l => `<tr data-id="${esc(l.id)}"><td><input class="lc" maxlength="12" value="${esc(l.code)}" aria-label="Code"></td><td><input class="ln" maxlength="60" value="${esc(l.name)}" aria-label="Name"></td>
     <td><select class="lt2" aria-label="Type">${selOpts(LTYPES, l.location_type)}</select></td><td><select class="la" aria-label="Active">${yn(l.active)}</select></td><td><button type="button" class="lsave">Save</button></td></tr>`).join('');
+  $('tnewloc').innerHTML = locOpts(null);
   $('trows').innerHTML = MTYPES.map(m => `<tr data-id="${esc(m.id)}"><td><input class="tc" maxlength="8" value="${esc(m.code)}" aria-label="Code"></td><td><input class="tn" maxlength="60" value="${esc(m.name)}" aria-label="Name"></td>
     <td><select class="te" aria-label="Effect">${selOpts(EFFECTS, m.effect)}</select></td><td><input class="tr" maxlength="40" value="${esc(m.reference_label)}" aria-label="Reference label"></td>
-    <td><select class="tq2" aria-label="Reference required">${yn(m.reference_required)}</select></td><td class="n"><input class="ts" type="number" step="1" value="${esc(m.sort_order)}" aria-label="Order"></td>
+    <td><select class="tq2" aria-label="Reference required">${yn(m.reference_required)}</select></td><td><select class="tl" aria-label="Default location">${locOpts(m.default_location_id)}</select></td><td class="n"><input class="ts" type="number" step="1" value="${esc(m.sort_order)}" aria-label="Order"></td>
     <td><select class="ta" aria-label="Active">${yn(m.active)}</select></td><td><button type="button" class="tsave">Save</button></td></tr>`).join('');
 }
 const setupErr = m => /duplicate key|_code_key/.test(m) ? 'That code is already in use.' : /code_check/.test(m) ? 'Codes use capital letters, numbers, + - or _ only.' : m;
@@ -1148,6 +1153,7 @@ async function setupSave(path, body, label) {
   catch (err) { umsg(setupErr(err.message), 'err'); }
 }
 const locBody = (c, n, t) => { const code = String(c || '').trim().toUpperCase(), name = String(n || '').trim(); if (!code || !name) throw new Error('Enter a code and a name.'); return {code, name, location_type: t}; };
+const locOpts = cur => '<option value="">None</option>' + LOCS.filter(l => l.active || l.id === cur).map(l => `<option value="${esc(l.id)}"${l.id === cur ? ' selected' : ''}>${esc(l.code)}</option>`).join('');
 const typeBody = (c, n, e, r, q, so) => { const code = String(c || '').trim().toUpperCase(), name = String(n || '').trim(); if (!code || !name) throw new Error('Enter a code and a name.'); return {code, name, effect: e, reference_label: txtOrNull(r), reference_required: q === 'Y', sort_order: Number(so) || 0}; };
 $('lrows').addEventListener('click', e => { const b = e.target.closest('.lsave'); if (!b) return; const tr = b.closest('tr'); let body;
   try { body = {...locBody(tr.querySelector('.lc').value, tr.querySelector('.ln').value, tr.querySelector('.lt2').value), active: tr.querySelector('.la').value === 'Y'}; } catch (err) { umsg(err.message, 'err'); return; }
@@ -1155,9 +1161,9 @@ $('lrows').addEventListener('click', e => { const b = e.target.closest('.lsave')
 $('ladd').addEventListener('click', () => { let body; try { body = locBody($('lnewcode').value, $('lnewname').value, $('lnewtype').value); } catch (err) { umsg(err.message, 'err'); return; }
   setupSave('POST location', body, body.code); });
 $('trows').addEventListener('click', e => { const b = e.target.closest('.tsave'); if (!b) return; const tr = b.closest('tr'); let body;
-  try { body = {...typeBody(tr.querySelector('.tc').value, tr.querySelector('.tn').value, tr.querySelector('.te').value, tr.querySelector('.tr').value, tr.querySelector('.tq2').value, tr.querySelector('.ts').value), active: tr.querySelector('.ta').value === 'Y'}; } catch (err) { umsg(err.message, 'err'); return; }
+  try { body = {...typeBody(tr.querySelector('.tc').value, tr.querySelector('.tn').value, tr.querySelector('.te').value, tr.querySelector('.tr').value, tr.querySelector('.tq2').value, tr.querySelector('.ts').value), active: tr.querySelector('.ta').value === 'Y', default_location_id: idOrNull(tr.querySelector('.tl').value)}; } catch (err) { umsg(err.message, 'err'); return; }
   setupSave('movement_type?id=eq.' + Number(tr.dataset.id), body, body.code); });
-$('tadd').addEventListener('click', () => { let body; try { body = typeBody($('tnewcode').value, $('tnewname').value, $('tneweffect').value, $('tnewref').value, $('tnewreq').value, $('tnewsort').value); } catch (err) { umsg(err.message, 'err'); return; }
+$('tadd').addEventListener('click', () => { let body; try { body = {...typeBody($('tnewcode').value, $('tnewname').value, $('tneweffect').value, $('tnewref').value, $('tnewreq').value, $('tnewsort').value), default_location_id: idOrNull($('tnewloc').value)}; } catch (err) { umsg(err.message, 'err'); return; }
   setupSave('POST movement_type', body, body.code); });
 // ---- Stock: on hand, history, movements ----
 let SOH = [], VARS = [], kView = 'list', histId = null;
@@ -1222,13 +1228,16 @@ $('hback').addEventListener('click', () => showKView('list'));
 // New movement
 const mvType = () => MTYPES.find(m => m.id === Number($('mvtype').value)) || {};
 const mvItem = () => { const s = $('mvitem').value.trim().toUpperCase(); return tracked().find(i => i.sku.toUpperCase() === s); };
+function mvDefaultLoc() { const t = mvType(); if (!t.id) return; const i = mvItem();
+  const d = t.code === 'WOR' && i ? bookInLoc(i) : t.default_location_id; if (!d) return;
+  if (t.effect === 'in') $('mvto').value = d; else $('mvfrom').value = d; }
 function mvTypeChanged() {
-  const t = mvType(), e = t.effect;
+  const t = mvType(), e = t.effect; mvDefaultLoc();
   $('mvfromwrap').hidden = e === 'in'; $('mvtowrap').hidden = e === 'out';
   $('mvrefwrap').hidden = !t.reference_label; $('mvreflabel').textContent = t.reference_label || 'Reference'; $('mvrefreq').hidden = !t.reference_required;
   $('mvhint').textContent = e === 'in' ? 'Adds stock to the To location.' : e === 'out' ? 'Takes stock from the From location.' : 'Moves stock from one location to another.';
 }
-function mvItemChanged() { const i = mvItem(); const gs = i ? prodGroups(i.id) : [];
+function mvItemChanged() { const i = mvItem(); const gs = i ? prodGroups(i.id) : []; if (mvType().code === 'WOR') mvDefaultLoc();
   const keep = Object.fromEntries([...$('mvopts').querySelectorAll('.mvo')].map(x => [x.dataset.g, x.value]));
   $('mvopts').innerHTML = gs.map(g => `<label><span class="lt">${esc(ogName(g.option_group_id))}${g.required ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><select class="mvo" data-g="${esc(g.option_group_id)}" data-req="${g.required ? 1 : ''}"><option value="">${g.required ? 'Choose…' : 'None'}</option>${OV.filter(v => v.option_group_id === g.option_group_id && v.active).map(v => `<option value="${esc(v.id)}"${String(v.id) === keep[g.option_group_id] ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>`).join(''); $('mvserialwrap').hidden = !(i && i.serialised); if (i && i.serialised) $('mvqty').value = 1; $('mvqty').disabled = !!(i && i.serialised); }
 let mvReturn = null;
@@ -1444,6 +1453,7 @@ $('sorows').addEventListener('click', e => { const tr = e.target.closest('tr[dat
 $('sorows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openSo(Number(tr.dataset.id)); } });
 // ---- Works orders ----
 // Single level: a works order copies its item's own BOM level (create_work_order). Sub assemblies get their own works orders.
+let wvLocFor = null;
 let WOS = [], WOST = [], WOM = [], WOP = [], woView = null, woOpen = null; // woView: null = list, 0 = new, id = view
 function womsg(t, k) { $('womsg').textContent = t; $('womsg').className = k || ''; }
 function wofmsg(t, k) { $('wofmsg').textContent = t; $('wofmsg').className = k || ''; }
@@ -1623,7 +1633,7 @@ function renderWoMat() {
       <td class="n">${`<input class="wmi" data-p="${esc(c.id)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(c.id in wmEdit ? wmEdit[c.id] : (out ? r4(out) : ''))}" aria-label="Issue now">`}</td><td>${[...a.wos].map(id => woById(id)).filter(Boolean).map(woLink).join(' ')}</td></tr>`).join('')
     : `<tr><td colspan="11" class="empty">${acc.size ? 'No items match.' : 'No raw materials to issue on open works orders.'}</td></tr>`;
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join(''), keep = $('wmloc').value;
-  $('wmloc').innerHTML = lo; $('wmloc').value = keep || (LOCS.find(l => l.code === 'MAIN') || LOCS[0] || {}).id || ''; $('wmiss').disabled = !$('wmrows').querySelector('.wmi');
+  $('wmloc').innerHTML = lo; $('wmloc').value = keep || defLoc('ISS') || ''; $('wmiss').disabled = !$('wmrows').querySelector('.wmi');
 }
 let wmEdit = {};
 $('wmrows').addEventListener('input', e => { if (e.target.matches('.wmi')) wmEdit[e.target.dataset.p] = e.target.value; });
@@ -1685,7 +1695,8 @@ async function renderWoView() {
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join('');
   const main = (LOCS.find(l => l.code === 'MAIN') || LOCS[0] || {}).id;
   const keepI = $('wvissloc').value, keepC = $('wvcloc').value; $('wvissloc').innerHTML = lo; $('wvcloc').innerHTML = lo;
-  $('wvissloc').value = keepI || main; $('wvcloc').value = keepC || main; if (!$('wvissloc').value) $('wvissloc').value = main; if (!$('wvcloc').value) $('wvcloc').value = main;
+  const same = wvLocFor === w.id; wvLocFor = w.id; // keep a location the user picked only while on the same works order
+  $('wvissloc').value = (same && keepI) || defLoc('ISS'); $('wvcloc').value = (same && keepC) || bookInLoc(p); if (!$('wvissloc').value) $('wvissloc').value = main; if (!$('wvcloc').value) $('wvcloc').value = main;
   const closed = !woIsOpen(w);
   const mats = WOM.filter(m => m.work_order_id === w.id);
   $('wvmat').innerHTML = mats.length ? mats.map(m => { const c = byId(m.product_id) || {}, ph = m.swapped_from_product_id ? byId(m.swapped_from_product_id) : null;
