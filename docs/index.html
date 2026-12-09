@@ -343,7 +343,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-woproc" hidden>
       <div class="bhead"><h2>Process load</h2></div>
-      <p class="sub">Remaining availability per process and day for the next 4 weeks: the hours available (see Availability) minus the hours still to book on open works orders. Red means the process is over its hours that day. Overdue, Later and No date show loaded hours, and Loaded is the total. Hover a day to see available and loaded hours. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the buffer after it (8 h a working day), then moved to the works order's planned start if that differs from its latest start. Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
+      <p class="sub">Remaining availability per process and day for the next 4 weeks: the hours available (see Availability) minus the hours still to book on open works orders. Red means the process is over its hours that day. Overdue, Later and No date show loaded hours. Hover a day to see available and loaded hours. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the buffer after it (8 h a working day), then moved to the works order's planned start if that differs from its latest start. Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <p class="sub">Click a value to see the works order lines behind it.</p>
       <div id="wpldet" hidden>
@@ -1574,20 +1574,18 @@ function renderLoad() {
   const cols = ['overdue', ...keys, 'later', 'nodate'];
   const weeks = []; for (const d of days) { const mon = isoDay(addDays(d, -((d.getDay() + 6) % 7))); const last = weeks[weeks.length - 1]; if (last && last.k === mon) last.n++; else weeks.push({k: mon, n: 1}); }
   const dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-  $('wplh').innerHTML = `<tr><th></th><th></th>${weeks.map(w => `<th class="wk" colspan="${w.n}">w/c ${esc(new Date(w.k + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}<th></th><th></th><th></th></tr>`
-    + `<tr><th>Process</th><th>Overdue</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Later</th><th>No date</th><th title="All loaded hours for the process">Loaded</th></tr>`;
+  $('wplh').innerHTML = `<tr><th></th><th></th>${weeks.map(w => `<th class="wk" colspan="${w.n}">w/c ${esc(new Date(w.k + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}<th></th><th></th></tr>`
+    + `<tr><th>Process</th><th>Overdue</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Later</th><th>No date</th></tr>`;
   // Day columns show remaining availability (available minus loaded); Overdue, Later and No date show loaded hours.
   const haveAv = AVP.length > 0, rows = (haveAv ? AVP.map(a => procById(a.id) || {id: a.id, process: a.process}) : procs.filter(p => grid.has(p.id)));
   const f = v => v ? fmtQty(Math.round(v * 100) / 100) : '', f0 = v => fmtQty(Math.round(v * 100) / 100);
-  const line = (label, m, cls, pid, av) => { const tot = cols.reduce((t, k) => t + (m.get(k) || 0), 0);
+  const line = (label, m, cls, pid, av) => {
     return `<tr class="${cls || ''}"><td>${label}</td>${cols.map((k, i) => { const v = m.get(k) || 0, d = days[i - 1], isDay = keys.includes(k);
       const base = `${k === 'overdue' ? 'od' : ''}${k === 'later' || (d && (i === 1 || d.getDay() === 1)) ? ' ws' : ''}${v ? ' pick' : ''}`, data = v ? ` data-p="${esc(pid || '')}" data-k="${esc(k)}" tabindex="0"` : '';
       if (!isDay || !haveAv) return `<td class="${base}"${data}>${esc(f(v))}</td>`;
       const a = av(k), r = a - v;
-      return `<td class="${base}${r < 0 ? ' ovr' : v ? ' h1' : ''}${!a && !v ? ' mute' : ''}"${data} title="${esc('Available ' + f0(a) + ' h, loaded ' + f0(v) + ' h')}">${esc(a || v ? f0(r) : '')}</td>`; }).join('')}<td class="${tot ? 'pick' : ''}"${tot ? ` data-p="${esc(pid || '')}" data-k="" tabindex="0"` : ''}><b>${esc(f(tot))}</b></td></tr>`; };
-  const sum = new Map(); for (const m of grid.values()) for (const [k, v] of m) sum.set(k, (sum.get(k) || 0) + v);
+      return `<td class="${base}${r < 0 ? ' ovr' : v ? ' h1' : ''}${!a && !v ? ' mute' : ''}"${data} title="${esc('Available ' + f0(a) + ' h, loaded ' + f0(v) + ' h')}">${esc(a || v ? f0(r) : '')}</td>`; }).join('')}</tr>`; };
   $('wplb').innerHTML = rows.length ? rows.map(p => line('<b>' + esc(p.process) + '</b>', grid.get(p.id) || new Map(), '', p.id, k => availOn(p.id, k))).join('')
-      + line('Total', sum, 'tot', '', k => rows.reduce((t, p) => t + availOn(p.id, k), 0))
     : `<tr><td colspan="${cols.length + 2}" class="empty">No open process hours.</td></tr>`;
   if (loadPick) showLoadDetail(loadPick.p, loadPick.k); else $('wpldet').hidden = true;
 }
