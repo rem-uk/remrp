@@ -54,6 +54,7 @@ details.flow>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--m
 .fl-d{color:var(--mute)}
 .fl-w{color:#8a5a00;font-weight:600}
 .wu{margin-top:22px}
+.late{color:#b00020;font-weight:600}input.late{border-color:#b00020}
 .fsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px;font-size:13px}.fsum[hidden]{display:none}.fs-l{color:var(--mute)}.fsum .chip{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--plane)}.fsum .fs-x{all:unset;cursor:pointer;padding:0 6px;font-size:15px;line-height:1}.fsum .fs-x:focus-visible,.fsum .fs-clr:focus-visible{outline:2px solid currentColor;outline-offset:2px}.fsum .fs-clr{all:unset;cursor:pointer;text-decoration:underline;margin-left:6px}
 .fl-e2e{margin:4px 8px 12px;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--plane,#f5f5f2);font-size:14px}
 .fl-mat{cursor:help;border-bottom:1px dotted var(--mute)}
@@ -328,7 +329,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="tools"><input id="woq" type="search" placeholder="Search WO no., SKU, description or sales order" aria-label="Search works orders"><select id="wostat" aria-label="Status"></select><label class="showoff"><input type="checkbox" id="woall"> Show sub and stock works orders</label></div>
       <div class="count"><span id="wocount"></span><span id="womsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>WO no.</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Done</th><th>Status</th><th>Due</th><th>Sales order</th><th>For WO</th><th class="n">Hours left</th></tr></thead>
+        <thead><tr><th>WO no.</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Done</th><th>Status</th><th title="Latest start to finish by the due date">Latest start</th><th>Due</th><th>Sales order</th><th>For WO</th><th class="n">Hours left</th></tr></thead>
         <tbody id="worows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
@@ -380,6 +381,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <fieldset>
           <legend>Details</legend>
           <label>Status <select id="wvstatus"></select></label>
+          <label>Latest start <input id="wvlatest" readonly title="Calculated: the last day this works order can start and still be finished (process hours plus buffers) by its due date"></label>
           <label>Start date <input id="wvstart" type="date"></label>
           <label>Due date <input id="wvdue" type="date"></label>
           <label>Qty <input id="wvqty" readonly></label>
@@ -1447,7 +1449,7 @@ const sohTotal = pid => SOH.filter(x => x.product_id === pid).reduce((t, x) => t
 const woLink = w => `<a href="#works" class="wolink" data-wo="${esc(w.id)}">${esc(w.wo_no)}</a>`;
 async function loadWos() {
   [WOST, WOS, WOM, WOP] = await Promise.all([api('work_order_status?select=code,name,sort_order,is_open&order=sort_order'),
-    api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
+    api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,latest_start,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
     api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued&order=work_order_id,line_no'),
     api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no')]);
   WOST = WOST || []; WOS = WOS || []; WOM = WOM || []; WOP = WOP || [];
@@ -1473,15 +1475,17 @@ function showWo() {
   if (sub === 'works-proc') renderLoad(); else if (sub === 'works-mat') renderWoMat();
   else if (v == null) renderWos(); else if (v > 0) renderWoView();
 }
+// Latest start has passed and the works order hasn't started yet.
+const lateStart = w => !!w.latest_start && ['PLAN', 'REL'].includes(w.status) && w.latest_start < isoDay(new Date());
 function renderWos() {
   const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value;
   const list = WOS.filter(w => ($('woall').checked || w.sales_order_line_id) && (st === '' || (st === 'open' ? woIsOpen(w) : w.status === st)) && (!q || [w.wo_no, woItemCode(w), woItemDesc(w), woSo(w)].some(x => String(x).toLowerCase().includes(q))));
   $('wocount').textContent = `${list.length} of ${WOS.length} works order${WOS.length === 1 ? '' : 's'}`;
   $('worows').innerHTML = list.length ? list.map(w => { const par = woById(w.parent_work_order_id);
     return `<tr data-id="${esc(w.id)}" tabindex="0" class="${woIsOpen(w) ? '' : 'off'}"><td class="sku">${esc(w.wo_no)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td>
-      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
+      <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDate(w.latest_start))}</td><td class="nw">${esc(fmtDate(w.due_date))}</td>
       <td class="nw">${esc(woSo(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
-    : `<tr><td colspan="10" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
+    : `<tr><td colspan="11" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
 }
 // Process load: hours left per open works order operation, placed on its due date.
 const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1607,7 +1611,7 @@ async function renderWoView() {
   $('wvtitle').textContent = 'Works order ' + w.wo_no;
   $('wvsub').innerHTML = esc(woItemCode(w) + ' · ' + woItemDesc(w)) + ` · <span class="tag">${esc(p.type_code)}</span>` + (so ? ' · for sales order ' + esc(so) + ' line ' + esc(w.sales_order_line.line_no) : '') + (par ? ' · for works order ' + woLink(par) : '');
   $('wvstatus').innerHTML = WOST.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join(''); $('wvstatus').value = w.status;
-  $('wvstart').value = w.start_date || ''; $('wvdue').value = w.due_date || ''; $('wvqty').value = fmtQty(w.qty) + ' ' + (p.uom || ''); $('wvdone').value = fmtQty(w.qty_done); $('wvnotes').value = w.notes || '';
+  $('wvlatest').value = w.latest_start ? fmtDate(w.latest_start) : ''; $('wvlatest').classList.toggle('late', lateStart(w)); $('wvstart').value = w.start_date || ''; $('wvdue').value = w.due_date || ''; $('wvqty').value = fmtQty(w.qty) + ' ' + (p.uom || ''); $('wvdone').value = fmtQty(w.qty_done); $('wvnotes').value = w.notes || '';
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join('');
   const main = (LOCS.find(l => l.code === 'MAIN') || LOCS[0] || {}).id;
   const keepI = $('wvissloc').value, keepC = $('wvcloc').value; $('wvissloc').innerHTML = lo; $('wvcloc').innerHTML = lo;
@@ -1653,7 +1657,7 @@ $('wvf').addEventListener('submit', async e => {
   e.preventDefault(); const w = woById(woView); if (!w) return; $('wvsave').disabled = true;
   try { const due = $('wvdue').value || null, moved = due !== (w.due_date || null);
     await api('work_order?id=eq.' + Number(w.id), {method: 'PATCH', body: {status: $('wvstatus').value, start_date: $('wvstart').value || null, due_date: due, notes: txtOrNull($('wvnotes').value)}});
-    if (moved) await api('rpc/schedule_work_order', {method: 'POST', body: {p_wo: w.id}}); // re-plan its processes (and start date) from the new due date
+    if (moved) await api('rpc/reschedule_work_order_tree', {method: 'POST', body: {p_wo: w.id}}); // re-plan its processes, latest start and sub works orders from the new due date
     await woRefresh('Saved ' + w.wo_no + '.' + (moved ? ' Processes re-planned from the new due date; sub works orders keep their dates.' : '')); }
   catch (err) { wvmsg(woErr(err.message), 'err'); } finally { $('wvsave').disabled = false; }
 });
