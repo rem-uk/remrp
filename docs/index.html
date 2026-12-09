@@ -350,7 +350,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div id="wpldet" hidden>
         <h3 class="wosub" id="wpldt"></h3>
         <div class="scroll"><table class="stack">
-          <thead><tr><th>WO no.</th><th>Process</th><th>Date</th><th>Item</th><th>Description</th><th class="n">Qty</th><th>Due</th><th>Status</th><th>For</th><th class="n">Planned h</th><th class="n">Booked h</th><th class="n">Hours left</th></tr></thead>
+          <thead><tr><th>Date</th><th>WO no.</th><th>Item</th><th>Description</th><th class="n">Qty</th><th>Due</th><th>Status</th><th>For</th><th class="n">Planned h</th><th class="n">Booked h</th><th class="n">Hours left</th></tr></thead>
           <tbody id="wpldb"></tbody>
         </table></div>
       </div>
@@ -1614,13 +1614,13 @@ function showLoadDetail(p, k) {
   ls.sort((a, b) => String(a.day || '9999').localeCompare(String(b.day || '9999')) || String(a.w.due_date || '9999').localeCompare(String(b.w.due_date || '9999')) || a.w.id - b.w.id);
   const dayLabel = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) : 'No date';
   const sumH = a => fmtQty(r4(a.reduce((t, x) => t + x.h, 0)));
-  const row = ({w, o, h, day}) => `<tr><td>${woLink(w)}</td><td><b>${esc((procById(o.process_id) || {}).process)}</b></td><td class="nw">${esc(day ? fmtDate(day) : '')}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td><td class="n">${esc(fmtQty(w.qty))}</td>
+  const row = ({w, o, h, day}) => `<tr><td class="nw">${esc(day ? fmtDate(day) : '')}</td><td>${woLink(w)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td><td class="n">${esc(fmtQty(w.qty))}</td>
     <td class="nw">${esc(fmtDate(w.due_date))}</td><td>${esc(woStatName(w.status))}</td><td class="nw">${esc(woSo(w) || (woById(w.parent_work_order_id) || {}).wo_no || '')}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n"><b>${esc(fmtQty(r4(h)))}</b></td></tr>`;
   // A whole process (clicked on its name): group by day with a subtotal under each day.
   const groups = []; for (const x of ls) { const g = groups[groups.length - 1]; if (g && g.day === x.day) g.ls.push(x); else groups.push({day: x.day, ls: [x]}); }
-  const sub = g => `<tr class="sub"><td colspan="11">${esc(dayLabel(g.day))} subtotal</td><td class="n"><b>${esc(sumH(g.ls))}</b></td></tr>`;
+  const sub = g => `<tr class="sub"><td colspan="10">${esc(dayLabel(g.day))} subtotal</td><td class="n"><b>${esc(sumH(g.ls))}</b></td></tr>`;
   $('wpldb').innerHTML = (k ? ls.map(row).join('') : groups.map(g => g.ls.map(row).join('') + sub(g)).join(''))
-    + `<tr class="tot"><td colspan="11"><b>Total</b></td><td class="n"><b>${esc(sumH(ls))}</b></td></tr>`;
+    + `<tr class="tot"><td colspan="10"><b>Total</b></td><td class="n"><b>${esc(sumH(ls))}</b></td></tr>`;
   $('wpldet').hidden = false;
 }
 $('wplb').addEventListener('click', e => { const td = e.target.closest('td.pick'); if (td) showLoadDetail(td.dataset.p ? Number(td.dataset.p) : null, td.dataset.k); });
