@@ -143,14 +143,13 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <label><span class="lt">Tracked <span class="req" aria-hidden="true">*</span></span><select id="tracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
         <label>Sales group <select id="group" data-field="product_group_id"></select></label>
         <label><span class="lt">Made to order <span class="req" aria-hidden="true" hidden>*</span></span><select id="mto" data-field="make_to_order"><option value="N">N · No, made to stock</option><option value="Y">Y · Yes</option></select></label>
-        <label><span class="lt">Placeholder <span class="req" aria-hidden="true" hidden>*</span></span><select id="placeholder" data-field="is_placeholder"><option value="N">N · No</option><option value="Y">Y · Yes, swapped by an option</option></select></label>
         <label><span class="lt">Serial numbers <span class="req" aria-hidden="true" hidden>*</span></span><select id="serialised" data-field="serialised"><option value="N">N · No</option><option value="Y">Y · Yes</option></select></label>
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="uom" required></select></label>
       </fieldset>
       <p class="hint" id="typehint">Choose a type to see the fields that apply to it.</p>
       <fieldset class="block" id="pvfs" hidden>
         <legend>Variants</legend>
-        <p class="hint">This item is an option code. Any FG whose BOM holds it, at any level, asks for one of these variants on its sales order lines. Each variant replaces this item with a real item of the same type and can carry a surcharge.</p>
+        <p class="hint">This item is an option code. Any FG whose BOM holds it, at any level, asks for one of these variants on its sales order lines. Each variant replaces this item with a real RM, SA or MI and can carry a surcharge. The option code's cost is the cost of its default variant (lowest order).</p>
         <div class="tools pvtools"><label>Label on sales order <input id="pvlabel" maxlength="60"></label><label>Order <input id="pvsort" type="number" step="1"></label><label>Active <select id="pvact"></select></label><button type="button" id="pvsave">Save label</button></div>
         <p class="count"><span id="pvinfo"></span> <span id="pvmsg" role="status" aria-live="polite"></span></p>
           <div class="scroll"><table class="stack proc setup">
@@ -200,7 +199,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="count"><span id="count"></span><span id="lmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
       <table class="stack">
-        <thead id="phead"><tr><th data-k="sku">SKU</th><th data-k="description">Description</th><th data-k="type">Type</th><th data-k="tracked">Tracked</th><th data-k="ph" title="Placeholder (option code)">Placeholder</th><th data-k="status">Status</th><th data-k="group">Sales group</th><th data-k="uom">UOM</th><th class="n" data-k="cost">Cost £</th><th data-k="supplier">Supplier</th><th data-k="part">Supplier part no.</th><th class="n" data-k="lead">Lead time (days)</th><th class="n" data-k="batch">Batch qty</th><th class="colnotes" data-k="notes">Notes</th></tr></thead>
+        <thead id="phead"><tr><th data-k="sku">SKU</th><th data-k="description">Description</th><th data-k="type">Type</th><th data-k="tracked">Tracked</th><th data-k="status">Status</th><th data-k="group">Sales group</th><th data-k="uom">UOM</th><th class="n" data-k="cost">Cost £</th><th data-k="supplier">Supplier</th><th data-k="part">Supplier part no.</th><th class="n" data-k="lead">Lead time (days)</th><th class="n" data-k="batch">Batch qty</th><th class="colnotes" data-k="notes">Notes</th></tr></thead>
         <tbody id="rows"><tr><td colspan="13" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
@@ -533,7 +532,6 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <label><span class="lt">Unit of measure <span class="req" aria-hidden="true">*</span></span><select id="buom"></select></label>
         <label>Tracked <select id="btracked"><option value="Y">Y · Yes</option><option value="N">N · No</option></select></label>
         <label id="bserialwrap">Serial numbers <select id="bserial"><option value="N">N · No</option><option value="Y">Y · Yes</option></select></label>
-        <label id="bphwrap">Placeholder <select id="bph"><option value="N">N · No</option><option value="Y">Y · Yes, swapped by an option</option></select></label>
         <label id="bbatchwrap"><span class="lt">Batch qty <span class="req" id="bbatchreq" aria-hidden="true" hidden>*</span></span><input id="bbatch" type="number" min="0" step="0.001" inputmode="decimal"></label>
         <label class="wide" id="bnoteswrap">Notes <textarea id="bnotes" maxlength="2000"></textarea></label>
       </fieldset>
@@ -625,6 +623,7 @@ function applyTypeRules() {
     if (!on) el.value = ''; else if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
   }
   for (const fs of document.querySelectorAll('#f fieldset')) fs.hidden = fs.dataset.rule ? !(code && fieldOn(fs.dataset.rule, code)) : ![...fs.querySelectorAll('label')].some(l => !l.hidden);
+  $('tracked').closest('label').hidden = code === 'OPT'; if (code === 'OPT') $('tracked').value = 'N'; // options are never tracked
   $('typehint').hidden = !!code || !governed.size;
   if (typeof psCostLink === 'function' && $('psrows')) psCostLink();
 }
@@ -648,19 +647,19 @@ async function loadLookups() {
 async function loadItems(flashId) {
   PS = await api('product_supplier?select=id,product_id,supplier_id,cost_price,supplier_part_no,lead_time_days,is_default&order=id').catch(() => null);
   await loadOptions().catch(() => {});
-  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,serialised,make_to_order,is_placeholder,supplier_id,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
+  const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,serialised,make_to_order,supplier_id,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
   items = rows.map(p => ({...p, type_code: p.product_type?.code, type_label: p.product_type?.label, group_code: p.product_group?.code, group_label: p.product_group?.description, uom: p.product_uom?.description, status_code: p.product_status?.code}));
   render(flashId);
 }
 const dt = v => v ? new Date(v).toLocaleString('en-GB', {day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '';
 const money = (v, dp) => v == null || v === '' ? '' : Number(v).toLocaleString('en-GB', {minimumFractionDigits: dp, maximumFractionDigits: 4});
 let pSort = {k: null, dir: 1};
-const PSORT = {sku: i => i.sku, description: i => i.description, type: i => i.type_label, tracked: i => i.tracked === false ? 'N' : 'Y', ph: i => phYN(i), status: i => i.status_code === '0' ? 'Inactive' : 'Active',
+const PSORT = {sku: i => i.sku, description: i => i.description, type: i => i.type_label, tracked: i => i.tracked === false ? 'N' : 'Y', status: i => i.status_code === '0' ? 'Inactive' : 'Active',
   group: i => i.group_label, uom: i => i.uom, cost: i => i.cost_price, supplier: i => supName(i), part: i => i.supplier_part_no, lead: i => i.lead_time_days, batch: i => i.batch_qty, notes: i => i.notes};
 $('phead').querySelectorAll('th[data-k]').forEach(th => { th.innerHTML = `<button type="button">${th.innerHTML}</button>`; });
 $('phead').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return;
   pSort = pSort.k === th.dataset.k ? {k: th.dataset.k, dir: -pSort.dir} : {k: th.dataset.k, dir: 1}; render(); });
-const phYN = i => fieldOn('is_placeholder', i.type_code) ? (i.is_placeholder ? 'Y' : 'N') : ''; // RM and SA only (field rule)
+const isOpt = i => !!i && i.type_code === 'OPT'; // option code: never tracked, cost from its default variant
 function render(flashId) {
   const q = $('q').value.trim().toLowerCase(), ft = $('ftype').value;
   const list = items.filter(i => ($('pinact').checked || i.status_code !== '0') && (!ft || String(i.product_type_id) === ft) &&
@@ -674,11 +673,11 @@ function render(flashId) {
   $('count').textContent = `${list.length} of ${items.length} item${items.length === 1 ? '' : 's'}`;
   $('rows').innerHTML = list.length ? list.map(i => `<tr data-id="${esc(i.id)}" tabindex="0" class="${i.id === editId ? 'sel' : ''}${i.id === flashId ? ' flash' : ''}${i.status_code === '0' ? ' off' : ''}">
     <td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>
-    <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${phYN(i)}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
-    <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(i.cost_price, 2))}</td>
+    <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
+    <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(isOpt(i) ? productCost(i.id) : i.cost_price, 2))}</td>
     <td>${esc(supName(i))}${psCount(i.id) > 1 ? ` <span class="mute">+${psCount(i.id) - 1}</span>` : ''}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td><td class="n">${esc(i.batch_qty == null ? '' : Number(i.batch_qty))}</td>
     <td class="notes colnotes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
-    : `<tr><td colspan="14" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
+    : `<tr><td colspan="13" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
 const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',batch:'batch_qty',notes:'notes'};
 function edit(id) {
@@ -686,7 +685,7 @@ function edit(id) {
   editId = id;
   psDraft = (PS || []).filter(x => x.product_id === id).sort((a, b) => b.is_default - a.is_default || a.id - b.id).map(x => ({...x})); renderPs();
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
-  $('tracked').value = i.tracked === false ? 'N' : 'Y'; $('serialised').value = i.serialised ? 'Y' : 'N'; $('mto').value = i.make_to_order ? 'Y' : 'N'; $('placeholder').value = i.is_placeholder ? 'Y' : 'N';
+  $('tracked').value = i.tracked === false ? 'N' : 'Y'; $('serialised').value = i.serialised ? 'Y' : 'N'; $('mto').value = i.make_to_order ? 'Y' : 'N';
   applyTypeRules(); pvmsg(''); renderOptions();
   $('ftitle').textContent = 'Edit ' + i.sku;
   $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
@@ -715,7 +714,7 @@ async function save(e) {
   let v;
   try {
     v = {sku: editId == null ? null : txtOrNull($('sku').value), description: txtOrNull($('description').value), product_type_id: idOrNull($('type').value),
-      tracked: $('tracked').value !== 'N', serialised: !$('serialised').disabled && $('serialised').value === 'Y', make_to_order: $('mto').disabled ? null : $('mto').value === 'Y', is_placeholder: $('placeholder').disabled ? null : $('placeholder').value === 'Y', product_status_id: idOrNull($('status').value),
+      tracked: $('tracked').value !== 'N', serialised: !$('serialised').disabled && $('serialised').value === 'Y', make_to_order: $('mto').disabled ? null : $('mto').value === 'Y', product_status_id: idOrNull($('status').value),
       product_group_id: idOrNull($('group').value), product_uom_id: idOrNull($('uom').value), cost_price: $('cost').disabled ? null : numOrNull($('cost').value),
       batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
   } catch (err) { say(err.message, 'err'); return; }
@@ -865,7 +864,7 @@ $('psadd').addEventListener('click', () => { psSync(); psDraft.push({supplier_id
 $('psrows').addEventListener('click', e => { if (!e.target.closest('.psrm')) return; psSync(); const i = Number(e.target.closest('tr').dataset.i); const wasDef = psDraft[i].is_default; psDraft.splice(i, 1); if (wasDef && psDraft.length) psDraft[0].is_default = true; renderPs(); });
 $('psrows').addEventListener('input', psCostLink);
 $('psrows').addEventListener('change', psCostLink);
-// ---- Options: each option group belongs to a placeholder item (option code); values carry a surcharge and a swap item ----
+// ---- Options: each option group belongs to an option code (OPT item); values carry a surcharge and a swap item ----
 let OG = [], OV = [], OSW = [], ogSel = null, phSel = null;
 async function loadOptions() {
   [OG, OV, OSW] = await Promise.all([api('option_group?select=id,code,name,sort_order,active,placeholder_product_id&order=sort_order,code'),
@@ -873,7 +872,7 @@ async function loadOptions() {
     api('option_swap?select=id,option_value_id,placeholder_product_id,product_id&order=id')]);
 }
 const ogName = id => (OG.find(g => g.id === id) || {}).name || '';
-// Options offered on an item: every active option group whose option code (placeholder item) appears anywhere in its BOM tree. All are required.
+// Options offered on an item: every active option group whose option code (OPT item) appears anywhere in its BOM tree. All are required.
 function prodGroups(pid) {
   if (!bomLoaded) return [];
   const seen = new Set(), walk = (id, d) => { for (const l of bomOf(id)) { const c = l.component_product_id; if (!c || seen.has(c)) continue; seen.add(c); if (d < 12) walk(c, d + 1); } }; walk(pid, 0);
@@ -931,36 +930,42 @@ $('pbadd').addEventListener('click', () => { let body; try { body = bandBody($('
 // Setup: option groups, values and swaps
 const skuOf = id => (byId(id) || {}).sku || '';
 const phGroup = pid => OG.find(g => g.placeholder_product_id === pid);
+const VAR_TYPES = ['RM', 'SA', 'MI']; // what a variant can swap an option code for
+// Default variant of an option code = its active value with the lowest order that has a replacement item.
+function defVariant(pid) { const g = phGroup(pid); if (!g) return null;
+  for (const v of OV.filter(x => x.option_group_id === g.id && x.active).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || String(a.code).localeCompare(String(b.code)))) {
+    const sw = OSW.find(x => x.option_value_id === v.id); if (sw && sw.product_id !== pid) return sw.product_id; }
+  return null; }
 function fgsUsing(pid) { return items.filter(i => i.type_code === 'FG' && (() => { const seen = new Set(), walk = (id, d) => { for (const l of bomOf(id)) { const c = l.component_product_id; if (!c || seen.has(c)) continue; seen.add(c); if (d < 12) walk(c, d + 1); } }; walk(i.id, 0); return seen.has(pid); })()); }
 function renderOptions() {
   const ph = editId != null ? byId(editId) || items.find(x => x.id === editId) : null;
-  $('pvfs').hidden = !(ph && ph.is_placeholder); if ($('pvfs').hidden) { phSel = null; return; }
+  $('pvfs').hidden = !isOpt(ph); if ($('pvfs').hidden) { phSel = null; return; }
   phSel = ph.id; const grp = phGroup(phSel); ogSel = grp ? grp.id : null;
   $('pvlabel').value = grp ? grp.name : ph.description; $('pvsort').value = grp ? grp.sort_order : 0; $('pvact').innerHTML = yn(grp ? grp.active : true);
   if (!bomLoaded) loadBom().then(() => { if (phSel === ph.id) renderOptions(); }).catch(() => {});
   const fgs = bomLoaded ? fgsUsing(phSel) : null;
-  $('pvinfo').textContent = fgs == null ? '' : fgs.length ? 'Used in ' + fgs.length + ' FG' + (fgs.length === 1 ? '' : 's') + ': ' + fgs.map(f => f.sku).join(', ') + '.' : 'Not in any FG BOM yet.';
+  const dv = byId(defVariant(phSel)), dc = dv ? productCost(dv.id) : null;
+  $('pvinfo').textContent = (fgs == null ? '' : fgs.length ? 'Used in ' + fgs.length + ' FG' + (fgs.length === 1 ? '' : 's') + ': ' + fgs.map(f => f.sku).join(', ') + '. ' : 'Not in any FG BOM yet. ')
+    + (dv ? 'Cost ' + gbp(dc) + ', from the default variant (lowest order): ' + dv.sku + '.' : 'No cost yet: add a variant with a replacement item.');
   const vals = ogSel ? OV.filter(v => v.option_group_id === ogSel) : [];
   $('ovrows').innerHTML = vals.length ? vals.map(v => `<tr data-id="${esc(v.id)}"><td><input class="oc" maxlength="12" value="${esc(v.code)}" aria-label="Code"></td><td><input class="on" maxlength="60" value="${esc(v.name)}" aria-label="Name"></td>
     <td><input class="orp" list="rmitems" value="${esc(skuOf((OSW.find(x => x.option_value_id === v.id) || {}).product_id))}" aria-label="Replace with" autocomplete="off"> <span class="off">${esc((byId((OSW.find(x => x.option_value_id === v.id) || {}).product_id) || {}).description || '')}</span></td>
     <td class="n"><input class="ov" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(v.surcharge)}" aria-label="Surcharge"></td><td class="n"><input class="os" type="number" step="1" value="${esc(v.sort_order)}" aria-label="Order"></td>
     <td><select class="oa" aria-label="Active">${yn(v.active)}</select></td><td><button type="button" class="ovsave">Save</button></td></tr>`).join('')
     : '<tr><td colspan="7" class="empty">No variants yet. Add the first one below.</td></tr>';
-  const gph = byId(phSel);
-  $('rmitems').innerHTML = items.filter(i => !i.is_placeholder && i.type_code !== 'FG' && i.status_code !== '0' && (!gph || i.type_code === gph.type_code)).map(i => `<option value="${esc(i.sku)}">${esc(i.description)}</option>`).join('');
+  $('rmitems').innerHTML = items.filter(i => VAR_TYPES.includes(i.type_code) && i.status_code !== '0').map(i => `<option value="${esc(i.sku)}">${esc(i.description)}</option>`).join('');
 }
 const optBody = (c, n, so) => { const code = String(c || '').trim().toUpperCase(), name = String(n || '').trim(); if (!code || !name) throw new Error('Enter a code and a name.'); return {code, name, sort_order: Number(so) || 0}; };
 const pvmsg = (t, k) => { $('pvmsg').textContent = t; $('pvmsg').className = k || ''; };
 async function optRun(fn, label) { try { await fn(); await loadOptions(); renderOptions(); pvmsg(label, 'ok'); } catch (err) { pvmsg(setupErr(err.message), 'err'); } }
-// Each placeholder item has one option group behind it (created on first save or first variant).
+// Each option code (OPT item) has one option group behind it (created on first save or first variant).
 async function ensureGroup(pid, patch) { const g = phGroup(pid), p = byId(pid);
   if (g) { if (patch) await api('option_group?id=eq.' + g.id, {method: 'PATCH', body: patch}); return g.id; }
   const r = await api('option_group?select=id', {method: 'POST', body: {code: p.sku, name: p.description, sort_order: 0, active: true, placeholder_product_id: pid, ...(patch || {})}}); return r[0].id; }
 $('pvsave').addEventListener('click', () => { const name = $('pvlabel').value.trim(); if (!name) return pvmsg('Enter the label shown on the sales order.', 'err');
   optRun(() => ensureGroup(phSel, {name, sort_order: Number($('pvsort').value) || 0, active: $('pvact').value === 'Y'}), 'Saved.'); });
 $('pvfs').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); }); // don't submit the product card
-const realId = v => { const s = String(v || '').trim().toUpperCase(); if (!s) return null; const i = items.find(x => x.sku.toUpperCase() === s && !x.is_placeholder); if (!i) throw new Error('Pick the replacement item from the list.');
-  const ph = byId(phSel); if (!ph) throw new Error('Choose a placeholder first.'); if (ph.type_code !== i.type_code) throw new Error('The replacement must be the same type as the option code (' + ph.type_code + ').'); return i.id; };
+const realId = v => { const s = String(v || '').trim().toUpperCase(); if (!s) return null; const i = items.find(x => x.sku.toUpperCase() === s && VAR_TYPES.includes(x.type_code)); if (!i) throw new Error('Pick the replacement item (RM, SA or MI) from the list.'); return i.id; };
 async function saveSwap(vid, rid) { const ph = phSel, ex = OSW.find(x => x.option_value_id === vid);
   if (!rid) { if (ex) await api('option_swap?id=eq.' + ex.id, {method: 'DELETE'}); return; }
   if (ex) { if (ex.product_id !== rid || ex.placeholder_product_id !== ph) await api('option_swap?id=eq.' + ex.id, {method: 'PATCH', body: {product_id: rid, placeholder_product_id: ph}}); }
@@ -1128,8 +1133,8 @@ let SOH = [], VARS = [], kView = 'list', histId = null;
 const varOf = id => VARS.find(v => v.id === id);
 async function loadVariants() { VARS = await api('product_variant?select=id,product_id,code,description&order=code') || []; }
 function kmsg(t, k) { $('kmsg').textContent = t; $('kmsg').className = k || ''; }
-const tracked = () => items.filter(i => i.tracked !== false && !i.is_placeholder);
-const stdCost = i => { const c = bomLoaded ? productCost(i.id) : null; return c != null ? c : (i.cost_price != null ? Number(i.cost_price) : null); };
+const tracked = () => items.filter(i => i.tracked !== false && !isOpt(i));
+const stdCost = i => { const c = bomLoaded || isOpt(i) ? productCost(i.id) : null; return c != null ? c : (i.cost_price != null ? Number(i.cost_price) : null); };
 async function showStockTab() {
   if (!bomLoaded) await loadBom();
   if (!LOCS.length) await loadLocTypes();
@@ -1416,7 +1421,7 @@ const woItemDesc = w => (w.variant_id && (varOf(w.variant_id) || {}).description
 const woHoursLeft = id => WOP.filter(o => o.work_order_id === id).reduce((t, o) => t + Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)), 0);
 const r4 = v => Math.round(Number(v) * 10000) / 10000;
 const mtByCode = c => MTYPES.find(m => m.code === c) || {};
-const madeItems = () => items.filter(i => ['MI', 'SA', 'FG'].includes(i.type_code) && hasBom(i.id) && !i.is_placeholder && i.status_code !== '0');
+const madeItems = () => items.filter(i => ['MI', 'SA', 'FG'].includes(i.type_code) && hasBom(i.id) && i.status_code !== '0');
 const sohTotal = pid => SOH.filter(x => x.product_id === pid).reduce((t, x) => t + Number(x.qty), 0);
 const woLink = w => `<a href="#works" class="wolink" data-wo="${esc(w.id)}">${esc(w.wo_no)}</a>`;
 async function loadWos() {
@@ -1509,7 +1514,7 @@ $('wplb').addEventListener('keydown', e => { if (e.key !== 'Enter') return; cons
 function renderWoMat() {
   const q = $('wmq').value.trim().toLowerCase(), onlyShort = $('wmshort').checked, open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
   // Tracked raw materials only. Required by = earliest due date of the open works orders still waiting for the item.
-  for (const m of WOM) { if (!open.has(m.work_order_id)) continue; const c = byId(m.product_id) || {}; if (c.type_code !== 'RM' || c.tracked === false || c.is_placeholder) continue;
+  for (const m of WOM) { if (!open.has(m.work_order_id)) continue; const c = byId(m.product_id) || {}; if (c.type_code !== 'RM' || c.tracked === false || isOpt(c)) continue;
     const a = acc.get(m.product_id) || {req: 0, iss: 0, wos: new Set(), due: null}; a.req += Number(m.qty_required); a.iss += Number(m.qty_issued); a.wos.add(m.work_order_id);
     const d = (woById(m.work_order_id) || {}).due_date; if (d && Number(m.qty_required) > Number(m.qty_issued) && (!a.due || d < a.due)) a.due = d; acc.set(m.product_id, a); }
   let list = [...acc].map(([pid, a]) => { const c = byId(pid) || {}, out = Math.max(0, a.req - a.iss), stock = sohTotal(pid); return {c, a, out, stock, short: Math.max(0, out - Math.max(0, stock))}; })
@@ -1592,7 +1597,7 @@ async function renderWoView() {
     const out = r4(Math.max(0, Number(m.qty_required) - Number(m.qty_issued))), stock = sohTotal(m.product_id);
     const kids = WOS.filter(k => k.parent_work_order_id === w.id && k.product_id === m.product_id);
     const short = r4(out - Math.max(0, stock)), canMake = hasBom(m.product_id) && ['MI', 'SA'].includes(c.type_code);
-    const issue = c.is_placeholder ? '<span class="off">Placeholder: no option swap</span>' : c.tracked === false ? '<span class="off">Not tracked</span>'
+    const issue = isOpt(c) ? '<span class="off">Option code: no variant chosen</span>' : c.tracked === false ? '<span class="off">Not tracked</span>'
       : `<input class="wvi" data-m="${esc(m.id)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${out && !closed ? esc(out) : ''}" aria-label="Issue now"${closed ? ' disabled' : ''}>`;
     return `<tr><td class="n">${esc(m.line_no)}</td><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}${ph ? ` <span class="off">(chosen for ${esc(ph.sku)})</span>` : ''}</td><td><span class="tag">${esc(c.type_code)}</span></td><td>${esc(c.uom)}</td>
       <td class="n">${esc(fmtQty(m.qty_required))}</td><td class="n">${esc(fmtQty(m.qty_issued))}</td><td class="n">${esc(fmtQty(out))}</td><td class="n${c.tracked !== false && stock < out ? ' neg' : ''}">${c.tracked === false ? '' : esc(fmtQty(r4(stock)))}</td><td class="n">${issue}</td>
@@ -1719,7 +1724,7 @@ function lineLabel(l) {
   const c = byId(l.component_product_id) || {}; return {name: c.sku || '#' + l.component_product_id, desc: c.description || '', type: c.type_code || '', unit: c.uom || ''};
 }
 // Full unit cost = material cost + process cost (one path for every screen).
-function productCost(id) { const p = byId(id); if (!p) return null; if (!hasBom(id)) return p.cost_price != null ? Number(p.cost_price) : null; return matCost(id) + (procCost(id) || 0); }
+function productCost(id) { const p = byId(id); if (!p) return null; if (isOpt(p)) { const v = defVariant(id); return v ? productCost(v) : null; } if (!hasBom(id)) return p.cost_price != null ? Number(p.cost_price) : null; return matCost(id) + (procCost(id) || 0); }
 // Material cost: items only, rolled up through sub-BOMs (processes are costed separately in the process summary).
 // Batch items: process hours are entered per batch, material qtys per unit.
 const batchOf = p => p && p.type_code === 'MI' && Number(p.batch_qty) > 0 ? Number(p.batch_qty) : 1;
@@ -1727,7 +1732,8 @@ function matCost(id, seen = new Set()) {
   const c = bix(); if (c.mat.has(id)) return c.mat.get(id);
   const p = byId(id); if (!p || seen.has(id)) return null;
   let v;
-  if (!hasBom(id)) v = p.cost_price != null ? Number(p.cost_price) : null;
+  if (isOpt(p)) { const dv = defVariant(id); v = dv ? matCost(dv, new Set([...seen, id])) : null; }
+  else if (!hasBom(id)) v = p.cost_price != null ? Number(p.cost_price) : null;
   else { const s2 = new Set([...seen, id]); v = bomOf(id).filter(b => b.component_product_id).reduce((t, b) => t + Number(b.qty) * (matCost(b.component_product_id, s2) || 0), 0); } // material lines are per unit, even on a batch item
   c.mat.set(id, v); return v;
 }
@@ -1753,7 +1759,7 @@ function procTotals(id, mult, seen, acc) { // hours per unit of id, times mult
   for (const b of bomOf(id)) {
     const q = Number(b.qty) * mult;
     if (b.process_id) { acc.set(b.process_id, (acc.get(b.process_id) || 0) + q / bq); continue; }
-    const c = byId(b.component_product_id);
+    let c = byId(b.component_product_id); if (isOpt(c)) c = byId(defVariant(c.id)); // option code: cost as its default variant
     if (!c || seen.has(c.id) || !hasBom(c.id)) continue;
     procTotals(c.id, q, new Set([...seen, c.id]), acc);
   }
@@ -1821,7 +1827,6 @@ function renderBomView() {
   const f = [['SKU', p.sku], ['Description', p.description], ['Type', p.type_label], ['Status', p.status_code === '0' ? 'Inactive' : 'Active'], ['Tracked', yesno(p.tracked !== false)], ['Unit of measure', p.uom]];
   if (fieldOn('product_group_id', c)) f.push(['Sales group', p.group_label || 'None']);
   if (fieldOn('serialised', c)) f.push(['Serial numbers', yesno(p.serialised)]);
-  if (fieldOn('is_placeholder', c)) f.push(['Placeholder', yesno(p.is_placeholder)]);
   if (fieldOn('make_to_order', c)) f.push(['Made to order', yesno(p.make_to_order)]);
   if (fieldOn('batch_qty', c)) f.push(['Batch qty', p.batch_qty == null ? '' : fmtQty(p.batch_qty)]);
   { const gs = prodGroups(p.id); if (gs.length) f.push(['Options', gs.map(g => ogName(g.option_group_id)).join(', ')]); }
@@ -1849,7 +1854,7 @@ function parentTypeChanged() {
   const code = parentCode(), kinds = allowedKinds(code);
   if (bomEdit && !bomEdit.fgId && !$('bfg').value) skuNew($('bsku'), $('btype').value);
   $('bgroupwrap').hidden = !fieldOn('product_group_id', code); if ($('bgroupwrap').hidden) $('bgroup').value = '';
-  $('bserialwrap').hidden = !fieldOn('serialised', code); $('bphwrap').hidden = !fieldOn('is_placeholder', code);
+  $('bserialwrap').hidden = !fieldOn('serialised', code);
   const tl = (L.type.find(t => t.code === code) || {}).label || code;
   $('bnp').hidden = true;
   $('nptype').innerHTML = opt(L.type.filter(t => kinds.has(t.code)), 'label', 'Choose…');
@@ -1876,7 +1881,7 @@ function fillPick() {
 function setFg(p) {
   $('bsku').value = p ? p.sku : ''; if (p) { $('bsku').readOnly = false; $('bsku').placeholder = ''; } else skuNew($('bsku'), $('btype').value); $('bdesc').value = p ? p.description : ''; $('bnotes').value = p ? (p.notes || '') : ''; $('bnoteswrap').hidden = !fieldOn('notes', parentCode()); if ($('bnoteswrap').hidden) $('bnotes').value = '';
   $('bgroup').value = p && p.product_group_id && fieldOn('product_group_id', parentCode()) ? p.product_group_id : ''; $('bgroupwrap').hidden = !fieldOn('product_group_id', parentCode()); $('buom').value = p ? p.product_uom_id : '';
-  $('btracked').value = p && p.tracked === false ? 'N' : 'Y'; $('bserial').value = p && p.serialised ? 'Y' : 'N'; $('bph').value = p && p.is_placeholder ? 'Y' : 'N';
+  $('btracked').value = p && p.tracked === false ? 'N' : 'Y'; $('bserial').value = p && p.serialised ? 'Y' : 'N';
   $('bbatch').value = p && p.batch_qty != null ? Number(p.batch_qty) : '';
   const active = L.status.find(s => s.code === '1'); $('bstatus').value = p ? p.product_status_id : (active ? active.id : '');
 }
@@ -2014,7 +2019,7 @@ async function saveBom(e) {
   if (!$('bbatchreq').hidden && batch == null) miss.push('batch qty');
   if (miss.length) { bmsg('Please fill in: ' + miss.join(', ') + '.', 'err'); return; }
   if (!draft.length) { bmsg('Add at least one line.', 'err'); return; }
-  const extra = {serialised: !$('bserialwrap').hidden && $('bserial').value === 'Y', is_placeholder: $('bphwrap').hidden ? null : $('bph').value === 'Y'};
+  const extra = {serialised: !$('bserialwrap').hidden && $('bserial').value === 'Y'};
   for (const el of document.querySelectorAll('#blines .dq')) { const n = Number(el.value); if (!(n > 0)) { bmsg('Every qty must be more than zero.', 'err'); el.focus(); return; } const tr = el.closest('tr'); DR[tr.dataset.n][Number(tr.dataset.i)].qty = n; }
   $('bsave').disabled = true; bmsg('Saving…');
   try {
@@ -2034,7 +2039,7 @@ async function saveBom(e) {
   } finally { $('bsave').disabled = false; }
 }
 // Unsaved-changes guard for the BOM editor
-const BOM_FIELDS = ['btype', 'bfg', 'bsku', 'bstatus', 'bdesc', 'bgroup', 'buom', 'btracked', 'bserial', 'bph', 'bbatch', 'bnotes'];
+const BOM_FIELDS = ['btype', 'bfg', 'bsku', 'bstatus', 'bdesc', 'bgroup', 'buom', 'btracked', 'bserial', 'bbatch', 'bnotes'];
 let bomSnap = '';
 const bomState = () => JSON.stringify([BOM_FIELDS.map(id => $(id).value), draft.map((d, i) => [d.component_product_id, d.process_id, d.new_product && d.new_product.description, d.qty, d.wait_hours, d.elapsed]), JSON.stringify(DR)]);
 const bomDirty = () => !!bomEdit && bomState() !== bomSnap;
