@@ -203,7 +203,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
   </section>
   <section class="reg" id="v-list" aria-labelledby="rtitle" hidden>
     <div class="bhead"><h2 id="rtitle">Stock list</h2><button type="button" id="newitem" class="primary">New item</button></div>
-    <p class="sub">Click an item to edit it.</p>
+    <p class="sub">Click an item to edit it. Finished goods, sub assemblies and manufactured items are created and edited on the BOMs tab.</p>
     <div class="tools">
       <input id="q" type="search" placeholder="Search SKU, description or supplier" aria-label="Search">
       <select id="ftype" aria-label="Filter by type"><option value="">All types</option></select>
@@ -625,7 +625,8 @@ const opt = (rows, label, blank) => (blank ? `<option value="">${esc(blank)}</op
 
 // Field rules come from the field_rule table (the database enforces the same rules).
 // A field named in the rules for this table is governed: required, optional or hidden per type; no row = hidden.
-let RULES = [];
+let RULES = [], BOM_MADE = new Set();
+const onProducts = i => !BOM_MADE.has(i.type_code); // the Products screen lists only items not made from a BOM
 const RULE_TABLE = 'product';
 const fieldOn = (f, code) => !RULES.some(r => r.field_name === f) || RULES.some(r => r.field_name === f && r.type_code === code && r.mode !== 'hidden');
 const fieldUsed = f => !RULES.some(r => r.field_name === f) || RULES.some(r => r.field_name === f && r.mode !== 'hidden');
@@ -647,19 +648,21 @@ function applyTypeRules() {
   if (typeof psCostLink === 'function' && $('psrows')) psCostLink();
 }
 async function loadLookups() {
-  const [type, status, group, uom, rules] = await Promise.all([
+  const [type, status, group, uom, rules, brp] = await Promise.all([
     api('product_type?select=id,code,label,sku_prefix,default_location_id&order=code'),
     api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=id,code,description&order=code'),
     api('product_uom?select=id,code,description&order=code'),
-    api('field_rule?select=type_code,field_name,mode,label&table_name=eq.' + RULE_TABLE)]);
+    api('field_rule?select=type_code,field_name,mode,label&table_name=eq.' + RULE_TABLE), api('bom_rule?select=parent_type_code').catch(() => [])]);
+  BOM_MADE = new Set((brp || []).map(r => r.parent_type_code)); // types that own a BOM (FG, SA, MI) are created and edited on the BOM screen
   RULES = (rules || []).filter(r => r.field_name !== 'supplier_name'); // supplier_name is now a mirror of supplier_id
   await loadSuppliers();
   L = {type, status, group, uom};
-  $('type').innerHTML = opt(L.type, 'label', 'Choose…');
+  const pTypes = L.type.filter(t => !BOM_MADE.has(t.code));
+  $('type').innerHTML = opt(pTypes, 'label', 'Choose…');
   $('status').innerHTML = opt(L.status, 'description');
   $('group').innerHTML = opt(L.group, 'description', 'None');
   $('uom').innerHTML = opt(L.uom, 'description', 'Choose…');
-  $('ftype').innerHTML = '<option value="">All types</option>' + L.type.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
+  $('ftype').innerHTML = '<option value="">All types</option>' + pTypes.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   applyTypeRules();
 }
@@ -681,7 +684,8 @@ $('phead').addEventListener('click', e => { const th = e.target.closest('th[data
 const isOpt = i => !!i && i.type_code === 'OPT'; // option code: never tracked, cost from its default variant
 function render(flashId) {
   const q = $('q').value.trim().toLowerCase(), ft = $('ftype').value;
-  const list = items.filter(i => ($('pinact').checked || i.status_code !== '0') && (!ft || String(i.product_type_id) === ft) &&
+  const pitems = items.filter(onProducts);
+  const list = pitems.filter(i => ($('pinact').checked || i.status_code !== '0') && (!ft || String(i.product_type_id) === ft) &&
     (!q || [i.sku, i.description, supName(i)].some(v => String(v ?? '').toLowerCase().includes(q))));
   if (pSort.k) { const f = PSORT[pSort.k], num = ['cost', 'lead', 'batch'].includes(pSort.k);
     list.sort((a, b) => { const x = f(a), y = f(b); const ex = x == null || x === '', ey = y == null || y === '';
@@ -689,14 +693,14 @@ function render(flashId) {
       return (num ? Number(x) - Number(y) : String(x).localeCompare(String(y), 'en-GB', {numeric: true, sensitivity: 'base'})) * pSort.dir; }); }
   $('phead').querySelectorAll('th[data-k]').forEach(th => th.setAttribute('aria-sort', th.dataset.k === pSort.k ? (pSort.dir > 0 ? 'ascending' : 'descending') : 'none'));
   $('rows').closest('table').classList.toggle('hide-notes', !fieldUsed('notes'));
-  $('count').textContent = `${list.length} of ${items.length} item${items.length === 1 ? '' : 's'}`;
+  $('count').textContent = `${list.length} of ${pitems.length} item${pitems.length === 1 ? '' : 's'}`;
   $('rows').innerHTML = list.length ? list.map(i => `<tr data-id="${esc(i.id)}" tabindex="0" class="${i.id === editId ? 'sel' : ''}${i.id === flashId ? ' flash' : ''}${i.status_code === '0' ? ' off' : ''}">
     <td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>
     <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
     <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(isOpt(i) ? productCost(i.id) : i.cost_price, 2))}</td>
     <td>${esc(supName(i))}${psCount(i.id) > 1 ? ` <span class="mute">+${psCount(i.id) - 1}</span>` : ''}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td><td class="n">${esc(i.batch_qty == null ? '' : Number(i.batch_qty))}</td>
     <td class="notes colnotes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
-    : `<tr><td colspan="13" class="empty">${items.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
+    : `<tr><td colspan="13" class="empty">${pitems.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
 const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',batch:'batch_qty',notes:'notes'};
 function edit(id) {
