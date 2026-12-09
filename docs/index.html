@@ -344,7 +344,6 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="reg" id="v-woproc" hidden>
       <div class="bhead"><h2>Process load</h2></div>
       <p class="sub">Remaining availability per process and day for the next 4 weeks: the hours available (see Availability) minus the hours still to book on open works orders. Red means the process is over its hours that day. Overdue, Later and No date show loaded hours, and Loaded is the total. Hover a day to see available and loaded hours. Each process's hours are shown on its planned date, worked back from the works order due date using each process's hours and the buffer after it (8 h a working day), then moved to the works order's planned start if that differs from its latest start. Older works orders without planned dates use their due date. Overdue means the due date has passed. Later means after the 4 weeks.</p>
-      <div class="tools"><select id="wpdays" aria-label="Days"><option value="wk">Working days (Mon to Fri)</option><option value="all">All days</option></select></div>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <p class="sub">Click a value to see the works order lines behind it.</p>
       <div id="wpldet" hidden>
@@ -1560,7 +1559,7 @@ $('wasave').addEventListener('click', async () => {
 const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 function renderLoad() {
-  const allDays = $('wpdays').value === 'all', t0 = new Date(); t0.setHours(12, 0, 0, 0); const today = isoDay(t0);
+  const allDays = false, t0 = new Date(); t0.setHours(12, 0, 0, 0); const today = isoDay(t0);
   const work = d => allDays || (d.getDay() > 0 && d.getDay() < 6);
   const days = []; for (let n = 0; n < 28; n++) { const d = addDays(t0, n); if (work(d)) days.push(d); }
   const end = isoDay(addDays(t0, 27)), keys = days.map(isoDay), grid = new Map(); // process -> Map(key -> hours)
@@ -1647,7 +1646,6 @@ $('wmiss').addEventListener('click', async () => {
   try { await api('stock_movement', {method: 'POST', body: rows}); wmEdit = {}; await Promise.all([loadWos(), loadSoh()]); renderWoMat(); msg('Issued ' + rows.length + ' works order line' + (rows.length === 1 ? '' : 's') + ' from ' + locCode(from) + '.', 'ok'); }
   catch (err) { msg(woErr(err.message), 'err'); $('wmiss').disabled = false; }
 });
-$('wpdays').addEventListener('change', renderLoad);
 $('wmq').addEventListener('input', () => renderWoMat()); $('wmshort').addEventListener('change', () => renderWoMat());
 
 // New works order
