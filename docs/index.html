@@ -1536,16 +1536,14 @@ async function loadAvail() {
 function renderAvail() {
   const days = avDays(), dn = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   const weeks = []; for (const d of days) { const mon = isoDay(addDays(d, -((d.getDay() + 6) % 7))); const last = weeks[weeks.length - 1]; if (last && last.k === mon) last.n++; else weeks.push({k: mon, n: 1}); }
-  $('wah').innerHTML = `<tr><th></th><th></th>${weeks.map(w => `<th class="wk" colspan="${w.n}">w/c ${esc(new Date(w.k + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}<th></th></tr>`
-    + `<tr><th>Process</th><th title="Standard hours on a working day">Std h/day</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}<th class="ws">Total</th></tr>`;
+  $('wah').innerHTML = `<tr><th></th><th></th>${weeks.map(w => `<th class="wk" colspan="${w.n}">w/c ${esc(new Date(w.k + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}</tr>`
+    + `<tr><th>Process</th><th title="Standard hours on a working day">Std h/day</th>${days.map((d, i) => `<th class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}">${dn[d.getDay()]}<small>${d.getDate()}</small></th>`).join('')}</tr>`;
   const val = (p, d) => { const o = AVO.find(x => x.process_id === p.id && x.day === isoDay(d)); return o ? Number(o.hours) : avStd(p, d); };
   const f = v => fmtQty(Math.round(v * 100) / 100);
-  const tot = new Array(days.length).fill(0);
-  $('wab').innerHTML = AVP.length ? AVP.map(p => { let t = 0;
-    const cells = days.map((d, i) => { const v = val(p, d), ov = AVO.some(x => x.process_id === p.id && x.day === isoDay(d)); t += v; tot[i] += v;
+  $('wab').innerHTML = AVP.length ? AVP.map(p => {
+    const cells = days.map((d, i) => { const v = val(p, d), ov = AVO.some(x => x.process_id === p.id && x.day === isoDay(d));
       return `<td class="${i === 0 || d.getDay() === 1 ? 'ws' : ''}"><input class="avc${ov ? ' ov' : ''}" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(f(v))}" data-p="${esc(p.id)}" data-d="${esc(isoDay(d))}" aria-label="${esc(p.process + ' ' + d.toLocaleDateString('en-GB'))}"></td>`; }).join('');
-    return `<tr><td><b>${esc(p.process)}</b></td><td><input class="avs" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(f(Number(p.hours_per_day)))}" data-p="${esc(p.id)}" aria-label="${esc(p.process)} standard hours per day"></td>${cells}<td class="ws">${esc(f(t))}</td></tr>`; }).join('')
-    + `<tr class="tot"><td>Total</td><td></td>${tot.map((v, i) => `<td class="${i === 0 || days[i].getDay() === 1 ? 'ws' : ''}">${esc(f(v))}</td>`).join('')}<td class="ws">${esc(f(tot.reduce((a, b) => a + b, 0)))}</td></tr>`
+    return `<tr><td><b>${esc(p.process)}</b></td><td><input class="avs" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(f(Number(p.hours_per_day)))}" data-p="${esc(p.id)}" aria-label="${esc(p.process)} standard hours per day"></td>${cells}</tr>`; }).join('')
     : '<tr><td class="empty">No processes yet. Add them in Setup.</td></tr>';
 }
 $('wadays').addEventListener('change', renderAvail);
