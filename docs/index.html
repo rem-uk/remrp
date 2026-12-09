@@ -53,6 +53,7 @@ details.flow>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--m
 .fl-item{display:inline-block;padding:6px 10px;border:1.5px solid currentColor;border-radius:6px;font-size:13px;line-height:1.35;max-width:16em}
 .fl-d{color:var(--mute)}
 .fl-w{color:#8a5a00;font-weight:600}
+.wu{margin-top:22px}
 .fl-e2e{margin:4px 8px 12px;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--plane,#f5f5f2);font-size:14px}
 .fl-mat{cursor:help;border-bottom:1px dotted var(--mute)}
 .fl-pop{display:none;position:fixed;z-index:20;background:var(--bg,#fff);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:6px 8px;font-size:12px;max-width:26em}
@@ -189,6 +190,12 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <span id="msg" role="status" aria-live="polite"></span>
       </div>
     </form>
+    <div id="wufs" class="wu" hidden>
+      <h3 class="wosub">Used in BOMs</h3>
+      <p class="count" id="wuinfo"></p>
+      <div class="scroll"><table class="stack"><thead><tr><th>BOM</th><th>Description</th><th>Type</th><th class="n">Qty</th></tr></thead><tbody id="wurows"></tbody></table></div>
+      <p class="hint" id="wufg"></p>
+    </div>
   </section>
   <section class="reg" id="v-list" aria-labelledby="rtitle" hidden>
     <div class="bhead"><h2 id="rtitle">Stock list</h2><button type="button" id="newitem" class="primary">New item</button></div>
@@ -688,7 +695,7 @@ function edit(id) {
   psDraft = (PS || []).filter(x => x.product_id === id).sort((a, b) => b.is_default - a.is_default || a.id - b.id).map(x => ({...x})); renderPs();
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
   $('tracked').value = i.tracked === false ? 'N' : 'Y'; $('serialised').value = i.serialised ? 'Y' : 'N'; $('mto').value = i.make_to_order ? 'Y' : 'N';
-  applyTypeRules(); pvmsg(''); renderOptions();
+  applyTypeRules(); pvmsg(''); renderOptions(); renderUsed();
   $('ftitle').textContent = 'Edit ' + i.sku;
   $('fsub').textContent = 'Change the card and save. To retire an item, set its status to Inactive.';
   $('save').textContent = 'Save changes'; $('clear').textContent = 'Back to list';
@@ -696,7 +703,7 @@ function edit(id) {
   say(''); $('lmsg').textContent = ''; show(); $('description').focus();
 }
 function reset() {
-  editId = null; $('f').reset(); psDraft = []; renderPs(); renderOptions();
+  editId = null; $('f').reset(); psDraft = []; renderPs(); renderOptions(); renderUsed();
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   applyTypeRules();
   skuNew($('sku'), $('type').value);
@@ -977,6 +984,22 @@ $('ovrows').addEventListener('click', e => { const b = e.target.closest('.ovsave
   optRun(async () => { await api('option_value?id=eq.' + Number(tr.dataset.id), {method: 'PATCH', body}); await saveSwap(Number(tr.dataset.id), rid); }, 'Saved ' + body.code + '.'); });
 $('ovadd').addEventListener('click', () => { let body, rid; try { body = {...optBody($('ovnewcode').value, $('ovnewname').value, $('ovnewsort').value), surcharge: numOrNull($('ovnewsur').value) ?? 0}; rid = realId($('ovnewitem').value); } catch (err) { pvmsg(err.message, 'err'); return; }
   optRun(async () => { body.option_group_id = await ensureGroup(phSel); const r = await api('option_value?select=id', {method: 'POST', body}); if (rid) await saveSwap(r[0].id, rid); $('ovnewitem').value = ''; $('ovnewcode').value = $('ovnewname').value = $('ovnewsort').value = $('ovnewsur').value = ''; }, 'Saved ' + body.code + '.'); });
+// Product card: every BOM that holds this item (click through to the BOM view), and the finished goods it ends up in.
+let bomOpen = null;
+const bomLink = p => `<a href="#bom" class="bomlink" data-id="${esc(p.id)}">${esc(p.sku)}</a>`;
+function renderUsed() {
+  const id = editId; if (id == null) { $('wufs').hidden = true; return; }
+  if (!bomLoaded) { $('wufs').hidden = true; loadBom().then(() => { if (editId === id) renderUsed(); }).catch(() => {}); return; }
+  const ls = bomLines.filter(l => l.component_product_id === id), par = [...new Set(ls.map(l => l.parent_product_id))].map(byId).filter(Boolean).sort((a, b) => a.sku.localeCompare(b.sku));
+  const fgs = items.filter(i => i.type_code === 'FG').length ? fgsUsing(id).filter(f => !par.includes(f)) : [];
+  $('wufs').hidden = false;
+  $('wuinfo').textContent = par.length ? 'This item is in ' + par.length + ' BOM' + (par.length === 1 ? '' : 's') + '. Click a code to open the BOM.' : 'This item is not in any BOM.';
+  $('wurows').innerHTML = par.map(p => { const q = ls.filter(l => l.parent_product_id === p.id).reduce((t, l) => t + Number(l.qty), 0);
+    return `<tr><td class="sku">${bomLink(p)}</td><td>${esc(p.description)}</td><td>${esc(p.type_label)}</td><td class="n">${esc(fmtQty(q))} ${esc((byId(id) || {}).uom || '')}</td></tr>`; }).join('');
+  $('wufg').innerHTML = fgs.length ? 'Also ends up in these finished goods, through sub assemblies: ' + fgs.map(bomLink).join(', ') + '.' : '';
+}
+document.addEventListener('click', e => { const a = e.target.closest('a.bomlink'); if (!a) return; e.preventDefault(); const id = Number(a.dataset.id);
+  if (location.hash === '#bom') { bomView = id; renderBomList(); scrollTo(0, 0); } else { bomOpen = id; location.hash = '#bom'; scrollTo(0, 0); } });
 // ---- Suppliers ----
 let SUP = [], supEdit = null, supAdding = false;
 const supName = i => (SUP.find(x => x.id === i.supplier_id) || {}).name || i.supplier_name || '';
@@ -2113,7 +2136,7 @@ document.querySelector('nav').addEventListener('click', e => {
 }, true);
 window.addEventListener('beforeunload', e => { if (bomDirty()) { e.preventDefault(); e.returnValue = ''; } });
 async function showBomTab() {
-  try { if (!bomLoaded) await loadBom(); renderBomList(); }
+  try { if (!bomLoaded) await loadBom(); if (bomOpen != null) { bomView = bomOpen; bomOpen = null; } renderBomList(); }
   catch (err) { $('brows').innerHTML = '<tr><td colspan="7" class="empty">Couldn’t load BOMs: ' + esc(err.message) + '</td></tr>'; }
 }
 show();
