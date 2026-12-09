@@ -293,7 +293,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="tools"><input id="soq" type="search" placeholder="Search order no., customer or reference" aria-label="Search sales orders"><select id="sostat" aria-label="Status"></select></div>
       <div class="count"><span id="socount"></span><span id="somsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>Order no.</th><th>Customer</th><th>Order date</th><th>Required</th><th>Customer ref</th><th>Status</th><th class="n">Lines</th><th class="n" title="Open works orders for this order, including sub works orders">WO o/s</th><th class="n">Total</th></tr></thead>
+        <thead><tr><th>Order no.</th><th>Customer</th><th>Order date</th><th>Required</th><th>Customer ref</th><th>Status</th><th class="n">Lines</th><th class="n" title="Order lines with no works order created yet">WO o/s</th><th class="n">Total</th></tr></thead>
         <tbody id="sorows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
@@ -1322,11 +1322,9 @@ function renderSales() {
       <td>${esc(o.customer_ref)}</td><td>${esc((SOS.find(x => x.code === o.status) || {}).name || o.status)}</td><td class="n">${ls.length}</td><td class="n">${soWoOs(o.id) || ''}</td><td class="n">${esc(moneyIn(ls.reduce((t, l) => t + lineTotal(l), 0), o.currency))}</td></tr>`; }).join('')
     : `<tr><td colspan="9" class="empty">${SOL.length ? 'No orders match.' : 'No sales orders yet. Use New sales order to add one.'}</td></tr>`;
 }
-// Open works orders behind an order, at every level (sub works orders hang off the line's works order).
-function soWoOs(orderId) { const lines = new Set(SOLINES.filter(l => l.sales_order_id === orderId).map(l => l.id)); if (!lines.size) return 0;
-  const ids = new Set(SOWOALL.filter(w => lines.has(w.sales_order_line_id)).map(w => w.id)); let grew = true;
-  while (grew) { grew = false; for (const w of SOWOALL) if (w.parent_work_order_id && ids.has(w.parent_work_order_id) && !ids.has(w.id)) { ids.add(w.id); grew = true; } }
-  return SOWOALL.filter(w => ids.has(w.id) && (SOWOST.find(s => s.code === w.status) || {}).is_open !== false).length; }
+// Works orders still to be created for an order: lines that have no works order yet.
+function soWoOs(orderId) { const made = new Set(SOWOALL.map(w => w.sales_order_line_id).filter(Boolean));
+  return SOLINES.filter(l => l.sales_order_id === orderId && !made.has(l.id)).length; }
 function openSo(id) {
   const o = id != null ? SOL.find(x => x.id === id) : null;
   soEdit = o ? o.id : 0;
