@@ -54,6 +54,7 @@ details.flow>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--m
 .fl-d{color:var(--mute)}
 .fl-w{color:#8a5a00;font-weight:600}
 .wu{margin-top:22px}
+.fsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px;font-size:13px}.fsum[hidden]{display:none}.fs-l{color:var(--mute)}.fsum .chip{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--plane)}.fsum .fs-x{all:unset;cursor:pointer;padding:0 6px;font-size:15px;line-height:1}.fsum .fs-x:focus-visible,.fsum .fs-clr:focus-visible{outline:2px solid currentColor;outline-offset:2px}.fsum .fs-clr{all:unset;cursor:pointer;text-decoration:underline;margin-left:6px}
 .fl-e2e{margin:4px 8px 12px;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--plane,#f5f5f2);font-size:14px}
 .fl-mat{cursor:help;border-bottom:1px dotted var(--mute)}
 .fl-pop{display:none;position:fixed;z-index:20;background:var(--bg,#fff);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:6px 8px;font-size:12px;max-width:26em}
@@ -348,7 +349,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="reg" id="v-womat" hidden>
       <div class="bhead"><h2>Materials</h2></div>
       <p class="sub">Tracked raw materials (RM) still to issue on open works orders, totalled by item and sorted by the date first required, against stock on hand (all locations). Issue in bulk here: each item's qty is shared out across its works orders, earliest due date first, and posted as one issue per works order line.</p>
-      <div class="tools"><input id="wmq" type="search" placeholder="Search SKU or description" aria-label="Search materials"><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc"></select></label></div>
+      <div class="tools"><input id="wmq" type="search" placeholder="Search SKU or description" aria-label="Search materials"><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc" data-nofilter></select></label></div>
       <div class="count"><span id="wmcount"></span><span id="wmmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
         <thead><tr><th>SKU</th><th>Description</th><th>Required by</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Short</th><th class="n">Issue now</th><th>Works orders</th></tr></thead>
@@ -499,7 +500,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <tbody id="pbrows"></tbody>
         <tfoot><tr><td></td><td><input id="pbnewcode" maxlength="12" placeholder="Code" aria-label="New band code"></td><td><input id="pbnewname" maxlength="60" placeholder="Name" aria-label="New band name"></td><td><select id="pbnewcur" aria-label="New band currency"></select></td><td class="n"><input id="pbnewsort" type="number" step="1" placeholder="0" aria-label="New band order"></td><td></td><td><button type="button" class="primary" id="pbadd">Add</button></td></tr></tfoot>
       </table></div>
-      <div class="opt-tools tools"><input id="ppq" type="search" placeholder="Search finished goods" aria-label="Search price matrix"><button type="button" class="primary" id="ppsave">Save prices</button><span id="ppmsg" role="status" aria-live="polite"></span></div>
+      <div class="opt-tools tools"><input id="ppq" type="search" placeholder="Search finished goods" aria-label="Search price matrix"><button type="button" class="primary" id="ppsave" data-nofilter>Save prices</button><span id="ppmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack proc setup pmx">
         <thead id="pphead"></thead><tbody id="pprows"></tbody>
       </table></div>
@@ -2152,7 +2153,35 @@ $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr =
     $('rows').innerHTML = '<tr><td colspan="13" class="empty">Not connected.</td></tr>';
   }
 })();
+// ---- Filter summary under every search bar: one chip per active filter (× clears it) and Clear all ----
+(() => {
+  const DEF = new WeakMap(); // control -> value it had before the user first touched it (the default)
+  const val = el => el.type === 'checkbox' ? el.checked : el.value;
+  const ctrls = bar => [...bar.querySelectorAll('input[type=search], input[type=checkbox], select')].filter(el => !el.hasAttribute('data-nofilter') && !el.closest('[hidden]'));
+  const snap = el => { if (!DEF.has(el)) DEF.set(el, el.type === 'search' ? '' : val(el)); };
+  const bars = [...document.querySelectorAll('.tools')].filter(b => b.querySelector('input[type=search]'));
+  const sumOf = new Map();
+  for (const b of bars) { const d = document.createElement('div'); d.className = 'fsum'; d.hidden = true; d.setAttribute('aria-live', 'polite'); b.after(d); sumOf.set(b, d); }
+  const label = el => { if (el.type === 'search') return 'Search: “' + el.value.trim() + '”';
+    if (el.type === 'checkbox') return (el.checked ? '' : 'Not: ') + ((el.closest('label') || {}).textContent?.trim() || el.id);
+    const t = (el.selectedOptions[0] || {}).textContent || el.value, a = el.getAttribute('aria-label'); return a && !/^filter by/i.test(a) ? a + ': ' + t : t; };
+  const active = el => el.type === 'search' ? el.value.trim() !== '' : DEF.has(el) && val(el) !== DEF.get(el);
+  function draw(b) { const d = sumOf.get(b); if (!d) return; const on = ctrls(b).filter(active);
+    d.hidden = !on.length; if (!on.length) { d.innerHTML = ''; return; }
+    d.innerHTML = '<span class="fs-l">Filtered by</span>' + on.map((el, i) => `<span class="chip">${esc(label(el))}<button type="button" class="fs-x" data-i="${i}" aria-label="Remove filter ${esc(label(el))}">×</button></span>`).join('') + '<button type="button" class="fs-clr">Clear all</button>';
+    d._on = on; }
+  const reset = el => { if (el.type === 'checkbox') el.checked = DEF.get(el); else el.value = el.type === 'search' ? '' : DEF.get(el);
+    el.dispatchEvent(new Event(el.type === 'search' ? 'input' : 'change', {bubbles: true})); };
+  document.addEventListener('focusin', e => { const b = e.target.closest('.tools'); if (b && sumOf.has(b)) ctrls(b).forEach(snap); }, true);
+  document.addEventListener('pointerdown', e => { const b = e.target.closest('.tools'); if (b && sumOf.has(b)) ctrls(b).forEach(snap); }, true);
+  for (const ev of ['input', 'change']) document.addEventListener(ev, e => { const b = e.target.closest && e.target.closest('.tools'); if (b && sumOf.has(b)) draw(b); });
+  document.addEventListener('click', e => { const d = e.target.closest('.fsum'); if (!d || !d._on) return; const b = d.previousElementSibling;
+    if (e.target.closest('.fs-x')) { reset(d._on[Number(e.target.closest('.fs-x').dataset.i)]); draw(b); }
+    else if (e.target.closest('.fs-clr')) { d._on.forEach(reset); draw(b); } });
+  window.addEventListener('hashchange', () => setTimeout(() => bars.forEach(draw), 0));
+})();
 }
+
 </script>
 </body>
 </html>
