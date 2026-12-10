@@ -1,0 +1,3 @@
+-- Mirror of live migration remrp_issue_variant_from_wo (2026-12-10).
+-- check_stock_movement_wo: when issuing to a works order material line with no variant given, use
+-- remrp.variant_from_parent(product, material's work order) so items with options are issued as the right colour.

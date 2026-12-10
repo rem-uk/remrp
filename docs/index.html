@@ -459,7 +459,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <div class="actions"><button class="primary" type="submit" id="wvsave">Save details</button><button type="button" id="wvdel">Delete works order</button></div>
       </form>
       <h3 class="wosub">Materials</h3>
-      <div class="tools"><label class="showoff">Issue from <select id="wvissloc"></select></label></div>
+      <div class="tools"><label class="showoff" title="Raw materials. Sub assemblies and made items are issued from where their completions are booked in (e.g. WIP).">Issue from <select id="wvissloc"></select></label></div>
       <div class="scroll"><table class="stack wo">
         <thead><tr><th class="n">#</th><th>Item</th><th>Description</th><th>Type</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Issue now</th><th>Sub works order</th></tr></thead>
         <tbody id="wvmat"></tbody>
@@ -1879,10 +1879,13 @@ $('wviss').addEventListener('click', async () => {
   const from = Number($('wvissloc').value), rows = [];
   for (const el of $('wvmat').querySelectorAll('.wvi')) { const q = Number(el.value); if (!el.value.trim() || !q) continue; if (!(q > 0)) return wvmsg('Issue quantities must be more than zero.', 'err');
     const m = WOM.find(x => x.id === Number(el.dataset.m)), c = byId(m.product_id) || {};
-    rows.push({movement_type_id: t.id, product_id: m.product_id, qty: q, from_location_id: from, work_order_id: w.id, work_order_material_id: m.id, unit_cost: stdCost(c), entered_by: enteredBy()}); }
+    // Made items (SA, MI) are issued from where completions book them in (e.g. WIP); everything else from the Issue from location.
+    const loc = ['SA', 'MI', 'FG'].includes(c.type_code) ? bookInLoc(c) || from : from;
+    rows.push({movement_type_id: t.id, product_id: m.product_id, qty: q, from_location_id: loc, work_order_id: w.id, work_order_material_id: m.id, unit_cost: stdCost(c), entered_by: enteredBy()}); }
   if (!rows.length) return wvmsg('Enter a quantity to issue on at least one line.', 'err');
+  const other = [...new Set(rows.filter(x => x.from_location_id !== from).map(x => locCode(x.from_location_id)))];
   $('wviss').disabled = true;
-  try { await api('stock_movement', {method: 'POST', body: rows}); await woRefresh('Issued ' + rows.length + ' line' + (rows.length === 1 ? '' : 's') + ' from ' + locCode(from) + '.'); }
+  try { await api('stock_movement', {method: 'POST', body: rows}); await woRefresh('Issued ' + rows.length + ' line' + (rows.length === 1 ? '' : 's') + ' from ' + locCode(from) + (other.length ? ' (made items from ' + other.join(', ') + ')' : '') + '.'); }
   catch (err) { wvmsg(woErr(err.message), 'err'); $('wviss').disabled = false; }
 });
 $('wvbook').addEventListener('click', async () => {
