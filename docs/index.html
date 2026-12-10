@@ -358,7 +358,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-womat" hidden>
       <div class="bhead"><h2>Materials</h2></div>
-      <p class="sub">Tracked raw materials (RM) still to issue on open works orders, totalled by item and sorted by planned date (the earliest planned start of the works orders needing it), against stock on hand (all locations). Issue in bulk here: each item's qty is shared out across its works orders, earliest planned start first, and posted as one issue per works order line.</p>
+      <p class="sub">Tracked raw materials (RM) still to issue on open works orders, one line per item and planned date (the works orders' planned start), sorted by planned date, against stock on hand (all locations). Short assumes stock goes to the earliest dates first. Issue in bulk here: each line's qty is shared out across its works orders and posted as one issue per works order line.</p>
       <div class="tools"><input id="wmq" type="search" placeholder="Search SKU or description" aria-label="Search materials"><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc" data-nofilter></select></label></div>
       <div class="count"><span id="wmcount"></span><span id="wmmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
@@ -1675,33 +1675,36 @@ $('wplb').addEventListener('keydown', e => { if (e.key !== 'Enter') return; cons
 // Materials still to issue on open works orders (bulk issue).
 function renderWoMat() {
   const q = $('wmq').value.trim().toLowerCase(), onlyShort = $('wmshort').checked, open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
-  // Tracked raw materials only. Planned date = earliest planned start of the open works orders still waiting for the item.
+  // Tracked raw materials only, one line per item and planned date (the works order's planned start, else its due date).
   for (const m of WOM) { if (!open.has(m.work_order_id)) continue; const c = byId(m.product_id) || {}; if (c.type_code !== 'RM' || c.tracked === false || isOpt(c)) continue;
-    const a = acc.get(m.product_id) || {req: 0, iss: 0, wos: new Set(), due: null}; a.req += Number(m.qty_required); a.iss += Number(m.qty_issued); a.wos.add(m.work_order_id);
-    const ww = woById(m.work_order_id) || {}, d = ww.start_date || ww.due_date; if (d && Number(m.qty_required) > Number(m.qty_issued) && (!a.due || d < a.due)) a.due = d; acc.set(m.product_id, a); }
-  let list = [...acc].map(([pid, a]) => { const c = byId(pid) || {}, out = Math.max(0, a.req - a.iss), stock = sohTotal(pid); return {c, a, out, stock, short: Math.max(0, out - Math.max(0, stock))}; })
+    const d = wmDate(m.work_order_id), key = m.product_id + '|' + d;
+    const a = acc.get(key) || {pid: m.product_id, due: d, req: 0, iss: 0, wos: new Set()}; a.req += Number(m.qty_required); a.iss += Number(m.qty_issued); a.wos.add(m.work_order_id); acc.set(key, a); }
+  // Stock is used up by the earliest dates first, so Short builds up over an item's later lines.
+  const used = new Map();
+  let list = [...acc.values()].sort((x, y) => (x.due || '9999').localeCompare(y.due || '9999') || x.pid - y.pid).map(a => { const c = byId(a.pid) || {}, out = Math.max(0, a.req - a.iss), stock = sohTotal(a.pid);
+      const before = used.get(a.pid) || 0, left = Math.max(0, stock - before); used.set(a.pid, before + out); return {c, a, out, stock, short: Math.max(0, out - left)}; })
     .filter(x => (!q || ((x.c.sku || '') + ' ' + (x.c.description || '')).toLowerCase().includes(q)) && (!onlyShort || x.short > 0))
     .sort((x, y) => (x.a.due || '9999').localeCompare(y.a.due || '9999') || String(x.c.sku).localeCompare(String(y.c.sku)));
-  $('wmcount').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · ${list.filter(x => x.short > 0).length} short`;
-  $('wmrows').innerHTML = list.length ? list.map(({c, a, out, stock, short}) => `<tr><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}</td><td class="nw${a.due && a.due < isoDay(new Date()) ? ' neg' : ''}">${esc(fmtDate(a.due))}</td><td>${esc(c.uom)}</td>
+  $('wmcount').textContent = `${list.length} line${list.length === 1 ? '' : 's'} · ${list.filter(x => x.short > 0).length} short`;
+  $('wmrows').innerHTML = list.length ? list.map(({c, a, out, stock, short}) => { const k = a.pid + '|' + a.due; return `<tr><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}</td><td class="nw${a.due && a.due < isoDay(new Date()) ? ' neg' : ''}">${esc(fmtDateS(a.due))}</td><td>${esc(c.uom)}</td>
       <td class="n">${esc(fmtQty(r4(a.req)))}</td><td class="n">${esc(fmtQty(r4(a.iss)))}</td><td class="n">${esc(fmtQty(r4(out)))}</td><td class="n">${esc(fmtQty(r4(stock)))}</td>
       <td class="n${short > 0 ? ' neg' : ''}">${short > 0 ? esc(fmtQty(r4(short))) : ''}</td>
-      <td class="n">${`<input class="wmi" data-p="${esc(c.id)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(c.id in wmEdit ? wmEdit[c.id] : (out ? r4(out) : ''))}" aria-label="Issue now">`}</td><td>${[...a.wos].map(id => woById(id)).filter(Boolean).map(woLink).join(' ')}</td></tr>`).join('')
+      <td class="n"><input class="wmi" data-p="${esc(a.pid)}" data-d="${esc(a.due)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(k in wmEdit ? wmEdit[k] : (out ? r4(out) : ''))}" aria-label="Issue now"></td><td>${[...a.wos].map(id => woById(id)).filter(Boolean).map(woLink).join(' ')}</td></tr>`; }).join('')
     : `<tr><td colspan="11" class="empty">${acc.size ? 'No items match.' : 'No raw materials to issue on open works orders.'}</td></tr>`;
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join(''), keep = $('wmloc').value;
   $('wmloc').innerHTML = lo; $('wmloc').value = keep || defLoc('ISS') || ''; $('wmiss').disabled = !$('wmrows').querySelector('.wmi');
 }
+const wmDate = id => { const w = woById(id) || {}; return w.start_date || w.due_date || ''; };
 let wmEdit = {};
-$('wmrows').addEventListener('input', e => { if (e.target.matches('.wmi')) wmEdit[e.target.dataset.p] = e.target.value; });
-$('wmclear').addEventListener('click', () => { for (const el of $('wmrows').querySelectorAll('.wmi')) { el.value = ''; wmEdit[el.dataset.p] = ''; } });
-// Bulk issue: share each item's qty across open works order lines, earliest due first; any excess goes on the last line.
+$('wmrows').addEventListener('input', e => { if (e.target.matches('.wmi')) wmEdit[e.target.dataset.p + '|' + e.target.dataset.d] = e.target.value; });
+$('wmclear').addEventListener('click', () => { for (const el of $('wmrows').querySelectorAll('.wmi')) { el.value = ''; wmEdit[el.dataset.p + '|' + el.dataset.d] = ''; } });
+// Bulk issue: share each line's qty across its works order lines (same item and planned date); any excess goes on the last one.
 $('wmiss').addEventListener('click', async () => {
   const t = mtByCode('ISS'), msg = (x, k) => { $('wmmsg').textContent = x; $('wmmsg').className = k || ''; }; if (!t.id) return msg('Movement type ISS is missing (Setup).', 'err');
   const from = Number($('wmloc').value), open = new Set(WOS.filter(woIsOpen).map(w => w.id)), rows = [];
-  const due = id => { const w = woById(id) || {}; return w.start_date || w.due_date || '9999-12-31'; };
   for (const el of $('wmrows').querySelectorAll('.wmi')) { if (!el.value.trim()) continue; let left = Number(el.value); if (!(left > 0)) { if (left === 0) continue; return msg('Issue quantities must be more than zero.', 'err'); }
-    const pid = Number(el.dataset.p), c = byId(pid) || {};
-    const ls = WOM.filter(m => m.product_id === pid && open.has(m.work_order_id)).sort((a, b) => due(a.work_order_id).localeCompare(due(b.work_order_id)) || a.work_order_id - b.work_order_id || a.line_no - b.line_no);
+    const pid = Number(el.dataset.p), d = el.dataset.d, c = byId(pid) || {};
+    const ls = WOM.filter(m => m.product_id === pid && open.has(m.work_order_id) && wmDate(m.work_order_id) === d).sort((a, b) => a.work_order_id - b.work_order_id || a.line_no - b.line_no);
     ls.forEach((m, i) => { if (left <= 0) return; const out = Math.max(0, Number(m.qty_required) - Number(m.qty_issued)); const q = r4(i === ls.length - 1 ? left : Math.min(out, left)); if (q <= 0) return; left = r4(left - q);
       rows.push({movement_type_id: t.id, product_id: pid, qty: q, from_location_id: from, work_order_id: m.work_order_id, work_order_material_id: m.id, unit_cost: stdCost(c), entered_by: enteredBy()}); }); }
   if (!rows.length) return msg('Enter a quantity to issue on at least one item.', 'err');
