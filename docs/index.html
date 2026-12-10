@@ -82,6 +82,7 @@ nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;bord
 nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}
 table.pl td.ovr{background:#ffd6d6;color:#9b0000;font-weight:600}table.pl td.mute{color:var(--mute)}table.pl th.frz,table.pl td.frz{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.06) 0 4px,transparent 4px 8px)}
 table.stack tr.drag{cursor:grab}table.stack tr.dragging{opacity:.45}.grip{color:var(--mute);cursor:grab}body.wodrag table.pl td[data-day]{outline:1px dashed rgba(0,0,0,.15)}.dropt{outline:2px solid #2563eb!important;background-color:rgba(37,99,235,.15)!important}
+main:has(#v-pobuy:not([hidden])),main:has(#v-pofc:not([hidden])),main:has(#v-poform:not([hidden])){max-width:none}#v-pobuy table td,#v-pobuy table th{padding-top:4px;padding-bottom:4px;vertical-align:middle}#v-pobuy .ck{width:28px;text-align:center}#v-pobuy .ck input{width:18px;height:18px;min-height:0;margin:0}tr.selrow td{background:var(--plane)}table.fc td input{width:5em;min-height:30px;padding:2px 4px;text-align:right}table.fc td input.chg{outline:2px solid var(--acc)}table.fc td small{display:block;font-size:11px}table.fc td.desc{min-width:14em}
 main:has(#v-womat:not([hidden])){max-width:none}#v-womat table td,#v-womat table th{padding-top:4px;padding-bottom:4px;vertical-align:middle}#v-womat .ck{width:28px;text-align:center}#v-womat .ck input{width:18px;height:18px;min-height:0;margin:0;vertical-align:middle}
 table.pl td.pname{text-align:left;text-decoration:underline dotted}#wpldb tr.sub td{background:var(--plane);font-weight:600}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])),main:has(#v-bomedit:not([hidden])){max-width:none}table.blines tr.sub td{font-size:14px}table.pl td,table.pl th{min-width:2.8em}
 table.av input{width:3.6em;min-height:0;height:30px;padding:2px 4px;text-align:right}table.av input.ov{outline:2px solid var(--ink);outline-offset:-2px}table.av input.chg{background:#fffbe0;border-color:var(--ink)}table.av td{padding-block:2px}
@@ -133,7 +134,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Main menu"><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#suppliers" aria-haspopup="true">Contacts ▾</a><span class="ddm" role="menu"><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><a href="#sales" id="tab-sales">Sales orders</a><a href="#purchase" id="tab-purchase">Purchase orders</a><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
+  <nav aria-label="Main menu"><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#suppliers" aria-haspopup="true">Contacts ▾</a><span class="ddm" role="menu"><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><a href="#sales" id="tab-sales">Sales orders</a><span class="dd"><a href="#purchase" id="tab-purchase" aria-haspopup="true">Purchase orders ▾</a><span class="ddm" role="menu"><a href="#purchase" data-psub="purchase" role="menuitem">Purchase orders</a><a href="#purchase-buy" data-psub="purchase-buy" role="menuitem">Buying</a><a href="#purchase-fc" data-psub="purchase-fc" role="menuitem">FG forecast</a></span></span><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -337,6 +338,24 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <thead id="pohead" class="sorth"><tr><th data-k="no">PO no.</th><th data-k="sup">Supplier</th><th data-k="date">Order date</th><th data-k="due">Due</th><th data-k="ref">Supplier ref</th><th data-k="status">Status</th><th class="n" data-k="lines">Lines</th><th class="n" data-k="os" title="Lines not fully received">Lines o/s</th><th class="n" data-k="total">Total</th></tr></thead>
         <tbody id="porows"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
       </table></div>
+    </div>
+    <div class="reg" id="v-pofc" hidden>
+      <div class="bhead"><h2>FG forecast</h2></div>
+      <p class="sub">Expected sales of each finished good per month. Buying uses this forecast less the sales orders already taken for the same month (by the order's required date, else its order date), so orders are not counted twice. The grey columns are actual sales for the last 3 months.</p>
+      <div class="tools"><input id="fcq" type="search" placeholder="Search SKU or description" aria-label="Search forecast"><label class="showoff">Fill empty months from the average of the last <select id="fcn" data-nofilter><option value="3">3</option><option value="6">6</option><option value="12" selected>12</option></select> months</label><button type="button" id="fcfill">Fill from history</button><button type="button" class="primary" id="fcsave">Save forecast</button><span id="fcmsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="pl fc"><thead id="fch"></thead><tbody id="fcb"></tbody></table></div>
+    </div>
+    <div class="reg" id="v-pobuy" hidden>
+      <div class="bhead"><h2>Buying</h2></div>
+      <p class="sub">Raw materials to order over the next <span id="bywk">13</span> weeks. Need = open works order materials (firm) + draft sales order lines + the FG forecast not yet covered by orders, broken down through the BOMs (colours split by each item's sales mix over the last 12 months). Each week, stock on hand plus purchase orders due is used first; any shortfall becomes a suggested order, rounded up to the supplier's minimum order qty, to be ordered the supplier's lead time before it is needed. Red = order by date has passed. Tick lines and press Create draft POs to raise one draft purchase order per supplier.</p>
+      <div class="tools"><input id="byq" type="search" placeholder="Search SKU, description or supplier" aria-label="Search buying"><select id="bysup" aria-label="Supplier"><option value="">All suppliers</option></select><label class="showoff"><input type="checkbox" id="byall"> Show items with nothing to order</label></div>
+      <div class="count"><span id="bycount"></span><span id="bymsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="stack by">
+        <thead id="byhead" class="sorth"><tr><th class="ck"><input type="checkbox" id="byckall" aria-label="Select all"></th><th data-k="sku">SKU</th><th data-k="desc">Description</th><th data-k="sup">Supplier</th><th class="n" data-k="lead">Lead days</th><th class="n" data-k="moq">Min order</th><th class="n" data-k="soh">In stock</th><th class="n" data-k="oo" title="Open purchase orders still to receive (drafts included)">On order</th><th class="n" data-k="firm" title="Open works orders and draft sales orders">Firm need</th><th class="n" data-k="fc" title="Forecast not yet covered by orders">Forecast need</th><th class="n" data-k="sugg">Suggest</th><th data-k="need">Needed by</th><th data-k="by">Order by</th></tr></thead>
+        <tbody id="byrows"><tr><td colspan="13" class="empty">Loading…</td></tr></tbody>
+      </table></div>
+      <div class="actions"><button type="button" class="primary" id="bycreate" disabled>Create draft POs</button><span id="byfmsg" role="status" aria-live="polite"></span></div>
+      <div id="bydet" hidden><h3 class="wosub" id="bydt"></h3><div class="scroll"><table class="pl"><thead id="bydh"></thead><tbody id="bydb"></tbody></table></div></div>
     </div>
     <div class="card" id="v-poform" hidden>
       <h2 id="potitle">New purchase order</h2>
@@ -805,7 +824,7 @@ $('clear').addEventListener('click', () => { const back = editId != null || addi
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
 const TABS = {edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales orders', purchase: 'Purchase orders', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
-const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' || h === 'works-avail' ? 'works' : h in TABS ? h : 'edit'; };
+const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' || h === 'works-avail' ? 'works' : h === 'purchase-buy' || h === 'purchase-fc' ? 'purchase' : h in TABS ? h : 'edit'; };
 function show() {
   const t = tab();
   for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
@@ -820,7 +839,7 @@ function show() {
   $('v-sales').hidden = t !== 'sales';
   if (t === 'sales' && C.url && soEdit == null) showSalesTab().catch(e => somsg('Couldn’t load sales orders: ' + e.message, 'err'));
   $('v-po').hidden = t !== 'purchase';
-  if (t === 'purchase' && C.url && poEdit == null) showPoTab().catch(e => pomsg('Couldn’t load purchase orders: ' + e.message, 'err'));
+  if (t === 'purchase' && C.url) { const ps = poSubShow(); if (ps === 'purchase-fc') showFc().catch(e => { $('fcmsg').textContent = 'Couldn’t load: ' + e.message; }); else if (ps === 'purchase-buy') showBuy().catch(e => { $('bymsg').textContent = 'Couldn’t work out buying: ' + e.message; }); else if (poEdit == null) showPoTab().catch(e => pomsg('Couldn’t load purchase orders: ' + e.message, 'err')); }
   $('v-wo').hidden = t !== 'works';
   if (t === 'works' && C.url) showWoTab().catch(e => womsg('Couldn’t load works orders: ' + e.message, 'err'));
   $('v-stock').hidden = t !== 'stock'; $('v-setup').hidden = t !== 'setup';
@@ -828,7 +847,7 @@ function show() {
   if (t === 'setup' && C.url) loadSetup().catch(e => umsg('Couldn’t load setup: ' + e.message, 'err'));
   if (t === 'customers' && C.url) { if (cusEdit == null && !cusAdding) loadCustomers().then(showCus).catch(e => cmsg('Couldn’t load customers: ' + e.message, 'err')); else showCus(); }
   if (t === 'suppliers' && C.url) { if (supEdit == null && !supAdding) loadSuppliers().then(showSup).catch(e => smsg('Couldn’t load suppliers: ' + e.message, 'err')); else showSup(); }
-  document.title = TABS[t] + ' · remrp';
+  if (t !== 'purchase') document.title = TABS[t] + ' · remrp';
   if (t === 'setup' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
 window.addEventListener('hashchange', () => { kView = 'list'; woView = null; loadPick = null; bomView = null; soEdit = null; poEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
@@ -1917,7 +1936,7 @@ async function showPoTab() {
   $('postat').value = v || 'open';
   if (poEdit != null) openPo(poEdit || null); else showPo();
 }
-function showPo() { $('v-poform').hidden = poEdit == null; $('v-polist').hidden = poEdit != null; if (poEdit == null) renderPos(); }
+function showPo() { if (poSub() !== 'purchase') return; $('v-poform').hidden = poEdit == null; $('v-polist').hidden = poEdit != null; if (poEdit == null) renderPos(); }
 function renderPos() {
   const q = $('poq').value.trim().toLowerCase(), st = $('postat').value, ls = id => POLINES.filter(l => l.purchase_order_id === id);
   const os = id => ls(id).filter(l => Number(l.qty_received) < Number(l.qty)).length;
@@ -2019,6 +2038,154 @@ $('poback').addEventListener('click', () => { poEdit = null; showPo(); });
 $('porows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openPo(Number(tr.dataset.id)); });
 $('porows').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const tr = e.target.closest('tr[data-id]'); if (tr) openPo(Number(tr.dataset.id)); });
 $('poq').addEventListener('input', renderPos); $('postat').addEventListener('change', renderPos);
+// ---- Purchase orders menu: sub pages (orders, buying, FG forecast) ----
+const poSub = () => { const h = location.hash.slice(1); return ['purchase-buy', 'purchase-fc'].includes(h) ? h : 'purchase'; };
+function poSubShow() { const sub = poSub();
+  for (const a of document.querySelectorAll('.ddm a[data-psub]')) a.classList.toggle('cur', a.dataset.psub === sub);
+  $('v-pofc').hidden = sub !== 'purchase-fc'; $('v-pobuy').hidden = sub !== 'purchase-buy';
+  if (sub !== 'purchase') { $('v-polist').hidden = true; $('v-poform').hidden = true; }
+  document.title = {purchase: 'Purchase orders', 'purchase-buy': 'Buying', 'purchase-fc': 'FG forecast'}[sub] + ' · remrp';
+  return sub; }
+// ---- FG forecast: months x finished goods ----
+let FC = [], fcEdit = {};
+const monthKey = (d, n = 0) => { const x = new Date(d.getFullYear(), d.getMonth() + n, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-01'; };
+const monthLabel = k => new Date(k + 'T12:00:00').toLocaleDateString('en-GB', {month: 'short', year: '2-digit'});
+const soLineDate = l => { const o = SOL.find(x => x.id === l.sales_order_id) || {}; return o.required_date || o.order_date || null; };
+const soLineLive = l => { const o = SOL.find(x => x.id === l.sales_order_id); return !!o && o.status !== 'CANC'; };
+// Units sold per FG per month (sales order lines, not cancelled), by required date else order date.
+function fgSales() { const m = new Map(); for (const l of SOLINES) { if (!soLineLive(l)) continue; const d = soLineDate(l); if (!d) continue; const k = d.slice(0, 7) + '-01', key = l.product_id + '|' + k; m.set(key, (m.get(key) || 0) + Number(l.qty)); } return m; }
+async function loadPlanData() {
+  if (!bomLoaded) await loadBom();
+  if (!CUS.length || !CUR.length) await loadCustomers();
+  await Promise.all([loadOptions(), loadVariants(), loadSoh(), loadWos()]);
+  [SOS, SOL, SOLINES, FC, PVO] = await Promise.all([api('sales_order_status?select=code,name,sort_order,is_open&order=sort_order'),
+    api('sales_order?select=id,order_no,customer_id,order_date,required_date,status&order=id.desc'),
+    api('sales_order_line?select=id,sales_order_id,line_no,product_id,variant_id,qty,qty_despatched&order=sales_order_id,line_no'),
+    api('fg_forecast?select=product_id,period,qty'), api('product_variant_option?select=variant_id,option_group_id,option_value_id')]);
+  SOS = SOS || []; SOL = SOL || []; SOLINES = SOLINES || []; FC = FC || []; PVO = PVO || [];
+  SOWOALL = await api('work_order?select=id,sales_order_line_id,parent_work_order_id,status') || [];
+}
+let PVO = [];
+const fcItems = () => items.filter(i => i.type_code === 'FG' && i.status_code !== '0');
+const fcMonths = () => { const t = new Date(); return Array.from({length: 6}, (_, n) => monthKey(t, n)); };
+const fcPast = () => { const t = new Date(); return [-3, -2, -1].map(n => monthKey(t, n)); };
+const fcVal = (pid, k) => { const e = fcEdit[pid + '|' + k]; if (e !== undefined) return e; const f = FC.find(x => x.product_id === pid && x.period === k); return f ? Number(f.qty) : ''; };
+async function showFc() { $('fcmsg').textContent = 'Loading…'; await loadPlanData(); $('fcmsg').textContent = ''; renderFc(); }
+function renderFc() {
+  const q = $('fcq').value.trim().toLowerCase(), ms = fcMonths(), ps = fcPast(), sold = fgSales();
+  $('fch').innerHTML = `<tr><th>SKU</th><th>Description</th>${ps.map(k => `<th class="mute" title="Actual sales">${esc(monthLabel(k))}</th>`).join('')}${ms.map((k, i) => `<th class="${i === 0 ? 'ws' : ''}">${esc(monthLabel(k))}<small>${i === 0 ? 'this month' : ''}</small></th>`).join('')}</tr>`;
+  const list = fcItems().filter(i => !q || (i.sku + ' ' + (i.description || '')).toLowerCase().includes(q)).sort((a, b) => a.sku.localeCompare(b.sku));
+  $('fcb').innerHTML = list.length ? list.map(i => `<tr><td class="sku">${esc(i.sku)}</td><td class="desc" style="text-align:left">${esc(i.description)}</td>${ps.map(k => `<td class="mute">${esc(fmtQty(sold.get(i.id + '|' + k) || 0) || '')}</td>`).join('')}
+    ${ms.map((k, n) => { const v = fcVal(i.id, k), took = sold.get(i.id + '|' + k) || 0; return `<td class="${n === 0 ? 'ws' : ''}"><input class="fci${fcEdit[i.id + '|' + k] !== undefined ? ' chg' : ''}" data-p="${esc(i.id)}" data-k="${esc(k)}" type="number" min="0" step="1" inputmode="numeric" value="${esc(v)}" aria-label="${esc(i.sku + ' ' + monthLabel(k))}" title="${esc('Orders taken so far: ' + fmtQty(took))}">${took ? `<small class="${v !== '' && took > Number(v) ? 'neg' : 'mute'}">${esc(fmtQty(took))} ord</small>` : ''}</td>`; }).join('')}</tr>`).join('')
+    : `<tr><td colspan="11" class="empty">No finished goods.</td></tr>`;
+}
+$('fcb').addEventListener('input', e => { if (!e.target.matches('.fci')) return; fcEdit[e.target.dataset.p + '|' + e.target.dataset.k] = e.target.value.trim() === '' ? '' : Number(e.target.value); e.target.classList.add('chg'); });
+$('fcq').addEventListener('input', renderFc);
+$('fcfill').addEventListener('click', () => { const n = Number($('fcn').value), t = new Date(), sold = fgSales(), back = Array.from({length: n}, (_, i) => monthKey(t, -(i + 1))); let c = 0;
+  for (const i of fcItems()) { const avg = Math.round(back.reduce((s, k) => s + (sold.get(i.id + '|' + k) || 0), 0) / n); if (!avg) continue;
+    for (const k of fcMonths()) if (fcVal(i.id, k) === '') { fcEdit[i.id + '|' + k] = avg; c++; } }
+  renderFc(); $('fcmsg').textContent = c ? 'Filled ' + c + ' empty month' + (c === 1 ? '' : 's') + '. Check them, then Save forecast.' : 'Nothing to fill: no sales history in that period, or every month already has a figure.'; });
+$('fcsave').addEventListener('click', async () => { const ks = Object.keys(fcEdit); if (!ks.length) { $('fcmsg').textContent = 'No changes to save.'; return; }
+  const up = [], del = []; for (const key of ks) { const [p, k] = key.split('|'), v = fcEdit[key]; if (v === '' || !(v > 0)) del.push([p, k]); else up.push({product_id: Number(p), period: k, qty: v}); }
+  $('fcsave').disabled = true; $('fcmsg').textContent = 'Saving…';
+  try { if (up.length) await api('fg_forecast?on_conflict=product_id,period', {method: 'POST', body: up, prefer: 'resolution=merge-duplicates'});
+    for (const [p, k] of del) await api('fg_forecast?product_id=eq.' + Number(p) + '&period=eq.' + k, {method: 'DELETE'});
+    FC = await api('fg_forecast?select=product_id,period,qty') || []; fcEdit = {}; renderFc(); $('fcmsg').textContent = 'Saved ' + ks.length + ' change' + (ks.length === 1 ? '' : 's') + '.'; }
+  catch (err) { $('fcmsg').textContent = woErr(err.message); } finally { $('fcsave').disabled = false; } });
+// ---- Buying: time-phased raw material plan ----
+const BY_WEEKS = 13;
+let BY = [], bySort = null, bySel = new Set(), byPick = null;
+const monday = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+// Colour mix: share of each option value per FG and option group, from the last 12 months of sales order lines.
+function optionMix() { const since = monthKey(new Date(), -12), m = new Map(); // fg|group -> Map(value -> qty)
+  for (const l of SOLINES) { if (!l.variant_id || !soLineLive(l)) continue; const d = soLineDate(l); if (d && d < since) continue;
+    for (const o of PVO.filter(x => x.variant_id === l.variant_id)) { const k = l.product_id + '|' + o.option_group_id, mm = m.get(k) || new Map(); mm.set(o.option_value_id, (mm.get(o.option_value_id) || 0) + Number(l.qty)); m.set(k, mm); } }
+  return m; }
+// Raw materials per unit of an item, through every BOM level. Option codes split by the FG's mix (or the chosen variant's values), else the default variant.
+function rmPerUnit(id, fg, mix, chosen, out = new Map(), mult = 1, seen = new Set()) {
+  const p = byId(id); if (!p || seen.has(id)) return out; const s2 = new Set([...seen, id]);
+  if (isOpt(p)) { const g = phGroup(id); let shares = [];
+    if (g && chosen && chosen.has(g.id)) shares = [[chosen.get(g.id), 1]];
+    else if (g) { const mm = mix.get(fg + '|' + g.id); if (mm) { const tot = [...mm.values()].reduce((a, b) => a + b, 0); shares = [...mm].map(([v, q]) => [v, q / tot]); } }
+    if (!shares.length) { const dv = defVariant(id); if (dv) rmPerUnit(dv, fg, mix, chosen, out, mult, s2); return out; }
+    for (const [v, f] of shares) { const sw = OSW.find(x => x.option_value_id === v); if (sw && sw.product_id !== id) rmPerUnit(sw.product_id, fg, mix, chosen, out, mult * f, s2); }
+    return out; }
+  if (!hasBom(id)) { if (p.type_code === 'RM' && p.tracked !== false) out.set(id, (out.get(id) || 0) + mult); return out; }
+  for (const b of bomOf(id)) if (b.component_product_id) rmPerUnit(b.component_product_id, fg, mix, chosen, out, mult * Number(b.qty), s2);
+  return out; }
+async function showBuy() { $('bymsg').textContent = 'Working it out…';
+  await loadPlanData();
+  const [ps, pol, poll] = await Promise.all([api('product_supplier?select=id,product_id,supplier_id,cost_price,lead_time_days,min_order_qty,is_default'), api('purchase_order?select=id,po_no,supplier_id,status,due_date'), api('purchase_order_line?select=id,purchase_order_id,product_id,qty,qty_received,due_date')]);
+  PS = ps || []; if (!SUP.length) await loadSuppliers();
+  calcBuy(pol || [], poll || []); $('bymsg').textContent = ''; renderBuy(); }
+function calcBuy(pol, poll) {
+  const w0 = monday(new Date()), wk = Array.from({length: BY_WEEKS}, (_, i) => isoDay(addDays(w0, i * 7))), end = isoDay(addDays(w0, BY_WEEKS * 7)), today = isoDay(new Date());
+  const wOf = d => { if (!d || d < wk[0]) return 0; if (d >= end) return -1; return Math.floor((new Date(d + 'T12:00:00') - w0) / (7 * 864e5)); };
+  const acc = new Map(), A = id => { if (!acc.has(id)) acc.set(id, {id, oo: Array(BY_WEEKS).fill(0), firm: Array(BY_WEEKS).fill(0), fc: Array(BY_WEEKS).fill(0), why: []}); return acc.get(id); };
+  // Stock on order: open purchase orders (drafts included), line due date else order due date, overdue = this week.
+  const openPo = new Map(pol.filter(o => !['DONE', 'CANC'].includes(o.status)).map(o => [o.id, o]));
+  for (const l of poll) { const o = openPo.get(l.purchase_order_id); if (!o) continue; const left = Number(l.qty) - Number(l.qty_received); if (left <= 0) continue; const w = wOf(l.due_date || o.due_date || today); if (w >= 0) A(l.product_id).oo[w] += left; }
+  // Firm: raw materials still to issue on open works orders, at the works order's planned start.
+  for (const m of WOM) { const w = woById(m.work_order_id); if (!w || !woIsOpen(w)) continue; const c = byId(m.product_id) || {}; if (c.type_code !== 'RM' || c.tracked === false) continue;
+    const left = Number(m.qty_required) - Number(m.qty_issued); if (left <= 0) continue; const i = wOf(w.start_date || w.due_date || today); if (i >= 0) A(m.product_id).firm[i] += left; }
+  const mix = optionMix(), withWo = new Set(SOWOALL.map(w => w.sales_order_line_id).filter(Boolean)), openSo = new Set(SOL.filter(o => (SOS.find(s => s.code === o.status) || {}).is_open).map(o => o.id));
+  const chosenOf = vid => vid ? new Map(PVO.filter(x => x.variant_id === vid).map(x => [x.option_group_id, x.option_value_id])) : null;
+  // Firm: open sales order lines with no works order yet (e.g. drafts), at the order's required date.
+  for (const l of SOLINES) { if (!openSo.has(l.sales_order_id) || withWo.has(l.id)) continue; const left = Number(l.qty) - Number(l.qty_despatched || 0); if (left <= 0) continue;
+    const i = wOf(soLineDate(l) || today); if (i < 0) continue; for (const [rm, q] of rmPerUnit(l.product_id, l.product_id, mix, chosenOf(l.variant_id))) A(rm).firm[i] += q * left; }
+  // Forecast less orders taken in the same month, spread over that month's weeks still ahead.
+  const sold = fgSales();
+  for (const f of FC) { const k = f.period, left = Number(f.qty) - (sold.get(f.product_id + '|' + k) || 0); if (left <= 0) continue;
+    const mEnd = monthKey(new Date(k + 'T12:00:00'), 1); const ws = wk.map((d, i) => ({d, i})).filter(x => { const e = isoDay(addDays(new Date(x.d + 'T12:00:00'), 6)); return e >= k && x.d < mEnd && e >= today; }); if (!ws.length) continue;
+    const per = rmPerUnit(f.product_id, f.product_id, mix, null); for (const x of ws) for (const [rm, q] of per) A(rm).fc[x.i] += q * left / ws.length; }
+  // Net week by week: stock + receipts first; shortfall = suggested order (at least the supplier's minimum).
+  BY = [...acc.values()].map(a => { const p = byId(a.id) || {}, ln = (PS || []).filter(x => x.product_id === a.id).sort((x, y) => (y.is_default ? 1 : 0) - (x.is_default ? 1 : 0))[0] || null;
+    const moq = ln && Number(ln.min_order_qty) > 0 ? Number(ln.min_order_qty) : 0, lead = ln && ln.lead_time_days != null ? Number(ln.lead_time_days) : 0, soh = sohTotal(a.id);
+    let proj = soh, sugg = 0, need = null; const rows = [];
+    for (let i = 0; i < BY_WEEKS; i++) { proj += a.oo[i] - a.firm[i] - a.fc[i]; let ord = 0; if (proj < -1e-9) { ord = Math.max(-proj, moq); ord = Math.ceil(ord * 10000 - 1e-6) / 10000; proj += ord; sugg += ord; if (!need) need = wk[i] < today ? today : wk[i]; } rows.push({w: wk[i], oo: a.oo[i], firm: a.firm[i], fc: a.fc[i], ord, proj}); }
+    const by = need ? isoDay(addDays(new Date(need + 'T12:00:00'), -lead)) : null;
+    return {id: a.id, p, ln, sup: ln ? ln.supplier_id : null, moq, lead, soh, oo: a.oo.reduce((s, v) => s + v, 0), firm: a.firm.reduce((s, v) => s + v, 0), fc: a.fc.reduce((s, v) => s + v, 0), sugg, need, by, rows}; });
+}
+function renderBuy() {
+  $('bywk').textContent = BY_WEEKS;
+  const q = $('byq').value.trim().toLowerCase(), sf = $('bysup').value, all = $('byall').checked, today = isoDay(new Date());
+  const sv = sf; $('bysup').innerHTML = '<option value="">All suppliers</option>' + [...new Set(BY.map(r => r.sup).filter(Boolean))].map(id => [id, supNameOf(id)]).sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('') + (BY.some(r => !r.sup) ? '<option value="none">No supplier</option>' : ''); $('bysup').value = sv; if ($('bysup').value !== sv) $('bysup').value = '';
+  if (!bySort) bySort = sortable('byhead', {sku: r => r.p.sku, desc: r => r.p.description, sup: r => supNameOf(r.sup), lead: r => r.lead, moq: r => r.moq || null, soh: r => r.soh, oo: r => r.oo || null, firm: r => r.firm || null, fc: r => r.fc || null, sugg: r => r.sugg || null, need: r => r.need, by: r => r.by}, renderBuy);
+  const list = bySort(BY.filter(r => (all || r.sugg > 0) && (!sf || (sf === 'none' ? !r.sup : r.sup === Number(sf))) && (!q || [r.p.sku, r.p.description, supNameOf(r.sup)].some(v => String(v ?? '').toLowerCase().includes(q))))
+    .sort((a, b) => String(a.by || '9999').localeCompare(String(b.by || '9999')) || String(a.p.sku).localeCompare(String(b.p.sku))));
+  const f = v => v ? fmtQty(r4(v)) : '';
+  $('bycount').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · ${BY.filter(r => r.sugg > 0).length} to order · ${BY.filter(r => r.sugg > 0 && r.by && r.by < today).length} late`;
+  $('byrows').innerHTML = list.length ? list.map(r => `<tr data-id="${esc(r.id)}" tabindex="0"${byPick === r.id ? ' class="selrow"' : ''}><td class="ck">${r.sugg > 0 && r.sup ? `<input type="checkbox" class="byi" data-id="${esc(r.id)}"${bySel.has(r.id) ? ' checked' : ''} aria-label="Select ${esc(r.p.sku)}">` : ''}</td><td class="sku">${esc(r.p.sku)}</td><td class="desc">${esc(r.p.description)}</td><td>${r.sup ? esc(supNameOf(r.sup)) : '<span class="neg">No supplier</span>'}</td>
+      <td class="n">${r.ln ? esc(r.lead) : ''}</td><td class="n">${esc(f(r.moq))}</td><td class="n">${esc(fmtQty(r4(r.soh)))}</td><td class="n">${esc(f(r.oo))}</td><td class="n">${esc(f(r.firm))}</td><td class="n">${esc(f(r.fc))}</td><td class="n"><b>${esc(f(r.sugg))}</b></td>
+      <td class="nw">${esc(fmtDateS(r.need))}</td><td class="nw${r.by && r.by < today ? ' late' : ''}">${esc(fmtDateS(r.by))}</td></tr>`).join('')
+    : `<tr><td colspan="13" class="empty">${BY.length ? 'Nothing to order. Tick Show items with nothing to order to see every item with demand.' : 'No demand: no open works orders, draft sales orders or forecast.'}</td></tr>`;
+  bySync(); if (byPick) showByDet(byPick); else $('bydet').hidden = true;
+}
+function bySync() { const bs = [...$('byrows').querySelectorAll('.byi')], n = bs.filter(b => b.checked).length; $('byckall').checked = !!bs.length && n === bs.length; $('byckall').indeterminate = n > 0 && n < bs.length; $('byckall').disabled = !bs.length; $('bycreate').disabled = !n; $('bycreate').textContent = n ? 'Create draft POs (' + n + ')' : 'Create draft POs'; }
+function showByDet(id) { const r = BY.find(x => x.id === id); if (!r) { $('bydet').hidden = true; return; } byPick = id;
+  for (const tr of $('byrows').querySelectorAll('tr')) tr.classList.toggle('selrow', Number(tr.dataset.id) === id);
+  $('bydt').textContent = r.p.sku + ' · ' + (r.p.description || '') + ' · week by week (week starting)';
+  const f = v => v ? fmtQty(r4(v)) : '';
+  $('bydh').innerHTML = `<tr><th></th>${r.rows.map(x => `<th>${esc(new Date(x.w + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}</tr>`;
+  const line = (lab, k, cls) => `<tr><td><b>${lab}</b></td>${r.rows.map(x => `<td class="${cls ? cls(x) : ''}">${esc(k === 'proj' ? fmtQty(r4(x.proj)) : f(x[k]))}</td>`).join('')}</tr>`;
+  $('bydb').innerHTML = `<tr><td><b>In stock now</b></td><td>${esc(fmtQty(r4(r.soh)))}</td>${r.rows.slice(1).map(() => '<td></td>').join('')}</tr>` + line('On order due', 'oo') + line('Firm need', 'firm') + line('Forecast need', 'fc') + line('Suggested order', 'ord', x => x.ord ? 'h1' : '') + line('Stock after', 'proj', x => x.proj < 0 ? 'ovr' : '');
+  $('bydet').hidden = false; }
+$('byrows').addEventListener('change', e => { if (!e.target.matches('.byi')) return; const id = Number(e.target.dataset.id); if (e.target.checked) bySel.add(id); else bySel.delete(id); bySync(); });
+$('byrows').addEventListener('click', e => { if (e.target.closest('.byi')) return; const tr = e.target.closest('tr[data-id]'); if (tr) showByDet(Number(tr.dataset.id)); });
+$('byckall').addEventListener('change', () => { for (const b of $('byrows').querySelectorAll('.byi')) { b.checked = $('byckall').checked; const id = Number(b.dataset.id); if (b.checked) bySel.add(id); else bySel.delete(id); } bySync(); });
+$('byq').addEventListener('input', renderBuy); $('bysup').addEventListener('change', renderBuy); $('byall').addEventListener('change', renderBuy);
+$('bycreate').addEventListener('click', async () => {
+  const pick = BY.filter(r => r.sugg > 0 && r.sup && [...$('byrows').querySelectorAll('.byi:checked')].some(b => Number(b.dataset.id) === r.id)); if (!pick.length) return;
+  const bySupp = new Map(); for (const r of pick) { if (!bySupp.has(r.sup)) bySupp.set(r.sup, []); bySupp.get(r.sup).push(r); }
+  if (!confirm('Create ' + bySupp.size + ' draft purchase order' + (bySupp.size === 1 ? '' : 's') + ' for ' + pick.length + ' item' + (pick.length === 1 ? '' : 's') + '?')) return;
+  $('bycreate').disabled = true; const made = [];
+  try { for (const [sid, rs] of bySupp) { const due = rs.map(r => r.need).sort()[0], s = SUP.find(x => x.id === sid) || {};
+      const h = await api('purchase_order?select=id,po_no', {method: 'POST', body: {supplier_id: sid, status: 'DRAFT', due_date: due, currency: s.currency || 'GBP', notes: 'Created from Buying'}});
+      await api('purchase_order_line', {method: 'POST', body: rs.map((r, i) => ({purchase_order_id: h[0].id, line_no: i + 1, product_id: r.id, description: r.p.description || null, qty: r4(r.sugg), unit_price: r.ln && r.ln.cost_price != null ? Number(r.ln.cost_price) : (r.p.cost_price ?? null), due_date: r.need}))});
+      made.push(h[0].po_no); }
+    bySel.clear(); await showBuy(); $('byfmsg').textContent = 'Created draft ' + made.join(', ') + '. Open Purchase orders to check and send them (set status to Ordered).'; }
+  catch (err) { $('byfmsg').textContent = woErr(err.message) + (made.length ? ' Created so far: ' + made.join(', ') : ''); } finally { bySync(); }
+});
 // Close a drop-down menu after picking from it (focus would otherwise keep it open).
 document.querySelector('nav').addEventListener('click', e => { const a = e.target.closest('a'); if (a) setTimeout(() => a.blur(), 0); });
 $('tab-works').addEventListener('click', () => { if (location.hash === '#works' && woView != null) { woView = null; showWo(); } });
