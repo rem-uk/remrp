@@ -359,11 +359,11 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-womat" hidden>
       <div class="bhead"><h2>Materials</h2></div>
-      <p class="sub">Tracked raw materials (RM) still to issue on open works orders, one line per item and works order, sorted by planned date (the works order's planned start), against stock on hand (all locations). Short assumes stock goes to the earliest dates first. Tick the lines to issue and press Issue selected: each line's full To issue qty is posted to its works order. To issue part of a line, use the works order itself.</p>
+      <p class="sub">Tracked raw materials (RM) still to issue on open works orders, one line per item and works order, sorted by planned date (the works order's planned start), against stock on hand (all locations). Stock goes to the earliest works orders first: Earlier WOs is what this item's earlier lines still need, Available is In stock minus that, and Short is To issue minus Available. Tick the lines to issue and press Issue selected: each line's full To issue qty is posted to its works order. To issue part of a line, use the works order itself.</p>
       <div class="tools"><input id="wmq" type="search" placeholder="Search SKU or description" aria-label="Search materials"><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc" data-nofilter></select></label></div>
       <div class="count"><span id="wmcount"></span><span id="wmmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th class="ck"><input type="checkbox" id="wmall" aria-label="Select all lines" title="Select all"></th><th>SKU</th><th>Description</th><th title="Earliest planned start of the open works orders still waiting for the item">Planned date</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Short</th><th>Works order</th></tr></thead>
+        <thead><tr><th class="ck"><input type="checkbox" id="wmall" aria-label="Select all lines" title="Select all"></th><th>SKU</th><th>Description</th><th title="Earliest planned start of the open works orders still waiting for the item">Planned date</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n" title="Stock on hand, all locations">In stock</th><th class="n" title="Still to issue on this item's earlier lines (earlier planned date, or same date and lower WO no.)">Earlier WOs</th><th class="n" title="In stock minus Earlier WOs: what is left for this works order">Available</th><th class="n" title="To issue minus Available">Short</th><th>Works order</th></tr></thead>
         <tbody id="wmrows"></tbody>
       </table></div>
       <div class="actions"><button type="button" class="primary" id="wmiss">Issue selected</button><button type="button" id="wmclear">Clear selection</button></div>
@@ -1683,15 +1683,15 @@ function renderWoMat() {
   // Stock is used up by the earliest dates first, so Short builds up over an item's later lines.
   const used = new Map();
   let list = [...acc.values()].sort((x, y) => (x.due || '9999').localeCompare(y.due || '9999') || x.pid - y.pid || x.wo - y.wo).map(a => { const c = byId(a.pid) || {}, out = Math.max(0, a.req - a.iss), stock = sohTotal(a.pid);
-      const before = used.get(a.pid) || 0, left = Math.max(0, stock - before); used.set(a.pid, before + out); return {c, a, out, stock, short: Math.max(0, out - left)}; })
+      const before = used.get(a.pid) || 0, avail = stock - before; used.set(a.pid, before + out); return {c, a, out, stock, before, avail, short: Math.max(0, out - Math.max(0, avail))}; })
     .filter(x => (!q || ((x.c.sku || '') + ' ' + (x.c.description || '')).toLowerCase().includes(q)) && (!onlyShort || x.short > 0))
     .sort((x, y) => (x.a.due || '9999').localeCompare(y.a.due || '9999') || String(x.c.sku).localeCompare(String(y.c.sku)) || x.a.wo - y.a.wo);
   $('wmcount').textContent = `${list.length} line${list.length === 1 ? '' : 's'} · ${list.filter(x => x.short > 0).length} short`;
-  $('wmrows').innerHTML = list.length ? list.map(({c, a, out, stock, short}) => { const k = a.pid + '|' + a.wo; return `<tr><td class="ck">${out > 0 ? `<input type="checkbox" class="wmi" data-p="${esc(a.pid)}" data-w="${esc(a.wo)}"${wmSel.has(k) ? ' checked' : ''} aria-label="Select ${esc(c.sku)} ${esc(fmtDateS(a.due))}">` : ''}</td><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}</td><td class="nw${a.due && a.due < isoDay(new Date()) ? ' neg' : ''}">${esc(fmtDateS(a.due))}</td><td>${esc(c.uom)}</td>
-      <td class="n">${esc(fmtQty(r4(a.req)))}</td><td class="n">${esc(fmtQty(r4(a.iss)))}</td><td class="n">${esc(fmtQty(r4(out)))}</td><td class="n">${esc(fmtQty(r4(stock)))}</td>
-      <td class="n${short > 0 ? ' neg' : ''}">${short > 0 ? esc(fmtQty(r4(short))) : ''}</td>
+  $('wmrows').innerHTML = list.length ? list.map(({c, a, out, stock, before, avail, short}) => { const k = a.pid + '|' + a.wo; return `<tr><td class="ck">${out > 0 ? `<input type="checkbox" class="wmi" data-p="${esc(a.pid)}" data-w="${esc(a.wo)}"${wmSel.has(k) ? ' checked' : ''} aria-label="Select ${esc(c.sku)} ${esc(fmtDateS(a.due))}">` : ''}</td><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}</td><td class="nw${a.due && a.due < isoDay(new Date()) ? ' neg' : ''}">${esc(fmtDateS(a.due))}</td><td>${esc(c.uom)}</td>
+      <td class="n">${esc(fmtQty(r4(a.req)))}</td><td class="n">${esc(fmtQty(r4(a.iss)))}</td><td class="n">${esc(fmtQty(r4(out)))}</td><td class="n">${esc(fmtQty(r4(stock)))}</td><td class="n mute">${before ? esc(fmtQty(r4(before))) : ''}</td><td class="n${avail < 0 ? ' neg' : ''}">${esc(fmtQty(r4(avail)))}</td>
+      <td class="n${short > 0 ? ' neg' : ''}"${short > 0 ? ` title="${esc('Needs ' + fmtQty(r4(out)) + ', ' + fmtQty(r4(Math.max(0, avail))) + ' available after earlier works orders')}"` : ''}>${short > 0 ? esc(fmtQty(r4(short))) : ''}</td>
       <td>${[...a.wos].map(id => woById(id)).filter(Boolean).map(woLink).join(' ')}</td></tr>`; }).join('')
-    : `<tr><td colspan="11" class="empty">${acc.size ? 'No items match.' : 'No raw materials to issue on open works orders.'}</td></tr>`;
+    : `<tr><td colspan="13" class="empty">${acc.size ? 'No items match.' : 'No raw materials to issue on open works orders.'}</td></tr>`;
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join(''), keep = $('wmloc').value;
   $('wmloc').innerHTML = lo; $('wmloc').value = keep || defLoc('ISS') || ''; wmSync();
 }
