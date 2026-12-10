@@ -360,7 +360,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="reg" id="v-womat" hidden>
       <div class="bhead"><h2>Materials</h2></div>
       <p class="sub">Tracked raw materials (RM) still to issue on open works orders, one line per item and works order, sorted by planned date (the works order's planned start), against stock on hand (all locations). Stock goes to the earliest works orders first: Earlier WOs is what this item's earlier lines still need, Available is In stock minus that, and Short is To issue minus Available. Tick the lines to issue and press Issue selected: each line's full To issue qty is posted to its works order. To issue part of a line, use the works order itself.</p>
-      <div class="tools"><input id="wmq" type="search" placeholder="Search SKU, description or process" aria-label="Search materials"><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc" data-nofilter></select></label></div>
+      <div class="tools"><input id="wmq" type="search" placeholder="Search SKU, description or process" aria-label="Search materials"><select id="wmproc" aria-label="Process"><option value="">All processes</option></select><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc" data-nofilter></select></label></div>
       <div class="count"><span id="wmcount"></span><span id="wmmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
         <thead><tr><th class="ck"><input type="checkbox" id="wmall" aria-label="Select all lines" title="Select all"></th><th>Process</th><th>SKU</th><th>Description</th><th title="Earliest planned start of the open works orders still waiting for the item">Planned date</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n" title="Stock on hand, all locations">In stock</th><th class="n" title="Still to issue on this item's earlier lines (earlier planned date, or same date and lower WO no.)">Earlier WOs</th><th class="n" title="In stock minus Earlier WOs: what is left for this works order">Available</th><th class="n" title="To issue minus Available">Short</th><th>Works order</th></tr></thead>
@@ -1675,7 +1675,8 @@ $('wplb').addEventListener('click', e => { const td = e.target.closest('td.pick'
 $('wplb').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const td = e.target.closest('td.pick'); if (td) showLoadDetail(td.dataset.p ? Number(td.dataset.p) : null, td.dataset.k); });
 // Materials still to issue on open works orders (bulk issue).
 function renderWoMat() {
-  const q = $('wmq').value.trim().toLowerCase(), onlyShort = $('wmshort').checked, open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
+  const q = $('wmq').value.trim().toLowerCase(), onlyShort = $('wmshort').checked, open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map(), pf = $('wmproc').value;
+  $('wmproc').innerHTML = '<option value="">All processes</option>' + [...new Set(WOS.filter(woIsOpen).flatMap(woProcs))].sort().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''); $('wmproc').value = pf; if ($('wmproc').value !== pf) $('wmproc').value = '';
   // Tracked raw materials only, one line per item and works order; planned date = the works order's planned start, else its due date.
   for (const m of WOM) { if (!open.has(m.work_order_id)) continue; const c = byId(m.product_id) || {}; if (c.type_code !== 'RM' || c.tracked === false || isOpt(c)) continue;
     const d = wmDate(m.work_order_id), key = m.product_id + '|' + m.work_order_id;
@@ -1684,7 +1685,7 @@ function renderWoMat() {
   const used = new Map();
   let list = [...acc.values()].sort((x, y) => (x.due || '9999').localeCompare(y.due || '9999') || x.pid - y.pid || x.wo - y.wo).map(a => { const c = byId(a.pid) || {}, out = Math.max(0, a.req - a.iss), stock = sohTotal(a.pid);
       const before = used.get(a.pid) || 0, avail = stock - before; used.set(a.pid, before + out); return {c, a, out, stock, before, avail, short: Math.max(0, out - Math.max(0, avail))}; })
-    .filter(x => (!q || ((x.c.sku || '') + ' ' + (x.c.description || '') + ' ' + woProcs(woById(x.a.wo) || {}).join(' ')).toLowerCase().includes(q)) && (!onlyShort || x.short > 0))
+    .filter(x => (!q || ((x.c.sku || '') + ' ' + (x.c.description || '') + ' ' + woProcs(woById(x.a.wo) || {}).join(' ')).toLowerCase().includes(q)) && (!onlyShort || x.short > 0) && (!pf || woProcs(woById(x.a.wo) || {}).includes(pf)))
     .sort((x, y) => (x.a.due || '9999').localeCompare(y.a.due || '9999') || String(x.c.sku).localeCompare(String(y.c.sku)) || x.a.wo - y.a.wo);
   $('wmcount').textContent = `${list.length} line${list.length === 1 ? '' : 's'} · ${list.filter(x => x.short > 0).length} short`;
   $('wmrows').innerHTML = list.length ? list.map(({c, a, out, stock, before, avail, short}) => { const k = a.pid + '|' + a.wo; return `<tr><td class="ck">${out > 0 ? `<input type="checkbox" class="wmi" data-p="${esc(a.pid)}" data-w="${esc(a.wo)}"${wmSel.has(k) ? ' checked' : ''} aria-label="Select ${esc(c.sku)} ${esc(fmtDateS(a.due))}">` : ''}</td><td class="nw">${esc(woProcs(woById(a.wo) || {}).join(', '))}</td><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}</td><td class="nw${a.due && a.due < isoDay(new Date()) ? ' neg' : ''}">${esc(fmtDateS(a.due))}</td><td>${esc(c.uom)}</td>
@@ -1718,7 +1719,7 @@ $('wmiss').addEventListener('click', async () => {
   try { await api('stock_movement', {method: 'POST', body: rows}); wmSel.clear(); await Promise.all([loadWos(), loadSoh()]); renderWoMat(); msg('Issued ' + rows.length + ' works order line' + (rows.length === 1 ? '' : 's') + ' from ' + locCode(from) + '.', 'ok'); }
   catch (err) { msg(woErr(err.message), 'err'); $('wmiss').disabled = false; }
 });
-$('wmq').addEventListener('input', () => renderWoMat()); $('wmshort').addEventListener('change', () => renderWoMat());
+$('wmq').addEventListener('input', () => renderWoMat()); $('wmshort').addEventListener('change', () => renderWoMat()); $('wmproc').addEventListener('change', () => renderWoMat());
 
 // New works order
 const woItem = () => { const s = $('woitem').value.trim().toUpperCase(); return madeItems().find(i => i.sku.toUpperCase() === s); };
