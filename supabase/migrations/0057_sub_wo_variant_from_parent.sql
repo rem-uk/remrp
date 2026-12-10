@@ -1,0 +1,5 @@
+-- Mirror of live migration remrp_sub_wo_variant_from_parent (2026-12-10).
+-- Sub WOs for items whose BOM tree holds option codes inherit their variant from the top WO's chosen options.
+-- remrp.variant_from_parent(p_product_id, p_parent_wo) = get_variant(product, parent option values limited to the
+-- product's offered groups), null on failure. create_work_order calls it when p_variant_id is null and a parent is given.
+-- Existing sub WOs without a variant were back-filled (WHERE variant_id is null).
