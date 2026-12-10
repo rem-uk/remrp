@@ -358,11 +358,11 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-womat" hidden>
       <div class="bhead"><h2>Materials</h2></div>
-      <p class="sub">Tracked raw materials (RM) still to issue on open works orders, totalled by item and sorted by the date first required, against stock on hand (all locations). Issue in bulk here: each item's qty is shared out across its works orders, earliest due date first, and posted as one issue per works order line.</p>
+      <p class="sub">Tracked raw materials (RM) still to issue on open works orders, totalled by item and sorted by planned date (the earliest planned start of the works orders needing it), against stock on hand (all locations). Issue in bulk here: each item's qty is shared out across its works orders, earliest planned start first, and posted as one issue per works order line.</p>
       <div class="tools"><input id="wmq" type="search" placeholder="Search SKU or description" aria-label="Search materials"><label class="showoff"><input type="checkbox" id="wmshort"> Only short items</label><label class="showoff">Issue from <select id="wmloc" data-nofilter></select></label></div>
       <div class="count"><span id="wmcount"></span><span id="wmmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead><tr><th>SKU</th><th>Description</th><th>Required by</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Short</th><th class="n">Issue now</th><th>Works orders</th></tr></thead>
+        <thead><tr><th>SKU</th><th>Description</th><th title="Earliest planned start of the open works orders still waiting for the item">Planned date</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Short</th><th class="n">Issue now</th><th>Works orders</th></tr></thead>
         <tbody id="wmrows"></tbody>
       </table></div>
       <div class="actions"><button type="button" class="primary" id="wmiss">Issue materials</button><button type="button" id="wmclear">Clear quantities</button></div>
@@ -1675,10 +1675,10 @@ $('wplb').addEventListener('keydown', e => { if (e.key !== 'Enter') return; cons
 // Materials still to issue on open works orders (bulk issue).
 function renderWoMat() {
   const q = $('wmq').value.trim().toLowerCase(), onlyShort = $('wmshort').checked, open = new Set(WOS.filter(woIsOpen).map(w => w.id)), acc = new Map();
-  // Tracked raw materials only. Required by = earliest due date of the open works orders still waiting for the item.
+  // Tracked raw materials only. Planned date = earliest planned start of the open works orders still waiting for the item.
   for (const m of WOM) { if (!open.has(m.work_order_id)) continue; const c = byId(m.product_id) || {}; if (c.type_code !== 'RM' || c.tracked === false || isOpt(c)) continue;
     const a = acc.get(m.product_id) || {req: 0, iss: 0, wos: new Set(), due: null}; a.req += Number(m.qty_required); a.iss += Number(m.qty_issued); a.wos.add(m.work_order_id);
-    const d = (woById(m.work_order_id) || {}).due_date; if (d && Number(m.qty_required) > Number(m.qty_issued) && (!a.due || d < a.due)) a.due = d; acc.set(m.product_id, a); }
+    const ww = woById(m.work_order_id) || {}, d = ww.start_date || ww.due_date; if (d && Number(m.qty_required) > Number(m.qty_issued) && (!a.due || d < a.due)) a.due = d; acc.set(m.product_id, a); }
   let list = [...acc].map(([pid, a]) => { const c = byId(pid) || {}, out = Math.max(0, a.req - a.iss), stock = sohTotal(pid); return {c, a, out, stock, short: Math.max(0, out - Math.max(0, stock))}; })
     .filter(x => (!q || ((x.c.sku || '') + ' ' + (x.c.description || '')).toLowerCase().includes(q)) && (!onlyShort || x.short > 0))
     .sort((x, y) => (x.a.due || '9999').localeCompare(y.a.due || '9999') || String(x.c.sku).localeCompare(String(y.c.sku)));
@@ -1698,7 +1698,7 @@ $('wmclear').addEventListener('click', () => { for (const el of $('wmrows').quer
 $('wmiss').addEventListener('click', async () => {
   const t = mtByCode('ISS'), msg = (x, k) => { $('wmmsg').textContent = x; $('wmmsg').className = k || ''; }; if (!t.id) return msg('Movement type ISS is missing (Setup).', 'err');
   const from = Number($('wmloc').value), open = new Set(WOS.filter(woIsOpen).map(w => w.id)), rows = [];
-  const due = id => (woById(id) || {}).due_date || '9999-12-31';
+  const due = id => { const w = woById(id) || {}; return w.start_date || w.due_date || '9999-12-31'; };
   for (const el of $('wmrows').querySelectorAll('.wmi')) { if (!el.value.trim()) continue; let left = Number(el.value); if (!(left > 0)) { if (left === 0) continue; return msg('Issue quantities must be more than zero.', 'err'); }
     const pid = Number(el.dataset.p), c = byId(pid) || {};
     const ls = WOM.filter(m => m.product_id === pid && open.has(m.work_order_id)).sort((a, b) => due(a.work_order_id).localeCompare(due(b.work_order_id)) || a.work_order_id - b.work_order_id || a.line_no - b.line_no);
