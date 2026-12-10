@@ -1,0 +1,7 @@
+-- Mirror of live migration remrp_purchase_orders (2026-12-10).
+-- product_supplier.min_order_qty; purchase_order_status (DRAFT/SENT/PART/DONE/CANC); purchase_order (po_no PO1001+,
+-- supplier, order_date, due_date, supplier_ref, status, currency); purchase_order_line (qty, unit_price, due_date,
+-- qty_received, first_received, last_received); stock_movement.purchase_order_line_id.
+-- Triggers: check_stock_movement_po (before insert: item must match, PO not cancelled, reference = po_no; reversals
+-- inherit the line) and stock_movement_purchase_order (after insert: in = +received, out (RTS) = -received,
+-- reversal flips; PO status -> PART/DONE/SENT). RLS: anon read/insert/update/delete on PO tables.

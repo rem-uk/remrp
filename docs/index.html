@@ -24,7 +24,7 @@ main{max-width:1100px}
 main:has(#v-list:not([hidden])),main:has(#v-wolist:not([hidden])){max-width:none}
 td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.nw{white-space:nowrap}
 table.hide-notes .colnotes{display:none}
-table.psup{max-width:760px;margin-bottom:10px}table.psup td{vertical-align:middle}table.psup input,table.psup select{min-height:40px}table.psup .pssup{min-width:12em}table.psup .psdef{width:20px;height:20px;min-height:0}table.psup .pscost,table.psup .pslead{max-width:8em}#cost[readonly]{background:transparent;border-style:dashed;color:var(--mute)}table.psup tbody tr{cursor:default}table.psup tbody tr:hover{background:none}.mute{color:var(--mute)}
+table.psup{max-width:760px;margin-bottom:10px}table.psup td{vertical-align:middle}table.psup input,table.psup select{min-height:40px}table.psup .pssup{min-width:12em}table.psup .psdef{width:20px;height:20px;min-height:0}table.psup .psmoq,table.psup .pscost,table.psup .pslead{max-width:8em}#cost[readonly]{background:transparent;border-style:dashed;color:var(--mute)}table.psup tbody tr{cursor:default}table.psup tbody tr:hover{background:none}.mute{color:var(--mute)}
 .sprods{margin-top:28px}.sprods h3{font-size:16px;font-weight:600;margin:0 0 8px}table.sp tbody tr{cursor:default}table.sp tbody tr:hover{background:none}
 table.proc.setup{max-width:1000px}#v-proc table.setup{max-width:520px}table.setup td{padding-block:3px}table.setup input,table.setup select,table.setup button{min-height:30px !important;padding-block:2px;font-size:14px}table.setup .lc,table.setup .tc,#lnewcode,#tnewcode{width:6.5em}table.setup .ln,#lnewname{min-width:14em}table.setup .tn,#tnewname{min-width:10em}table.setup .tr,#tnewref{min-width:9em}table.setup select{min-width:5.5em}table.setup .ts,#tnewsort{width:5em}.sh{font-size:16px;font-weight:600;margin:22px 0 8px}td.neg{color:var(--err)}tr.rev td{color:var(--mute);text-decoration:line-through}
 table.solines td{vertical-align:middle}table.solines input,table.solines select{min-height:34px}table.solines .soli{width:7em}table.solines .sold{min-width:14em}table.solines .solq,table.solines .solx{width:4.5em}table.solines .solp{width:6em}table.solines tbody tr{cursor:default}table.solines tbody tr:hover{background:none}
@@ -133,7 +133,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Main menu"><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#suppliers" aria-haspopup="true">Contacts ▾</a><span class="ddm" role="menu"><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><a href="#sales" id="tab-sales">Sales orders</a><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
+  <nav aria-label="Main menu"><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#suppliers" aria-haspopup="true">Contacts ▾</a><span class="ddm" role="menu"><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><a href="#sales" id="tab-sales">Sales orders</a><a href="#purchase" id="tab-purchase">Purchase orders</a><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -176,7 +176,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <fieldset class="dyn block" data-rule="supplier_id">
         <legend>Suppliers</legend>
         <div class="scroll"><table class="psup">
-          <thead><tr><th>Default</th><th>Supplier</th><th class="n">Cost price £</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th></th></tr></thead>
+          <thead><tr><th>Default</th><th>Supplier</th><th class="n">Cost price £</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th class="n">Min order qty</th><th></th></tr></thead>
           <tbody id="psrows"></tbody>
         </table></div>
         <button type="button" id="psadd">Add supplier</button>
@@ -324,6 +324,44 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
           <button type="button" id="soadd">Add line</button>
         </fieldset>
         <div class="actions"><button class="primary" type="submit" id="sosave">Save order</button><button type="button" id="soback">Back to orders</button><span id="sofmsg" role="status" aria-live="polite"></span></div>
+      </form>
+    </div>
+  </section>
+  <section id="v-po" hidden>
+    <div class="reg" id="v-polist">
+      <div class="bhead"><h2>Purchase orders</h2><button type="button" class="primary" id="ponew">New purchase order</button></div>
+      <p class="sub">Click an order to open it, change it or receive goods. Receiving posts a GRN stock movement against the order line, so stock on order and real supplier lead times are tracked.</p>
+      <div class="tools"><input id="poq" type="search" placeholder="Search PO no., supplier or reference" aria-label="Search purchase orders"><select id="postat" aria-label="Status"></select></div>
+      <div class="count"><span id="pocount"></span><span id="pomsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="stack">
+        <thead id="pohead" class="sorth"><tr><th data-k="no">PO no.</th><th data-k="sup">Supplier</th><th data-k="date">Order date</th><th data-k="due">Due</th><th data-k="ref">Supplier ref</th><th data-k="status">Status</th><th class="n" data-k="lines">Lines</th><th class="n" data-k="os" title="Lines not fully received">Lines o/s</th><th class="n" data-k="total">Total</th></tr></thead>
+        <tbody id="porows"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="v-poform" hidden>
+      <h2 id="potitle">New purchase order</h2>
+      <p class="sub" id="posub">Choose the supplier, then add lines.</p>
+      <form id="pof" novalidate>
+        <fieldset>
+          <legend>Order</legend>
+          <label class="wide"><span class="lt">Supplier <span class="req" aria-hidden="true">*</span></span><select id="posup"></select></label>
+          <label>Status <select id="postatus"></select></label>
+          <label>Order date <input id="podate" type="date"></label>
+          <label>Due date <input id="podue" type="date" title="Date the supplier promised; each line can have its own"></label>
+          <label>Supplier ref <input id="poref" maxlength="60" autocomplete="off"></label>
+          <label>Currency <select id="pocur"></select></label>
+        </fieldset>
+        <fieldset class="block">
+          <legend>Lines</legend>
+          <div class="scroll"><table class="stack polines">
+            <thead><tr><th class="n">#</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Line total</th><th>Due</th><th class="n">Received</th><th class="n">To receive</th><th class="n" title="Quantity arriving now (saved orders only)">Receive now</th><th></th></tr></thead>
+            <tbody id="polrows"></tbody>
+            <tfoot><tr><td colspan="5" class="n"><b>Total</b></td><td class="n"><b id="pototal"></b></td><td colspan="5"></td></tr></tfoot>
+          </table></div>
+          <datalist id="poitems"></datalist>
+          <button type="button" id="poadd">Add line</button>
+        </fieldset>
+        <div class="actions"><button class="primary" type="submit" id="posave">Save order</button><label class="showoff">Receive into <select id="poloc" data-nofilter></select></label><button type="button" id="porecv">Receive goods</button><button type="button" id="poback">Back to orders</button><button type="button" id="podel" class="danger" hidden>Delete</button><span id="pofmsg" role="status" aria-live="polite"></span></div>
       </form>
     </div>
   </section>
@@ -671,7 +709,7 @@ async function loadLookups() {
   applyTypeRules();
 }
 async function loadItems(flashId) {
-  PS = await api('product_supplier?select=id,product_id,supplier_id,cost_price,supplier_part_no,lead_time_days,is_default&order=id').catch(() => null);
+  PS = await api('product_supplier?select=id,product_id,supplier_id,cost_price,supplier_part_no,lead_time_days,min_order_qty,is_default&order=id').catch(() => null);
   await loadOptions().catch(() => {});
   const rows = await api('product?select=id,sku,description,product_type_id,tracked,product_status_id,product_group_id,product_uom_id,cost_price,serialised,make_to_order,supplier_id,supplier_name,supplier_part_no,lead_time_days,batch_qty,notes,product_type(code,label),product_group(code,description),product_uom(description),product_status(code)&order=sku');
   items = rows.map(p => ({...p, type_code: p.product_type?.code, type_label: p.product_type?.label, group_code: p.product_group?.code, group_label: p.product_group?.description, uom: p.product_uom?.description, status_code: p.product_status?.code}));
@@ -765,7 +803,7 @@ $('mto').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('description').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
-const TABS = {edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales orders', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
+const TABS = {edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales orders', purchase: 'Purchase orders', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
 const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' || h === 'works-avail' ? 'works' : h in TABS ? h : 'edit'; };
 function show() {
@@ -781,6 +819,8 @@ function show() {
   $('v-cus').hidden = t !== 'customers';
   $('v-sales').hidden = t !== 'sales';
   if (t === 'sales' && C.url && soEdit == null) showSalesTab().catch(e => somsg('Couldn’t load sales orders: ' + e.message, 'err'));
+  $('v-po').hidden = t !== 'purchase';
+  if (t === 'purchase' && C.url && poEdit == null) showPoTab().catch(e => pomsg('Couldn’t load purchase orders: ' + e.message, 'err'));
   $('v-wo').hidden = t !== 'works';
   if (t === 'works' && C.url) showWoTab().catch(e => womsg('Couldn’t load works orders: ' + e.message, 'err'));
   $('v-stock').hidden = t !== 'stock'; $('v-setup').hidden = t !== 'setup';
@@ -791,7 +831,7 @@ function show() {
   document.title = TABS[t] + ' · remrp';
   if (t === 'setup' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { kView = 'list'; woView = null; loadPick = null; bomView = null; soEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+window.addEventListener('hashchange', () => { kView = 'list'; woView = null; loadPick = null; bomView = null; soEdit = null; poEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
 $('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('description').focus(); });
 // Processes tab
@@ -843,13 +883,14 @@ $('pnewcost').addEventListener('keydown', e => { if (e.key === 'Enter') $('padd'
 let PS = null, psDraft = [];
 const psCount = pid => (PS || []).filter(x => x.product_id === pid).length;
 function renderPs() {
-  if (!psDraft.length) { $('psrows').innerHTML = '<tr><td colspan="6" class="empty">No suppliers yet. Use Add supplier.</td></tr>'; psCostLink(); return; }
+  if (!psDraft.length) { $('psrows').innerHTML = '<tr><td colspan="7" class="empty">No suppliers yet. Use Add supplier.</td></tr>'; psCostLink(); return; }
   $('psrows').innerHTML = psDraft.map((x, i) => `<tr data-i="${i}">
     <td><input type="radio" name="psdef" class="psdef" aria-label="Default supplier"${x.is_default ? ' checked' : ''}></td>
     <td><select class="pssup" aria-label="Supplier"><option value="">Choose…</option>${SUP.filter(y => y.active || y.id === x.supplier_id).map(y => `<option value="${esc(y.id)}"${y.id === x.supplier_id ? ' selected' : ''}>${esc(y.name)}${y.active ? '' : ' (inactive)'}</option>`).join('')}</select></td>
     <td class="n"><input class="pscost" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(x.cost_price)}" aria-label="Cost price"></td>
     <td><input class="pspart" maxlength="60" value="${esc(x.supplier_part_no)}" aria-label="Supplier part no."></td>
     <td class="n"><input class="pslead" type="number" min="0" step="1" inputmode="numeric" value="${esc(x.lead_time_days)}" aria-label="Lead time (days)"></td>
+    <td class="n"><input class="psmoq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(x.min_order_qty ?? '')}" aria-label="Minimum order qty"></td>
     <td><button type="button" class="psrm">Remove</button></td></tr>`).join('');
   psCostLink();
 }
@@ -863,12 +904,12 @@ function psCostLink() {
 function psSync() { // read the inputs back into psDraft
   for (const tr of $('psrows').querySelectorAll('tr[data-i]')) { const x = psDraft[Number(tr.dataset.i)];
     x.supplier_id = idOrNull(tr.querySelector('.pssup').value); x.cost_price = tr.querySelector('.pscost').value; x.supplier_part_no = txtOrNull(tr.querySelector('.pspart').value);
-    x.lead_time_days = tr.querySelector('.pslead').value; x.is_default = tr.querySelector('.psdef').checked; }
+    x.lead_time_days = tr.querySelector('.pslead').value; x.min_order_qty = tr.querySelector('.psmoq').value; x.is_default = tr.querySelector('.psdef').checked; }
 }
 function psCollect() {
   if ($('psrows').closest('fieldset').hidden) return null;
   psSync();
-  const rows = psDraft.filter(x => x.supplier_id).map(x => ({...x, lead_time_days: numOrNull(x.lead_time_days, true), cost_price: numOrNull(x.cost_price)}));
+  const rows = psDraft.filter(x => x.supplier_id).map(x => ({...x, lead_time_days: numOrNull(x.lead_time_days, true), min_order_qty: numOrNull(x.min_order_qty), cost_price: numOrNull(x.cost_price)}));
   const noCost = rows.find(x => x.cost_price == null); if (noCost) throw new Error('Enter a cost price for ' + ((SUP.find(y => y.id === noCost.supplier_id) || {}).name || 'each supplier') + '.');
   const ids = rows.map(x => x.supplier_id); if (new Set(ids).size !== ids.length) throw new Error('Each supplier can only be listed once.');
   if (rows.length && !rows.some(x => x.is_default)) rows[0].is_default = true;
@@ -877,7 +918,7 @@ function psCollect() {
 async function savePs(pid, rows) {
   const old = (PS || []).filter(x => x.product_id === pid);
   if (rows === null) { for (const o of old) await api('product_supplier?id=eq.' + o.id, {method: 'DELETE'}); return; } // type has no suppliers
-  const body = x => ({supplier_id: x.supplier_id, cost_price: x.cost_price, supplier_part_no: x.supplier_part_no, lead_time_days: x.lead_time_days});
+  const body = x => ({supplier_id: x.supplier_id, cost_price: x.cost_price, supplier_part_no: x.supplier_part_no, lead_time_days: x.lead_time_days, min_order_qty: x.min_order_qty});
   for (const o of old) if (!rows.some(x => x.id === o.id)) await api('product_supplier?id=eq.' + o.id, {method: 'DELETE'});
   for (const x of rows.filter(x => !x.is_default)) {
     if (x.id) await api('product_supplier?id=eq.' + x.id, {method: 'PATCH', body: {...body(x), is_default: false}});
@@ -887,7 +928,7 @@ async function savePs(pid, rows) {
   if (d.id) await api('product_supplier?id=eq.' + d.id, {method: 'PATCH', body: {...body(d), is_default: true}});
   else await api('product_supplier', {method: 'POST', body: {...body(d), product_id: pid, is_default: true}});
 }
-$('psadd').addEventListener('click', () => { psSync(); psDraft.push({supplier_id: null, cost_price: '', supplier_part_no: null, lead_time_days: '', is_default: !psDraft.length}); renderPs(); $('psrows').querySelector('tr:last-child .pssup').focus(); });
+$('psadd').addEventListener('click', () => { psSync(); psDraft.push({supplier_id: null, cost_price: '', supplier_part_no: null, lead_time_days: '', min_order_qty: '', is_default: !psDraft.length}); renderPs(); $('psrows').querySelector('tr:last-child .pssup').focus(); });
 $('psrows').addEventListener('click', e => { if (!e.target.closest('.psrm')) return; psSync(); const i = Number(e.target.closest('tr').dataset.i); const wasDef = psDraft[i].is_default; psDraft.splice(i, 1); if (wasDef && psDraft.length) psDraft[0].is_default = true; renderPs(); });
 $('psrows').addEventListener('input', psCostLink);
 $('psrows').addEventListener('change', psCostLink);
@@ -1854,6 +1895,130 @@ $('wvmv').addEventListener('click', async e => { const b = e.target.closest('.wv
 $('wvback').addEventListener('click', () => { woView = null; wvmsg(''); showWo(); });
 document.addEventListener('click', e => { const a = e.target.closest('a.wolink'); if (!a) return; e.preventDefault(); const id = Number(a.dataset.wo);
   if (location.hash === '#works') { woView = id; wvmsg(''); showWo(); } else { woOpen = id; location.hash = '#works'; } });
+// ---- Purchase orders: header + lines; receiving posts GRN movements linked to the line (qty_received and status follow in the database). ----
+let POS = [], POL = [], POLINES = [], poEdit = null, poDraft = [], poSort = null;
+const pomsg = (t, k) => { $('pomsg').textContent = t; $('pomsg').className = k || ''; };
+const pofmsg = (t, k) => { $('pofmsg').textContent = t; $('pofmsg').className = k || ''; };
+const supNameOf = id => (SUP.find(s => s.id === id) || {}).name || '';
+const poStatName = c => (POS.find(x => x.code === c) || {}).name || c;
+const poOpen = c => !!(POS.find(x => x.code === c) || {}).is_open;
+const poLineTotal = l => Number(l.qty || 0) * Number(l.unit_price || 0);
+const poBuyable = () => items.filter(i => i.type_code === 'RM' && i.status_code !== '0');
+const poSupLink = (pid, sid) => (PS || []).find(x => x.product_id === pid && x.supplier_id === sid);
+async function showPoTab() {
+  if (!SUP.length) await loadSuppliers();
+  if (!LOCS.length) await loadLocTypes();
+  [POS, POL, POLINES] = await Promise.all([api('purchase_order_status?select=code,name,sort_order,is_open&order=sort_order'),
+    api('purchase_order?select=id,po_no,supplier_id,order_date,due_date,supplier_ref,status,currency,notes&order=id.desc'),
+    api('purchase_order_line?select=id,purchase_order_id,line_no,product_id,description,qty,unit_price,due_date,qty_received,first_received,last_received&order=purchase_order_id,line_no')]);
+  POS = POS || []; POL = POL || []; POLINES = POLINES || [];
+  const v = $('postat').value;
+  $('postat').innerHTML = '<option value="open">Open orders</option><option value="">All statuses</option>' + POS.map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('');
+  $('postat').value = v || 'open';
+  if (poEdit != null) openPo(poEdit || null); else showPo();
+}
+function showPo() { $('v-poform').hidden = poEdit == null; $('v-polist').hidden = poEdit != null; if (poEdit == null) renderPos(); }
+function renderPos() {
+  const q = $('poq').value.trim().toLowerCase(), st = $('postat').value, ls = id => POLINES.filter(l => l.purchase_order_id === id);
+  const os = id => ls(id).filter(l => Number(l.qty_received) < Number(l.qty)).length;
+  if (!poSort) poSort = sortable('pohead', {no: o => o.po_no, sup: o => supNameOf(o.supplier_id), date: o => o.order_date, due: o => o.due_date, ref: o => o.supplier_ref, status: o => poStatName(o.status),
+    lines: o => ls(o.id).length, os: o => os(o.id) || null, total: o => ls(o.id).reduce((t, l) => t + poLineTotal(l), 0)}, renderPos);
+  const list = poSort(POL.filter(o => (st === '' || (st === 'open' ? poOpen(o.status) : o.status === st)) && (!q || [o.po_no, supNameOf(o.supplier_id), o.supplier_ref].some(v => String(v ?? '').toLowerCase().includes(q)))));
+  $('pocount').textContent = `${list.length} of ${POL.length} order${POL.length === 1 ? '' : 's'}`;
+  const today = isoDay(new Date());
+  $('porows').innerHTML = list.length ? list.map(o => `<tr data-id="${esc(o.id)}" tabindex="0" class="${poOpen(o.status) ? '' : 'off'}"><td class="sku">${esc(o.po_no)}</td><td>${esc(supNameOf(o.supplier_id))}</td><td class="nw">${esc(fmtDateS(o.order_date))}</td>
+      <td class="nw${o.due_date && o.due_date < today && poOpen(o.status) && o.status !== 'DRAFT' ? ' late' : ''}">${esc(fmtDateS(o.due_date))}</td><td>${esc(o.supplier_ref)}</td><td>${esc(poStatName(o.status))}</td><td class="n">${ls(o.id).length}</td><td class="n">${os(o.id) || ''}</td>
+      <td class="n">${esc(moneyIn(ls(o.id).reduce((t, l) => t + poLineTotal(l), 0), o.currency))}</td></tr>`).join('')
+    : `<tr><td colspan="9" class="empty">${POL.length ? 'No orders match.' : 'No purchase orders yet. Use New purchase order to add one.'}</td></tr>`;
+}
+function openPo(id) {
+  const o = id != null ? POL.find(x => x.id === id) : null;
+  poEdit = o ? o.id : 0;
+  $('posup').innerHTML = '<option value="">Choose…</option>' + SUP.filter(s => s.active || (o && s.id === o.supplier_id)).map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('postatus').innerHTML = POS.map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join('');
+  $('pocur').innerHTML = CUR.filter(c => c.active || (o && c.code === o.currency)).map(c => `<option value="${esc(c.code)}">${esc(c.code)} · ${esc(c.name)}</option>`).join('') || '<option value="GBP">GBP</option>';
+  $('poitems').innerHTML = poBuyable().map(i => `<option value="${esc(i.sku)}">${esc(i.description)}</option>`).join('');
+  $('poloc').innerHTML = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join(''); $('poloc').value = defLoc('GRN') || '';
+  $('posup').value = o ? o.supplier_id : ''; $('postatus').value = o ? o.status : 'DRAFT'; $('podate').value = o ? o.order_date : isoDay(new Date());
+  $('podue').value = o ? (o.due_date || '') : ''; $('poref').value = o ? (o.supplier_ref || '') : ''; $('pocur').value = o ? o.currency : 'GBP';
+  poDraft = o ? POLINES.filter(l => l.purchase_order_id === o.id).sort((a, b) => a.line_no - b.line_no).map(l => ({...l, sku: (byId(l.product_id) || {}).sku || ''})) : [];
+  if (!poDraft.length) poDraft.push({sku: '', description: '', qty: '', unit_price: '', due_date: ''});
+  $('potitle').textContent = o ? 'Purchase order ' + o.po_no : 'New purchase order';
+  $('posub').textContent = o ? 'Supplier ' + supNameOf(o.supplier_id) + '. Change the order and save, or enter Receive now quantities and press Receive goods.' : 'Choose the supplier, then add lines. The order number is given when you save.';
+  $('podel').hidden = !o || POLINES.some(l => l.purchase_order_id === o.id && Number(l.qty_received) !== 0);
+  pofmsg(''); renderPoLines(); showPo(); (o ? $('poref') : $('posup')).focus();
+}
+function renderPoLines() {
+  const cur = $('pocur').value, saved = poEdit > 0 && poOpen($('postatus').value) && $('postatus').value !== 'DRAFT';
+  $('polrows').innerHTML = poDraft.map((l, i) => { const left = l.id ? r4(Math.max(0, Number(l.qty) - Number(l.qty_received || 0))) : 0, it = byId(l.product_id) || {};
+    const ln = poSupLink(l.product_id, Number($('posup').value)), moq = ln && Number(ln.min_order_qty) ? Number(ln.min_order_qty) : null;
+    return `<tr data-i="${i}"><td class="n">${i + 1}</td>
+    <td><input class="pls" list="poitems" value="${esc(l.sku)}" aria-label="Item" autocomplete="off"${l.id && Number(l.qty_received) ? ' readonly title="Already received: the item can\'t change"' : ''}></td>
+    <td><input class="pld" value="${esc(l.description || '')}" aria-label="Description"></td>
+    <td class="n"><input class="plq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(l.qty)}" aria-label="Qty"${moq ? ` title="Supplier minimum order ${esc(fmtQty(moq))}"` : ''}>${moq && Number(l.qty) && Number(l.qty) < moq ? `<div class="neg" style="font-size:12px">Min ${esc(fmtQty(moq))}</div>` : ''}</td>
+    <td class="n"><input class="plp" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(l.unit_price ?? '')}" aria-label="Unit price"></td>
+    <td class="n">${esc(moneyIn(poLineTotal(l), cur))}</td>
+    <td><input class="pldue" type="date" value="${esc(l.due_date || '')}" aria-label="Line due date"></td>
+    <td class="n">${l.id ? esc(fmtQty(l.qty_received)) : ''}${l.last_received ? `<div class="mute" style="font-size:12px">${esc(fmtDateS(l.last_received))}</div>` : ''}</td><td class="n">${l.id ? esc(fmtQty(left)) : ''}</td>
+    <td class="n">${l.id && saved && it.tracked !== false ? `<input class="plr" type="number" step="0.0001" inputmode="decimal" aria-label="Receive now" title="Negative to return to supplier">` : ''}</td>
+    <td>${l.id && Number(l.qty_received) ? '' : '<button type="button" class="sm plrm">Remove</button>'}</td></tr>`; }).join('');
+  $('pototal').textContent = moneyIn(poDraft.reduce((t, l) => t + poLineTotal(l), 0), cur);
+  $('porecv').disabled = !$('polrows').querySelector('.plr');
+  $('porecv').title = $('porecv').disabled ? (poEdit > 0 ? 'Set the status to Ordered and save before receiving' : 'Save the order first') : '';
+}
+function poSync() {
+  for (const tr of $('polrows').querySelectorAll('tr[data-i]')) { const l = poDraft[Number(tr.dataset.i)];
+    const sku = tr.querySelector('.pls').value.trim(), it = items.find(i => i.sku.toUpperCase() === sku.toUpperCase());
+    if (it && it.id !== l.product_id) { l.product_id = it.id; const ln = poSupLink(it.id, Number($('posup').value)); if (!tr.querySelector('.pld').value.trim()) tr.querySelector('.pld').value = it.description || '';
+      if (!tr.querySelector('.plp').value.trim()) tr.querySelector('.plp').value = ln && ln.cost_price != null ? Number(ln.cost_price) : (it.cost_price ?? '');
+      if (!tr.querySelector('.plq').value.trim() && ln && Number(ln.min_order_qty)) tr.querySelector('.plq').value = Number(ln.min_order_qty);
+      if (!tr.querySelector('.pldue').value && ln && ln.lead_time_days != null) { const d = new Date($('podate').value + 'T12:00:00'); d.setDate(d.getDate() + Number(ln.lead_time_days)); tr.querySelector('.pldue').value = isoDay(d); } }
+    if (!it) l.product_id = null;
+    l.sku = sku; l.description = tr.querySelector('.pld').value; l.qty = tr.querySelector('.plq').value; l.unit_price = tr.querySelector('.plp').value; l.due_date = tr.querySelector('.pldue').value; }
+}
+$('polrows').addEventListener('change', e => { if (e.target.matches('.plr')) return; poSync(); renderPoLines(); });
+$('polrows').addEventListener('click', e => { if (!e.target.closest('.plrm')) return; poSync(); poDraft.splice(Number(e.target.closest('tr').dataset.i), 1); if (!poDraft.length) poDraft.push({sku: '', description: '', qty: '', unit_price: '', due_date: ''}); renderPoLines(); });
+$('poadd').addEventListener('click', () => { poSync(); poDraft.push({sku: '', description: '', qty: '', unit_price: '', due_date: $('podue').value || ''}); renderPoLines(); $('polrows').querySelector('tr:last-child .pls').focus(); });
+$('posup').addEventListener('change', () => { poSync(); renderPoLines(); }); $('pocur').addEventListener('change', renderPoLines); $('postatus').addEventListener('change', () => { poSync(); renderPoLines(); });
+$('pof').addEventListener('submit', async e => {
+  e.preventDefault(); poSync();
+  const sup = idOrNull($('posup').value); if (!sup) return pofmsg('Choose the supplier.', 'err');
+  const rows = poDraft.filter(l => l.sku.trim() || l.id);
+  const bad = rows.find(l => !l.product_id); if (bad) return pofmsg('Line ' + (poDraft.indexOf(bad) + 1) + ': pick a raw material from the list.', 'err');
+  const badq = rows.find(l => !(Number(l.qty) > 0)); if (badq) return pofmsg('Line ' + (poDraft.indexOf(badq) + 1) + ': qty must be more than zero.', 'err');
+  if (!rows.length) return pofmsg('Add at least one line.', 'err');
+  const head = {supplier_id: sup, status: $('postatus').value, order_date: $('podate').value || isoDay(new Date()), due_date: $('podue').value || null, supplier_ref: txtOrNull($('poref').value), currency: $('pocur').value || 'GBP'};
+  $('posave').disabled = true; pofmsg('Saving…');
+  try {
+    const r = poEdit ? await api('purchase_order?select=id,po_no&id=eq.' + Number(poEdit), {method: 'PATCH', body: head}) : await api('purchase_order?select=id,po_no', {method: 'POST', body: head});
+    const id = r[0].id, no = r[0].po_no;
+    for (const o of POLINES.filter(l => l.purchase_order_id === id)) if (!rows.some(x => x.id === o.id)) await api('purchase_order_line?id=eq.' + o.id, {method: 'DELETE'});
+    let n = 0; for (const l of rows) { n++; const b = {line_no: n, product_id: l.product_id, description: txtOrNull(l.description), qty: Number(l.qty), unit_price: numOrNull(l.unit_price), due_date: l.due_date || head.due_date || null};
+      if (l.id) await api('purchase_order_line?id=eq.' + l.id, {method: 'PATCH', body: b}); else await api('purchase_order_line', {method: 'POST', body: {...b, purchase_order_id: id}}); }
+    poEdit = id; await showPoTab(); pofmsg('Saved ' + no + '.', 'ok');
+  } catch (err) { pofmsg(woErr(err.message), 'err'); } finally { $('posave').disabled = false; }
+});
+$('porecv').addEventListener('click', async () => {
+  const t = mtByCode('GRN'), rt = mtByCode('RTS'); if (!t.id) return pofmsg('Movement type GRN is missing (Setup).', 'err');
+  const loc = Number($('poloc').value), o = POL.find(x => x.id === poEdit), rows = [];
+  for (const el of $('polrows').querySelectorAll('.plr')) { if (!el.value.trim()) continue; const q = Number(el.value); if (!q) continue; const l = poDraft[Number(el.closest('tr').dataset.i)], it = byId(l.product_id) || {};
+    if (q < 0 && !rt.id) return pofmsg('Movement type RTS is missing (Setup), so returns can\'t be posted.', 'err');
+    rows.push(q > 0 ? {movement_type_id: t.id, product_id: l.product_id, qty: r4(q), to_location_id: loc, purchase_order_line_id: l.id, unit_cost: numOrNull(l.unit_price), entered_by: enteredBy()}
+      : {movement_type_id: rt.id, product_id: l.product_id, qty: r4(-q), from_location_id: loc, purchase_order_line_id: l.id, unit_cost: numOrNull(l.unit_price), entered_by: enteredBy()}); }
+  if (!rows.length) return pofmsg('Enter a Receive now qty on at least one line.', 'err');
+  if (rows.some(r => (byId(r.product_id) || {}).serialised)) return pofmsg('Serialised items are received one at a time on Transactions (GRN) with the serial no.', 'err');
+  if (!confirm('Post ' + rows.length + ' receipt' + (rows.length === 1 ? '' : 's') + ' into ' + locCode(loc) + ' for ' + (o ? o.po_no : 'this order') + '?')) return;
+  $('porecv').disabled = true;
+  try { await api('stock_movement', {method: 'POST', body: rows}); await showPoTab(); pofmsg('Received ' + rows.length + ' line' + (rows.length === 1 ? '' : 's') + ' into ' + locCode(loc) + '.', 'ok'); }
+  catch (err) { pofmsg(woErr(err.message), 'err'); $('porecv').disabled = false; }
+});
+$('podel').addEventListener('click', async () => { const o = POL.find(x => x.id === poEdit); if (!o || !confirm('Delete purchase order ' + o.po_no + '? This cannot be undone.')) return;
+  try { await api('purchase_order?id=eq.' + o.id, {method: 'DELETE'}); poEdit = null; await showPoTab(); pomsg('Deleted ' + o.po_no + '.', 'ok'); } catch (err) { pofmsg(woErr(err.message), 'err'); } });
+$('ponew').addEventListener('click', () => openPo(null));
+$('poback').addEventListener('click', () => { poEdit = null; showPo(); });
+$('porows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openPo(Number(tr.dataset.id)); });
+$('porows').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const tr = e.target.closest('tr[data-id]'); if (tr) openPo(Number(tr.dataset.id)); });
+$('poq').addEventListener('input', renderPos); $('postat').addEventListener('change', renderPos);
 // Close a drop-down menu after picking from it (focus would otherwise keep it open).
 document.querySelector('nav').addEventListener('click', e => { const a = e.target.closest('a'); if (a) setTimeout(() => a.blur(), 0); });
 $('tab-works').addEventListener('click', () => { if (location.hash === '#works' && woView != null) { woView = null; showWo(); } });
