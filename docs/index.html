@@ -216,7 +216,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     <div class="count"><span id="count"></span><span id="lmsg" role="status" aria-live="polite"></span></div>
     <div class="scroll">
       <table class="stack">
-        <thead id="phead"><tr><th data-k="sku">SKU</th><th data-k="description">Description</th><th data-k="type">Type</th><th data-k="tracked">Tracked</th><th data-k="status">Status</th><th data-k="group">Sales group</th><th data-k="uom">UOM</th><th class="n" data-k="cost">Cost £</th><th data-k="supplier">Supplier</th><th data-k="part">Supplier part no.</th><th class="n" data-k="lead">Lead time (days)</th><th class="n" data-k="moq" title="Default supplier's minimum order qty">Min order qty</th><th class="colnotes" data-k="notes">Notes</th></tr></thead>
+        <thead id="phead"><tr><th data-k="sku">SKU</th><th data-k="description">Description</th><th data-k="type">Type</th><th data-k="tracked">Tracked</th><th data-k="status">Status</th><th data-k="uom">UOM</th><th class="n" data-k="cost">Cost £</th><th data-k="supplier">Supplier</th><th data-k="part">Supplier part no.</th><th class="n" data-k="lead">Lead time (days)</th><th class="n" data-k="moq" title="Default supplier's minimum order qty">Min order qty</th><th class="colnotes" data-k="notes">Notes</th></tr></thead>
         <tbody id="rows"><tr><td colspan="13" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
@@ -738,7 +738,7 @@ const dt = v => v ? new Date(v).toLocaleString('en-GB', {day: '2-digit', month: 
 const money = (v, dp) => v == null || v === '' ? '' : Number(v).toLocaleString('en-GB', {minimumFractionDigits: dp, maximumFractionDigits: 4});
 let pSort = {k: null, dir: 1};
 const PSORT = {sku: i => i.sku, description: i => i.description, type: i => i.type_label, tracked: i => i.tracked === false ? 'N' : 'Y', status: i => i.status_code === '0' ? 'Inactive' : 'Active',
-  group: i => i.group_label, uom: i => i.uom, cost: i => i.cost_price, supplier: i => supName(i), part: i => i.supplier_part_no, lead: i => i.lead_time_days, moq: i => defMoq(i.id), notes: i => i.notes};
+  uom: i => i.uom, cost: i => i.cost_price, supplier: i => supName(i), part: i => i.supplier_part_no, lead: i => i.lead_time_days, moq: i => defMoq(i.id), notes: i => i.notes};
 $('phead').querySelectorAll('th[data-k]').forEach(th => { th.innerHTML = `<button type="button">${th.innerHTML}</button>`; });
 $('phead').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return;
   pSort = pSort.k === th.dataset.k ? {k: th.dataset.k, dir: -pSort.dir} : {k: th.dataset.k, dir: 1}; render(); });
@@ -758,10 +758,10 @@ function render(flashId) {
   $('rows').innerHTML = list.length ? list.map(i => `<tr data-id="${esc(i.id)}" tabindex="0" class="${i.id === editId ? 'sel' : ''}${i.id === flashId ? ' flash' : ''}${i.status_code === '0' ? ' off' : ''}">
     <td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>
     <td class="nw">${esc(i.type_label)}</td><td>${i.tracked === false ? 'N' : 'Y'}</td><td>${i.status_code === '0' ? 'Inactive' : 'Active'}</td>
-    <td class="nw">${esc(i.group_label)}</td><td>${esc(i.uom)}</td><td class="n">${esc(money(isOpt(i) ? productCost(i.id) : i.cost_price, 2))}</td>
+    <td>${esc(i.uom)}</td><td class="n">${esc(money(isOpt(i) ? productCost(i.id) : i.cost_price, 2))}</td>
     <td>${esc(supName(i))}${psCount(i.id) > 1 ? ` <span class="mute">+${psCount(i.id) - 1}</span>` : ''}</td><td>${esc(i.supplier_part_no)}</td><td class="n">${esc(i.lead_time_days)}</td><td class="n">${esc(defMoq(i.id) == null ? '' : fmtQty(defMoq(i.id)))}</td>
     <td class="notes colnotes" title="${esc(i.notes)}">${esc(i.notes)}</td></tr>`).join('')
-    : `<tr><td colspan="13" class="empty">${pitems.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
+    : `<tr><td colspan="12" class="empty">${pitems.length ? 'No items match.' : 'No stock items yet. Add the first one with the card.'}</td></tr>`;
 }
 const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',batch:'batch_qty',notes:'notes'};
 function edit(id) {
