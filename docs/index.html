@@ -1754,7 +1754,8 @@ async function renderWoView() {
   const same = wvLocFor === w.id; wvLocFor = w.id; // keep a location the user picked only while on the same works order
   $('wvissloc').value = (same && keepI) || defLoc('ISS'); $('wvcloc').value = (same && keepC) || bookInLoc(p); if (!$('wvissloc').value) $('wvissloc').value = main; if (!$('wvcloc').value) $('wvcloc').value = main;
   const closed = !woIsOpen(w);
-  const mats = WOM.filter(m => m.work_order_id === w.id);
+  // Non-tracked items are hidden (nothing to issue); an option code with no variant chosen still shows as a warning.
+  const mats = WOM.filter(m => m.work_order_id === w.id && (() => { const c = byId(m.product_id) || {}; return c.tracked !== false || isOpt(c); })());
   $('wvmat').innerHTML = mats.length ? mats.map(m => { const c = byId(m.product_id) || {}, ph = m.swapped_from_product_id ? byId(m.swapped_from_product_id) : null;
     const out = r4(Math.max(0, Number(m.qty_required) - Number(m.qty_issued))), stock = sohTotal(m.product_id);
     const kids = WOS.filter(k => k.parent_work_order_id === w.id && k.product_id === m.product_id);
@@ -1764,7 +1765,7 @@ async function renderWoView() {
     return `<tr><td class="n">${esc(m.line_no)}</td><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}${ph ? ` <span class="off">(chosen for ${esc(ph.sku)})</span>` : ''}</td><td><span class="tag">${esc(c.type_code)}</span></td><td>${esc(c.uom)}</td>
       <td class="n">${esc(fmtQty(m.qty_required))}</td><td class="n">${esc(fmtQty(m.qty_issued))}</td><td class="n">${esc(fmtQty(out))}</td><td class="n${c.tracked !== false && stock < out ? ' neg' : ''}">${c.tracked === false ? '' : esc(fmtQty(r4(stock)))}</td><td class="n">${issue}</td>
       <td>${kids.map(woLink).join(' ')}${canMake && !closed && !kids.some(woIsOpen) ? ` <button type="button" class="sm wvraise" data-p="${esc(m.product_id)}" data-q="${esc(short > 0 ? short : out || m.qty_required)}">${short > 0 ? 'Raise WO for ' + esc(fmtQty(short)) + ' short' : 'Raise WO'}</button>` : ''}</td></tr>`; }).join('')
-    : '<tr><td colspan="11" class="empty">No materials on this works order.</td></tr>';
+    : '<tr><td colspan="11" class="empty">No tracked materials on this works order.</td></tr>';
   $('wviss').disabled = closed || !$('wvmat').querySelector('.wvi');
   const ops = WOP.filter(o => o.work_order_id === w.id); let tp = 0, ta = 0, cp = 0, ca = 0;
   $('wvops').innerHTML = ops.length ? ops.map(o => { const pr = procById(o.process_id) || {}, rate = Number(pr.cost_per_hour || 0); tp += Number(o.hours_planned); ta += Number(o.hours_actual); cp += o.hours_planned * rate; ca += o.hours_actual * rate;
