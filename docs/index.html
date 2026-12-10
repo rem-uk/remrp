@@ -2142,7 +2142,7 @@ function calcBuy(pol, poll) {
   BY = [...acc.values()].map(a => { const p = byId(a.id) || {}, ln = (PS || []).filter(x => x.product_id === a.id).sort((x, y) => (y.is_default ? 1 : 0) - (x.is_default ? 1 : 0))[0] || null;
     const moq = ln && Number(ln.min_order_qty) > 0 ? Number(ln.min_order_qty) : 0, lead = ln && ln.lead_time_days != null ? Number(ln.lead_time_days) : 0, soh = sohTotal(a.id);
     let proj = soh, sugg = 0, need = null; const rows = [];
-    for (let i = 0; i < BY_WEEKS; i++) { proj += a.oo[i] - a.firm[i] - a.fc[i]; let ord = 0; if (proj < -1e-9) { ord = Math.max(-proj, moq); ord = Math.ceil(ord * 10000 - 1e-6) / 10000; proj += ord; sugg += ord; if (!need) need = wk[i] < today ? today : wk[i]; } rows.push({w: wk[i], oo: a.oo[i], firm: a.firm[i], fc: a.fc[i], ord, proj}); }
+    for (let i = 0; i < BY_WEEKS; i++) { proj += a.oo[i] - a.firm[i] - a.fc[i]; let ord = 0; if (proj < -1e-9) { ord = Math.ceil(Math.max(-proj, moq) - 1e-6); proj += ord; sugg += ord; if (!need) need = wk[i] < today ? today : wk[i]; } rows.push({w: wk[i], oo: a.oo[i], firm: a.firm[i], fc: a.fc[i], fcr: Math.round(a.fc[i]), ord, proj}); }
     const by = need ? isoDay(addDays(new Date(need + 'T12:00:00'), -lead)) : null;
     return {id: a.id, p, ln, sup: ln ? ln.supplier_id : null, moq, lead, soh, oo: a.oo.reduce((s, v) => s + v, 0), firm: a.firm.reduce((s, v) => s + v, 0), fc: a.fc.reduce((s, v) => s + v, 0), sugg, need, by, rows}; });
 }
@@ -2150,13 +2150,13 @@ function renderBuy() {
   $('bywk').textContent = BY_WEEKS;
   const q = $('byq').value.trim().toLowerCase(), sf = $('bysup').value, all = $('byall').checked, today = isoDay(new Date());
   const sv = sf; $('bysup').innerHTML = '<option value="">All suppliers</option>' + [...new Set(BY.map(r => r.sup).filter(Boolean))].map(id => [id, supNameOf(id)]).sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('') + (BY.some(r => !r.sup) ? '<option value="none">No supplier</option>' : ''); $('bysup').value = sv; if ($('bysup').value !== sv) $('bysup').value = '';
-  if (!bySort) bySort = sortable('byhead', {sku: r => r.p.sku, desc: r => r.p.description, sup: r => supNameOf(r.sup), lead: r => r.lead, moq: r => r.moq || null, soh: r => r.soh, oo: r => r.oo || null, firm: r => r.firm || null, fc: r => r.fc || null, sugg: r => r.sugg || null, need: r => r.need, by: r => r.by}, renderBuy);
+  if (!bySort) bySort = sortable('byhead', {sku: r => r.p.sku, desc: r => r.p.description, sup: r => supNameOf(r.sup), lead: r => r.lead, moq: r => r.moq || null, soh: r => r.soh, oo: r => r.oo || null, firm: r => r.firm || null, fc: r => Math.round(r.fc) || null, sugg: r => r.sugg || null, need: r => r.need, by: r => r.by}, renderBuy);
   const list = bySort(BY.filter(r => (all || r.sugg > 0) && (!sf || (sf === 'none' ? !r.sup : r.sup === Number(sf))) && (!q || [r.p.sku, r.p.description, supNameOf(r.sup)].some(v => String(v ?? '').toLowerCase().includes(q))))
     .sort((a, b) => String(a.by || '9999').localeCompare(String(b.by || '9999')) || String(a.p.sku).localeCompare(String(b.p.sku))));
   const f = v => v ? fmtQty(r4(v)) : '';
   $('bycount').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · ${BY.filter(r => r.sugg > 0).length} to order · ${BY.filter(r => r.sugg > 0 && r.by && r.by < today).length} late`;
   $('byrows').innerHTML = list.length ? list.map(r => `<tr data-id="${esc(r.id)}" tabindex="0"${byPick === r.id ? ' class="selrow"' : ''}><td class="ck">${r.sugg > 0 && r.sup ? `<input type="checkbox" class="byi" data-id="${esc(r.id)}"${bySel.has(r.id) ? ' checked' : ''} aria-label="Select ${esc(r.p.sku)}">` : ''}</td><td class="sku">${esc(r.p.sku)}</td><td class="desc">${esc(r.p.description)}</td><td>${r.sup ? esc(supNameOf(r.sup)) : '<span class="neg">No supplier</span>'}</td>
-      <td class="n">${r.ln ? esc(r.lead) : ''}</td><td class="n">${esc(f(r.moq))}</td><td class="n">${esc(fmtQty(r4(r.soh)))}</td><td class="n">${esc(f(r.oo))}</td><td class="n">${esc(f(r.firm))}</td><td class="n">${esc(f(r.fc))}</td><td class="n"><b>${esc(f(r.sugg))}</b></td>
+      <td class="n">${r.ln ? esc(r.lead) : ''}</td><td class="n">${esc(f(r.moq))}</td><td class="n">${esc(fmtQty(r4(r.soh)))}</td><td class="n">${esc(f(r.oo))}</td><td class="n">${esc(f(r.firm))}</td><td class="n">${esc(f(Math.round(r.fc)))}</td><td class="n"><b>${esc(f(r.sugg))}</b></td>
       <td class="nw">${esc(fmtDateS(r.need))}</td><td class="nw${r.by && r.by < today ? ' late' : ''}">${esc(fmtDateS(r.by))}</td></tr>`).join('')
     : `<tr><td colspan="13" class="empty">${BY.length ? 'Nothing to order. Tick Show items with nothing to order to see every item with demand.' : 'No demand: no open works orders, draft sales orders or forecast.'}</td></tr>`;
   bySync(); if (byPick) showByDet(byPick); else $('bydet').hidden = true;
@@ -2167,8 +2167,8 @@ function showByDet(id) { const r = BY.find(x => x.id === id); if (!r) { $('bydet
   $('bydt').textContent = r.p.sku + ' · ' + (r.p.description || '') + ' · week by week (week starting)';
   const f = v => v ? fmtQty(r4(v)) : '';
   $('bydh').innerHTML = `<tr><th></th>${r.rows.map(x => `<th>${esc(new Date(x.w + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}))}</th>`).join('')}</tr>`;
-  const line = (lab, k, cls) => `<tr><td><b>${lab}</b></td>${r.rows.map(x => `<td class="${cls ? cls(x) : ''}">${esc(k === 'proj' ? fmtQty(r4(x.proj)) : f(x[k]))}</td>`).join('')}</tr>`;
-  $('bydb').innerHTML = `<tr><td><b>In stock now</b></td><td>${esc(fmtQty(r4(r.soh)))}</td>${r.rows.slice(1).map(() => '<td></td>').join('')}</tr>` + line('On order due', 'oo') + line('Firm need', 'firm') + line('Forecast need', 'fc') + line('Suggested order', 'ord', x => x.ord ? 'h1' : '') + line('Stock after', 'proj', x => x.proj < 0 ? 'ovr' : '');
+  const line = (lab, k, cls) => `<tr><td><b>${lab}</b></td>${r.rows.map(x => `<td class="${cls ? cls(x) : ''}">${esc(k === 'proj' ? fmtQty(Math.round(x.proj)) : f(x[k]))}</td>`).join('')}</tr>`;
+  $('bydb').innerHTML = `<tr><td><b>In stock now</b></td><td>${esc(fmtQty(r4(r.soh)))}</td>${r.rows.slice(1).map(() => '<td></td>').join('')}</tr>` + line('On order due', 'oo') + line('Firm need', 'firm') + line('Forecast need', 'fcr') + line('Suggested order', 'ord', x => x.ord ? 'h1' : '') + line('Stock after', 'proj', x => x.proj < 0 ? 'ovr' : '');
   $('bydet').hidden = false; }
 $('byrows').addEventListener('change', e => { if (!e.target.matches('.byi')) return; const id = Number(e.target.dataset.id); if (e.target.checked) bySel.add(id); else bySel.delete(id); bySync(); });
 $('byrows').addEventListener('click', e => { if (e.target.closest('.byi')) return; const tr = e.target.closest('tr[data-id]'); if (tr) showByDet(Number(tr.dataset.id)); });
