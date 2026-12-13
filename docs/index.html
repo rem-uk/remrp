@@ -1584,6 +1584,8 @@ const woIsOpen = w => (WOST.find(s => s.code === w.status) || {}).is_open !== fa
 const woById = id => WOS.find(w => w.id === id);
 const woSo = w => w.sales_order_line && w.sales_order_line.sales_order ? w.sales_order_line.sales_order.order_no : '';
 // Sales order of the works order, or of its top works order for sub works orders.
+// Works orders this one supplies: material lines linked to it (a batch can serve several), else its parent.
+const woUsers = w => { const ids = [...new Set(WOM.filter(m => m.supply_work_order_id === w.id).map(m => m.work_order_id))]; const l = ids.map(woById).filter(Boolean); if (!l.length && w.parent_work_order_id) { const p = woById(w.parent_work_order_id); if (p) l.push(p); } return l; };
 const woSoTop = w => { let x = w, n = 0; while (x && !woSo(x) && x.parent_work_order_id && n++ < 12) x = woById(x.parent_work_order_id); return x ? woSo(x) : ''; };
 // Process codes on a works order (its operations).
 const woProcs = w => [...new Set(WOP.filter(o => o.work_order_id === w.id).map(o => (procById(o.process_id) || {}).process || 'Process ' + o.process_id))];
@@ -1598,7 +1600,7 @@ const woLink = w => `<a href="#works" class="wolink" data-wo="${esc(w.id)}">${es
 async function loadWos() {
   [WOST, WOS, WOM, WOP, WOL] = await Promise.all([api('work_order_status?select=code,name,sort_order,is_open&order=sort_order'),
     api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,start_fixed,fixed_start,latest_start,planned_end,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
-    api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued&order=work_order_id,line_no'),
+    api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued,supply_work_order_id&order=work_order_id,line_no'),
     api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no'),
     api('wo_op_load?select=operation_id,day,hours&hours=gt.0&order=day').catch(() => [])]);
   WOST = WOST || []; WOS = WOS || []; WOM = WOM || []; WOP = WOP || []; WOL = WOL || [];
@@ -1635,13 +1637,13 @@ function renderWos() {
   const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value, pf = $('woproc').value;
   const pv = pf; $('woproc').innerHTML = '<option value="">All processes</option>' + [...new Set(WOS.flatMap(woProcs))].sort().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''); $('woproc').value = pv; if ($('woproc').value !== pv) $('woproc').value = '';
   if (!woSort) woSort = sortable('wohead', {no: w => w.wo_no, item: w => woItemCode(w), desc: w => woItemDesc(w), qty: w => Number(w.qty), done: w => Number(w.qty_done), status: w => woStatName(w.status),
-    ps: w => w.start_date, ls: w => w.latest_start, pe: w => w.planned_end, due: w => w.due_date, so: w => woSoTop(w), proc: w => woProcs(w).join(', '), par: w => (woById(w.parent_work_order_id) || {}).wo_no, left: w => woHoursLeft(w.id)}, renderWos);
+    ps: w => w.start_date, ls: w => w.latest_start, pe: w => w.planned_end, due: w => w.due_date, so: w => woSoTop(w), proc: w => woProcs(w).join(', '), par: w => woUsers(w).map(x => x.wo_no).join(', '), left: w => woHoursLeft(w.id)}, renderWos);
   const list = woSort(WOS.filter(w => ($('woall').checked || pf || w.sales_order_line_id) && (st === '' || (st === 'open' ? woIsOpen(w) : w.status === st)) && (!pf || woProcs(w).includes(pf)) && (!q || [w.wo_no, woItemCode(w), woItemDesc(w), woSoTop(w)].some(x => String(x).toLowerCase().includes(q)))));
   $('wocount').textContent = `${list.length} of ${WOS.length} works order${WOS.length === 1 ? '' : 's'}`;
-  $('worows').innerHTML = list.length ? list.map(w => { const par = woById(w.parent_work_order_id);
+  $('worows').innerHTML = list.length ? list.map(w => { const par = woUsers(w);
     return `<tr data-id="${esc(w.id)}" tabindex="0" class="${woIsOpen(w) ? '' : 'off'}"><td class="nw">${esc(woProcs(w).join(', '))}</td><td class="sku">${esc(w.wo_no)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td>
       <td class="n">${esc(fmtQty(w.qty))}</td><td class="n">${esc(fmtQty(w.qty_done))}</td><td>${esc(woStatName(w.status))}</td><td class="nw${lateStart(w) ? ' late' : ''}">${esc(fmtDateS(w.latest_start))}</td><td class="nw${w.start_date && w.latest_start && w.start_date > w.latest_start && woIsOpen(w) ? ' late' : ''}">${esc(fmtDateS(w.start_date))}${w.start_fixed ? ' <span class="tag" title="Planned start fixed by hand">fixed</span>' : ''}</td><td class="nw${lateEnd(w) ? ' late' : ''}"${lateEnd(w) ? ' title="Planned to finish after the due date"' : ''}>${esc(fmtDateS(w.planned_end))}</td><td class="nw">${esc(fmtDateS(w.due_date))}</td>
-      <td class="nw">${esc(woSoTop(w))}</td><td class="nw">${esc(par ? par.wo_no : '')}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
+      <td class="nw">${esc(woSoTop(w))}</td><td class="nw">${esc(par.map(x => x.wo_no).join(', '))}</td><td class="n">${esc(fmtQty(r4(woHoursLeft(w.id))))}</td></tr>`; }).join('')
     : `<tr><td colspan="14" class="empty">${WOS.length ? 'No works orders match.' : 'No works orders yet. Use New works order, or raise one from a sales order line.'}</td></tr>`;
 }
 // Availability: process.hours_per_day on Mon-Fri (0 at weekends), overridden per day by process_availability.
@@ -1745,7 +1747,7 @@ function showLoadDetail(p, k) {
   const dayLabel = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) : 'No date';
   const sumH = a => fmtQty(r4(a.reduce((t, x) => t + x.h, 0)));
   const row = ({w, o, h, day}) => `<tr${woIsOpen(w) ? ` class="drag" draggable="true" data-wo="${esc(w.id)}" title="Drag onto a day to fix this works order's planned start there"` : ''}><td class="nw">${woIsOpen(w) ? '<span class="grip" aria-hidden="true">⠿</span> ' : ''}${esc(day ? fmtDate(day) : '')}${w.start_fixed ? ' <span class="tag" title="Planned start fixed by hand">fixed</span>' : ''}</td><td>${woLink(w)}</td><td class="nw">${esc(woItemCode(w))}</td><td class="desc">${esc(woItemDesc(w))}</td><td class="n">${esc(fmtQty(w.qty))}</td>
-    <td class="nw">${esc(fmtDate(w.due_date))}</td><td>${esc(woStatName(w.status))}</td><td class="nw">${esc(woSo(w) || (woById(w.parent_work_order_id) || {}).wo_no || '')}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n"><b>${esc(fmtQty(r4(h)))}</b></td></tr>`;
+    <td class="nw">${esc(fmtDate(w.due_date))}</td><td>${esc(woStatName(w.status))}</td><td class="nw">${esc(woSo(w) || woUsers(w).map(x => x.wo_no).join(', '))}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n"><b>${esc(fmtQty(r4(h)))}</b></td></tr>`;
   // A whole process (clicked on its name): group by day with a subtotal under each day.
   const groups = []; for (const x of ls) { const g = groups[groups.length - 1]; if (g && g.day === x.day) g.ls.push(x); else groups.push({day: x.day, ls: [x]}); }
   const sub = g => `<tr class="sub"${g.day && /^\d{4}-/.test(g.day) ? ` data-day="${esc(g.day)}"` : ''}><td colspan="10">${esc(dayLabel(g.day))} subtotal</td><td class="n"><b>${esc(sumH(g.ls))}</b></td></tr>`;
@@ -1850,9 +1852,9 @@ $('worows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr
 let WOMV = [];
 async function renderWoView() {
   const w = woById(woView); if (!w) { woView = null; return showWo(); }
-  const p = byId(w.product_id) || {}, par = woById(w.parent_work_order_id), so = woSo(w);
+  const p = byId(w.product_id) || {}, par = woUsers(w), so = woSo(w);
   $('wvtitle').textContent = 'Works order ' + w.wo_no;
-  $('wvsub').innerHTML = esc(woItemCode(w) + ' · ' + woItemDesc(w)) + ` · <span class="tag">${esc(p.type_code)}</span>` + (so ? ' · for sales order ' + esc(so) + ' line ' + esc(w.sales_order_line.line_no) : '') + (par ? ' · for works order ' + woLink(par) : '');
+  $('wvsub').innerHTML = esc(woItemCode(w) + ' · ' + woItemDesc(w)) + ` · <span class="tag">${esc(p.type_code)}</span>` + (so ? ' · for sales order ' + esc(so) + ' line ' + esc(w.sales_order_line.line_no) : '') + (par.length ? ' · for works order' + (par.length > 1 ? 's ' : ' ') + par.map(woLink).join(' ') : '');
   $('wvstatus').innerHTML = WOST.map(s => `<option value="${esc(s.code)}">${esc(s.name)}</option>`).join(''); $('wvstatus').value = w.status;
   $('wvlatest').value = w.latest_start ? fmtDateS(w.latest_start) : ''; $('wvlatest').classList.toggle('late', lateStart(w)); $('wvstart').value = w.fixed_start || w.start_date || ''; $('wvend').value = w.planned_end ? fmtDateS(w.planned_end) : ''; $('wvend').classList.toggle('late', lateEnd(w)); $('wvdue').value = w.due_date || ''; $('wvqty').value = fmtQty(w.qty) + ' ' + (p.uom || ''); $('wvdone').value = fmtQty(w.qty_done); $('wvnotes').value = w.notes || '';
   const lo = LOCS.filter(l => l.active).map(l => `<option value="${esc(l.id)}">${esc(l.code)} · ${esc(l.name)}</option>`).join('');
@@ -1865,7 +1867,7 @@ async function renderWoView() {
   const mats = WOM.filter(m => m.work_order_id === w.id && (() => { const c = byId(m.product_id) || {}; return c.tracked !== false || isOpt(c); })());
   $('wvmat').innerHTML = mats.length ? mats.map(m => { const c = byId(m.product_id) || {}, ph = m.swapped_from_product_id ? byId(m.swapped_from_product_id) : null;
     const out = r4(Math.max(0, Number(m.qty_required) - Number(m.qty_issued))), stock = sohTotal(m.product_id);
-    const kids = WOS.filter(k => k.parent_work_order_id === w.id && k.product_id === m.product_id);
+    const kids = WOS.filter(k => k.id === m.supply_work_order_id || (!m.supply_work_order_id && k.parent_work_order_id === w.id && k.product_id === m.product_id));
     const short = r4(out - Math.max(0, stock)), canMake = hasBom(m.product_id) && ['MI', 'SA'].includes(c.type_code);
     const issue = isOpt(c) ? '<span class="off">Option code: no variant chosen</span>' : c.tracked === false ? '<span class="off">Not tracked</span>'
       : `<input class="wvi" data-m="${esc(m.id)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${out && !closed ? esc(out) : ''}" aria-label="Issue now"${closed ? ' disabled' : ''}>`;
