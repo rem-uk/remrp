@@ -122,7 +122,7 @@ tbody tr:hover{background:var(--plane)}
 tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 .sku{font-weight:600;white-space:nowrap}
 .tag{display:inline-block;font-size:12px;padding:1px 6px;border:1px solid var(--line);border-radius:3px;white-space:nowrap}
-.off{color:var(--mute)}
+.off{color:var(--mute)}tr.off td,tr.off td.sku,tr.off td.desc{color:var(--mute);font-style:italic}tr.off td.desc::after{content:'Inactive';display:inline-block;margin-left:8px;padding:0 6px;border:1px solid var(--line);border-radius:9px;font-size:11px;font-style:normal;line-height:16px;vertical-align:1px}
 .empty{padding:28px 8px;color:var(--mute)}
 .count{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -1277,7 +1277,7 @@ function renderStock() {
   const tv = list.reduce((t, x) => t + x.tot * (stdCost(x.i) || 0), 0);
   $('kcount').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · stock value ${gbp(tv)}`;
   $('krows').innerHTML = list.length ? list.map(({i, tot}) => { const c = stdCost(i);
-    return `<tr data-id="${esc(i.id)}" tabindex="0"><td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td><td><span class="tag">${esc(i.type_code)}</span></td>
+    return `<tr data-id="${esc(i.id)}" tabindex="0"${i.status_code === '0' ? ' class="off"' : ''}><td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td><td><span class="tag">${esc(i.type_code)}</span></td>
     ${locs.map(l => { const v = qtyAt(i.id, l.id); return `<td class="n${v < 0 ? ' neg' : ''}">${v ? esc(fmtQty(v)) : ''}</td>`; }).join('')}
     <td class="n${tot < 0 ? ' neg' : ''}"><b>${esc(fmtQty(tot))}</b></td><td>${esc(i.uom)}</td><td class="n">${esc(gbp(c))}</td><td class="n">${esc(gbp(c == null ? null : c * tot))}</td></tr>${VARS.filter(v => v.product_id === i.id && SOH.some(x => x.variant_id === v.id)).map(v => { const vt = vq(v.id, loc);
       return `<tr class="kvar" data-id="${esc(i.id)}"><td class="sku">${esc(v.code)}</td><td class="desc">${esc(v.description)}</td><td></td>${locs.map(l => { const x = vq(v.id, l.id); return `<td class="n${x < 0 ? ' neg' : ''}">${x ? esc(fmtQty(x)) : ''}</td>`; }).join('')}<td class="n${vt < 0 ? ' neg' : ''}">${esc(fmtQty(vt))}</td><td></td><td></td><td class="n">${esc(gbp(c == null ? null : c * vt))}</td></tr>`; }).join('')}`; }).join('')
@@ -2393,7 +2393,7 @@ function renderBomList() {
     list.sort((a, b) => (num ? f(a) - f(b) : String(f(a) ?? '').localeCompare(String(f(b) ?? ''), 'en-GB', {numeric: true, sensitivity: 'base'})) * bSort.dir); }
   $('bhead').querySelectorAll('th[data-k]').forEach(th => th.setAttribute('aria-sort', th.dataset.k === bSort.k ? (bSort.dir > 0 ? 'ascending' : 'descending') : 'none'));
   $('bcount').textContent = `${list.length} of ${all.length} BOM${all.length === 1 ? '' : 's'} · costs are per unit`;
-  $('brows').innerHTML = list.length ? list.map(({p, n, c}) => `<tr data-id="${esc(p.id)}" tabindex="0"><td class="sku">${esc(p.sku)}</td><td class="desc">${esc(p.description)}</td><td class="nw">${esc(p.type_label)}</td><td class="nw">${esc(bGroup(p))}</td>
+  $('brows').innerHTML = list.length ? list.map(({p, n, c}) => `<tr data-id="${esc(p.id)}" tabindex="0"${p.status_code === '0' ? ' class="off"' : ''}><td class="sku">${esc(p.sku)}</td><td class="desc">${esc(p.description)}</td><td class="nw">${esc(p.type_label)}</td><td class="nw">${esc(bGroup(p))}</td>
     <td class="n">${n}</td><td class="n">${esc(gbp(c.mat))}</td><td class="n">${esc(gbp(c.pc))}</td><td class="n"><b>${esc(gbp(c.total))}</b></td></tr>`).join('')
     : `<tr><td colspan="8" class="empty">${all.length ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</td></tr>`;
 }
