@@ -569,6 +569,13 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <tbody id="trows"></tbody>
         <tfoot><tr><td><input id="tnewcode" maxlength="8" placeholder="Code" aria-label="New type code"></td><td><input id="tnewname" maxlength="60" placeholder="Name" aria-label="New type name"></td><td><select id="tneweffect" aria-label="New type effect"></select></td><td><input id="tnewref" maxlength="40" placeholder="e.g. PO number" aria-label="New type reference label"></td><td><select id="tnewreq" aria-label="Reference required"><option value="N">No</option><option value="Y">Yes</option></select></td><td><select id="tnewloc" aria-label="New type default location"></select></td><td class="n"><input id="tnewsort" type="number" step="1" value="100" aria-label="Order"></td><td></td><td><button type="button" class="primary" id="tadd">Add</button></td></tr></tfoot>
       </table></div>
+      <h3 class="sh">Sales groups</h3>
+      <p class="hint">Groups for finished goods, chosen on each FG’s BOM. A group that items still use can't be deleted; set it to inactive and it is no longer offered for new items.</p>
+      <div class="scroll"><table class="stack proc setup">
+        <thead><tr><th>Code</th><th>Name</th><th class="n">Items</th><th class="n">Order</th><th>Active</th><th></th></tr></thead>
+        <tbody id="sgrows"></tbody>
+        <tfoot><tr><td><input id="sgnewcode" maxlength="12" placeholder="Code" aria-label="New sales group code"></td><td><input id="sgnewname" maxlength="60" placeholder="Name" aria-label="New sales group name"></td><td></td><td class="n"><input id="sgnewsort" type="number" step="1" placeholder="100" aria-label="New sales group order"></td><td></td><td><button type="button" class="primary" id="sgadd">Add</button></td></tr></tfoot>
+      </table></div>
       <h3 class="sh">Selling prices</h3>
       <p class="hint">Price bands, such as Standard, Trade or Export. One band is the default, used for customers with no band. Give each customer a band on their Customers card.</p>
       <div class="scroll"><table class="stack proc setup">
@@ -689,6 +696,8 @@ function skuNew(el, typeId) { el.value = ''; el.readOnly = true; const n = nextS
 const txtOrNull = v => { const s = String(v ?? '').trim(); return s === '' ? null : s; };
 const idOrNull = v => { const s = String(v ?? '').trim(); return s === '' ? null : Number(s); };
 function say(text, kind) { const m = $('msg'); m.textContent = text; m.className = kind || ''; }
+// Sales group options: inactive groups stay listed (marked) so an item that still uses one keeps it; leaveOut drops them (new items).
+const groupOpts = (blank, leaveOut) => (blank ? `<option value="">${esc(blank)}</option>` : '') + L.group.filter(g => g.active !== false || !leaveOut).map(g => `<option value="${esc(g.id)}">${esc(g.code)} · ${esc(g.description)}${g.active === false ? ' (inactive)' : ''}</option>`).join('');
 const opt = (rows, label, blank) => (blank ? `<option value="">${esc(blank)}</option>` : '') + rows.map(r => `<option value="${esc(r.id)}">${esc(r.code)} · ${esc(r[label])}</option>`).join('');
 
 // Field rules come from the field_rule table (the database enforces the same rules).
@@ -718,7 +727,7 @@ function applyTypeRules() {
 async function loadLookups() {
   const [type, status, group, uom, rules, brp] = await Promise.all([
     api('product_type?select=id,code,label,sku_prefix,default_location_id&order=code'),
-    api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=id,code,description&order=code'),
+    api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=*&order=code').then(r => (r || []).sort((a, b) => (a.sort_order ?? 100) - (b.sort_order ?? 100) || String(a.code).localeCompare(String(b.code)))),
     api('product_uom?select=id,code,description&order=code'),
     api('field_rule?select=type_code,field_name,mode,label&table_name=eq.' + RULE_TABLE), api('bom_rule?select=parent_type_code').catch(() => [])]);
   BOM_MADE = new Set((brp || []).map(r => r.parent_type_code)); // types that own a BOM (FG, SA, MI) are created and edited on the BOM screen
@@ -728,7 +737,7 @@ async function loadLookups() {
   const pTypes = L.type.filter(t => !BOM_MADE.has(t.code));
   $('type').innerHTML = opt(pTypes, 'label', 'Choose…');
   $('status').innerHTML = opt(L.status, 'description');
-  $('group').innerHTML = opt(L.group, 'description', 'None');
+  $('group').innerHTML = groupOpts('None');
   $('uom').innerHTML = opt(L.uom, 'description', 'Choose…');
   $('ftype').innerHTML = '<option value="">All types</option>' + pTypes.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
@@ -1223,6 +1232,7 @@ async function loadSetup() {
   $('lnewtype').innerHTML = selOpts(LTYPES, 'stores'); $('tneweffect').innerHTML = selOpts(EFFECTS, 'in');
   $('lrows').innerHTML = LOCS.map(l => `<tr data-id="${esc(l.id)}"><td><input class="lc" maxlength="12" value="${esc(l.code)}" aria-label="Code"></td><td><input class="ln" maxlength="60" value="${esc(l.name)}" aria-label="Name"></td>
     <td><select class="lt2" aria-label="Type">${selOpts(LTYPES, l.location_type)}</select></td><td class="n"><input class="lso" type="number" step="1" value="${esc(l.sort_order ?? '')}" aria-label="Order"${'sort_order' in l ? '' : ' disabled title="Run location_sort_order.sql first"'}></td><td><select class="la" aria-label="Active">${yn(l.active)}</select></td><td><button type="button" class="lsave">Save</button></td></tr>`).join('');
+  renderGroups();
   $('tnewloc').innerHTML = locOpts(null);
   $('trows').innerHTML = MTYPES.map(m => `<tr data-id="${esc(m.id)}"><td><input class="tc" maxlength="8" value="${esc(m.code)}" aria-label="Code"></td><td><input class="tn" maxlength="60" value="${esc(m.name)}" aria-label="Name"></td>
     <td><select class="te" aria-label="Effect">${selOpts(EFFECTS, m.effect)}</select></td><td><input class="tr" maxlength="40" value="${esc(m.reference_label)}" aria-label="Reference label"></td>
@@ -1237,6 +1247,18 @@ async function setupSave(path, body, label) {
 const locBody = (c, n, t) => { const code = String(c || '').trim().toUpperCase(), name = String(n || '').trim(); if (!code || !name) throw new Error('Enter a code and a name.'); return {code, name, location_type: t}; };
 const locOpts = cur => '<option value="">None</option>' + LOCS.filter(l => l.active || l.id === cur).map(l => `<option value="${esc(l.id)}"${l.id === cur ? ' selected' : ''}>${esc(l.code)}</option>`).join('');
 const typeBody = (c, n, e, r, q, so) => { const code = String(c || '').trim().toUpperCase(), name = String(n || '').trim(); if (!code || !name) throw new Error('Enter a code and a name.'); return {code, name, effect: e, reference_label: txtOrNull(r), reference_required: q === 'Y', sort_order: Number(so) || 0}; };
+// Setup: sales groups (product_group)
+function renderGroups() { $('sgrows').innerHTML = L.group.map(g => `<tr data-id="${esc(g.id)}"${g.active === false ? ' class="off"' : ''}><td><input class="sgc" maxlength="12" value="${esc(g.code)}" aria-label="Code"></td><td><input class="sgn" maxlength="60" value="${esc(g.description)}" aria-label="Name"></td>
+  <td class="n">${items.filter(i => i.product_group_id === g.id).length}</td><td class="n"><input class="sgs" type="number" step="1" value="${esc(g.sort_order ?? 100)}" aria-label="Order"></td><td><select class="sga" aria-label="Active">${yn(g.active !== false)}</select></td><td><button type="button" class="sgsave">Save</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No sales groups yet.</td></tr>'; }
+const groupBody = (c, n, so) => { const code = String(c || '').trim().toUpperCase(), description = String(n || '').trim(); if (!code || !description) throw new Error('Enter a code and a name.'); return {code, description, sort_order: Number(so) || 100}; };
+async function groupSave(path, method, body) {
+  try { await api(path, {method, body}); await loadLookups(); if (typeof fillBomSelects === 'function') fillBomSelects(); await loadItems(); renderGroups(); umsg('Saved ' + body.code + '.', 'ok'); }
+  catch (err) { umsg(/duplicate key/.test(err.message) ? 'That code is already in use.' : err.message, 'err'); } }
+$('sgrows').addEventListener('click', e => { const b = e.target.closest('.sgsave'); if (!b) return; const tr = b.closest('tr'); let body;
+  try { body = {...groupBody(tr.querySelector('.sgc').value, tr.querySelector('.sgn').value, tr.querySelector('.sgs').value), active: tr.querySelector('.sga').value === 'Y'}; } catch (err) { umsg(err.message, 'err'); return; }
+  groupSave('product_group?id=eq.' + Number(tr.dataset.id), 'PATCH', body); });
+$('sgadd').addEventListener('click', () => { let body; try { body = groupBody($('sgnewcode').value, $('sgnewname').value, $('sgnewsort').value); } catch (err) { umsg(err.message, 'err'); return; }
+  groupSave('product_group', 'POST', body).then(() => { $('sgnewcode').value = $('sgnewname').value = $('sgnewsort').value = ''; }); });
 $('lrows').addEventListener('click', e => { const b = e.target.closest('.lsave'); if (!b) return; const tr = b.closest('tr'); let body;
   try { body = {...locBody(tr.querySelector('.lc').value, tr.querySelector('.ln').value, tr.querySelector('.lt2').value), active: tr.querySelector('.la').value === 'Y'}; if (!tr.querySelector('.lso').disabled) body.sort_order = Number(tr.querySelector('.lso').value) || 100; } catch (err) { umsg(err.message, 'err'); return; }
   setupSave('location?id=eq.' + Number(tr.dataset.id), body, body.code); });
@@ -2420,10 +2442,10 @@ $('bvback').addEventListener('click', () => { bomView = null; renderBomList(); }
 $('bvedit').addEventListener('click', () => openBomEditor(bomView));
 function fillBomSelects() {
   $('bstatus').innerHTML = opt(L.status, 'description');
-  $('bgroup').innerHTML = opt(L.group, 'description', 'None');
+  $('bgroup').innerHTML = groupOpts('None');
   $('buom').innerHTML = opt(L.uom, 'description', 'Choose…');
   $('npuom').innerHTML = opt(L.uom, 'description', 'Choose…');
-  $('npgroup').innerHTML = opt(L.group, 'description', 'None');
+  $('npgroup').innerHTML = groupOpts('None', true);
   $('btype').innerHTML = opt(parentTypes(), 'label');
   $('bproc').innerHTML = procs.map(p => `<option value="${esc(p.id)}">${esc(p.process)}</option>`).join('');
 }
