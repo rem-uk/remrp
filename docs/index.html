@@ -366,7 +366,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div id="bydet" hidden><h3 class="wosub" id="bydt"></h3><div class="scroll"><table class="pl"><thead id="bydh"></thead><tbody id="bydb"></tbody></table></div></div>
     </div>
     <div class="card" id="v-poform" hidden>
-      <h2 id="potitle">New purchase order</h2>
+      <div class="sonav"><h2 id="potitle">New purchase order</h2><span class="sonavb"><button type="button" class="sm" id="polist" title="Back to the list">← List</button><button type="button" class="sm" id="poprev" title="Previous order in the list" aria-label="Previous order">‹ Prev</button><span id="popos" class="mute"></span><button type="button" class="sm" id="ponext" title="Next order in the list" aria-label="Next order">Next ›</button></span></div>
       <p class="sub" id="posub">Choose the supplier, then add lines.</p>
       <form id="pof" novalidate>
         <fieldset>
@@ -1965,7 +1965,7 @@ $('wvback').addEventListener('click', () => { woView = null; wvmsg(''); showWo()
 document.addEventListener('click', e => { const a = e.target.closest('a.wolink'); if (!a) return; e.preventDefault(); const id = Number(a.dataset.wo);
   if (location.hash === '#works') { woView = id; wvmsg(''); showWo(); } else { woOpen = id; location.hash = '#works'; } });
 // ---- Purchase orders: header + lines; receiving posts GRN movements linked to the line (qty_received and status follow in the database). ----
-let POS = [], POL = [], POLINES = [], poEdit = null, poDraft = [], poSort = null;
+let POS = [], POL = [], POLINES = [], poEdit = null, poDraft = [], poSort = null, poNavIds = [];
 const pomsg = (t, k) => { $('pomsg').textContent = t; $('pomsg').className = k || ''; };
 const pofmsg = (t, k) => { $('pofmsg').textContent = t; $('pofmsg').className = k || ''; };
 const supNameOf = id => (SUP.find(s => s.id === id) || {}).name || '';
@@ -1993,6 +1993,7 @@ function renderPos() {
   if (!poSort) poSort = sortable('pohead', {no: o => o.po_no, sup: o => supNameOf(o.supplier_id), date: o => o.order_date, due: o => o.due_date, ref: o => o.supplier_ref, status: o => poStatName(o.status),
     lines: o => ls(o.id).length, os: o => os(o.id) || null, total: o => ls(o.id).reduce((t, l) => t + poLineTotal(l), 0)}, renderPos);
   const list = poSort(POL.filter(o => (st === '' || (st === 'open' ? poOpen(o.status) : o.status === st)) && (!q || [o.po_no, supNameOf(o.supplier_id), o.supplier_ref].some(v => String(v ?? '').toLowerCase().includes(q)))));
+  poNavIds = list.map(o => o.id);
   $('pocount').textContent = `${list.length} of ${POL.length} order${POL.length === 1 ? '' : 's'}`;
   const today = isoDay(new Date());
   $('porows').innerHTML = list.length ? list.map(o => `<tr data-id="${esc(o.id)}" tabindex="0" class="${poOpen(o.status) ? '' : 'off'}"><td class="sku">${esc(o.po_no)}</td><td>${esc(supNameOf(o.supplier_id))}</td><td class="nw">${esc(fmtDateS(o.order_date))}</td>
@@ -2015,6 +2016,9 @@ function openPo(id) {
   $('potitle').textContent = o ? 'Purchase order ' + o.po_no : 'New purchase order';
   $('posub').textContent = o ? 'Supplier ' + supNameOf(o.supplier_id) + '. Change the order and save, or enter Receive now quantities and press Receive goods.' : 'Choose the supplier, then add lines. The order number is given when you save.';
   $('podel').hidden = !o || POLINES.some(l => l.purchase_order_id === o.id && Number(l.qty_received) !== 0);
+  if (o && !poNavIds.includes(o.id)) poNavIds = POL.map(x => x.id);
+  const ix = o ? poNavIds.indexOf(o.id) : -1; $('poprev').hidden = $('ponext').hidden = !o; $('poprev').disabled = ix <= 0; $('ponext').disabled = ix < 0 || ix >= poNavIds.length - 1;
+  $('popos').textContent = o ? (ix + 1) + ' of ' + poNavIds.length : '';
   pofmsg(''); renderPoLines(); showPo(); (o ? $('poref') : $('posup')).focus();
 }
 function renderPoLines() {
@@ -2085,6 +2089,9 @@ $('podel').addEventListener('click', async () => { const o = POL.find(x => x.id 
   try { await api('purchase_order?id=eq.' + o.id, {method: 'DELETE'}); poEdit = null; await showPoTab(); pomsg('Deleted ' + o.po_no + '.', 'ok'); } catch (err) { pofmsg(woErr(err.message), 'err'); } });
 $('ponew').addEventListener('click', () => openPo(null));
 $('poback').addEventListener('click', () => { poEdit = null; showPo(); });
+$('polist').addEventListener('click', () => { poEdit = null; showPo(); });
+const poStep = d => { const ix = poNavIds.indexOf(poEdit), id = poNavIds[ix + d]; if (id != null) openPo(id); };
+$('poprev').addEventListener('click', () => poStep(-1)); $('ponext').addEventListener('click', () => poStep(1));
 $('porows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openPo(Number(tr.dataset.id)); });
 $('porows').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const tr = e.target.closest('tr[data-id]'); if (tr) openPo(Number(tr.dataset.id)); });
 $('poq').addEventListener('input', renderPos); $('postat').addEventListener('change', renderPos);
