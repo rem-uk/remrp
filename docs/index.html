@@ -82,7 +82,7 @@ nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;bord
 nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}
 table.pl td.ovr{background:#ffd6d6;color:#9b0000;font-weight:600}table.pl td.mute{color:var(--mute)}table.pl th.frz,table.pl td.frz{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.06) 0 4px,transparent 4px 8px)}
 table.stack tr.drag{cursor:grab}table.stack tr.dragging{opacity:.45}.grip{color:var(--mute);cursor:grab}body.wodrag table.pl td[data-day]{outline:1px dashed rgba(0,0,0,.15)}.dropt{outline:2px solid #2563eb!important;background-color:rgba(37,99,235,.15)!important}
-main:has(#v-pobuy:not([hidden])),main:has(#v-pofc:not([hidden])),main:has(#v-poform:not([hidden])){max-width:none}#v-pobuy table td,#v-pobuy table th{padding-top:4px;padding-bottom:4px;vertical-align:middle}#v-pobuy .ck{width:28px;text-align:center}#v-pobuy .ck input{width:18px;height:18px;min-height:0;margin:0}tr.selrow td{background:var(--plane)}table.fc td input{width:5em;min-height:30px;padding:2px 4px;text-align:right}table.fc td input.chg{outline:2px solid var(--acc)}table.fc td small{display:block;font-size:11px}table.fc td.desc{min-width:14em}
+main:has(#v-pobuy:not([hidden])),main:has(#v-pofc:not([hidden])),main:has(#v-poform:not([hidden])){max-width:none}#v-pobuy table td,#v-pobuy table th{padding-top:4px;padding-bottom:4px;vertical-align:middle}#v-pobuy .ck{width:28px;text-align:center}#v-pobuy .ck input{width:18px;height:18px;min-height:0;margin:0}tr.selrow td{background:var(--plane)}table.fc td input{width:5em;min-height:30px;padding:2px 4px;text-align:right}table.fc td input.chg{outline:2px solid var(--acc)}table.fc td small{display:block;font-size:11px}table.fc td.desc{min-width:14em}table.sm td.desc,table.sm th:nth-child(2){text-align:left;min-width:14em}table.sm td.f{background:var(--plane);color:var(--mute);font-style:italic}table.sm td.yt,table.sm th.yt{border-left:2px solid var(--ink);font-weight:600}table.sm tfoot td{font-weight:600;border-top:2px solid var(--ink)}main:has(#v-smon:not([hidden])){max-width:none}table.pmx td.mu{color:var(--mute);font-size:14px;min-width:4.5em}table.pmx td.mu.neg{color:var(--err)}
 main:has(#v-womat:not([hidden])){max-width:none}#v-womat table td,#v-womat table th{padding-top:4px;padding-bottom:4px;vertical-align:middle}#v-womat .ck{width:28px;text-align:center}#v-womat .ck input{width:18px;height:18px;min-height:0;margin:0;vertical-align:middle}
 table.pl td.pname{text-align:left;text-decoration:underline dotted}#wpldb tr.sub td{background:var(--plane);font-weight:600}table.pl td.pick{cursor:pointer}table.pl td.pick:hover{outline:2px solid var(--ink);outline-offset:-2px}table.pl td.sel{outline:3px solid var(--ink);outline-offset:-3px}table.pl tr.tot td{font-weight:600;border-top:2px solid var(--ink)}table.pl th small{display:block;font-weight:400}main:has(#v-woproc:not([hidden])),main:has(#v-bomedit:not([hidden])){max-width:none}table.blines tr.sub td{font-size:14px}table.pl td,table.pl th{min-width:2.8em}
 table.av input{width:3.6em;min-height:0;height:30px;padding:2px 4px;text-align:right}table.av input.ov{outline:2px solid var(--ink);outline-offset:-2px}table.av input.chg{background:#fffbe0;border-color:var(--ink)}table.av td{padding-block:2px}
@@ -134,7 +134,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Main menu"><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#suppliers" aria-haspopup="true">Contacts ▾</a><span class="ddm" role="menu"><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><a href="#sales" id="tab-sales">Sales orders</a><span class="dd"><a href="#purchase" id="tab-purchase" aria-haspopup="true">Purchase orders ▾</a><span class="ddm" role="menu"><a href="#purchase" data-psub="purchase" role="menuitem">Purchase orders</a><a href="#purchase-buy" data-psub="purchase-buy" role="menuitem">Buying</a><a href="#purchase-fc" data-psub="purchase-fc" role="menuitem">FG forecast</a></span></span><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
+  <nav aria-label="Main menu"><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#suppliers" aria-haspopup="true">Contacts ▾</a><span class="ddm" role="menu"><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><span class="dd"><a href="#sales" id="tab-sales" aria-haspopup="true">Sales ▾</a><span class="ddm" role="menu"><a href="#sales" data-ssub="sales" role="menuitem">Sales orders</a><a href="#sales-month" data-ssub="sales-month" role="menuitem">Monthly sales</a></span></span><span class="dd"><a href="#purchase" id="tab-purchase" aria-haspopup="true">Purchase orders ▾</a><span class="ddm" role="menu"><a href="#purchase" data-psub="purchase" role="menuitem">Purchase orders</a><a href="#purchase-buy" data-psub="purchase-buy" role="menuitem">Buying</a><a href="#purchase-fc" data-psub="purchase-fc" role="menuitem">FG forecast</a></span></span><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -326,6 +326,12 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         </fieldset>
         <div class="actions"><button class="primary" type="submit" id="sosave">Save order</button><button type="button" id="soback">Back to orders</button><span id="sofmsg" role="status" aria-live="polite"></span></div>
       </form>
+    </div>
+    <div class="reg" id="v-smon" hidden>
+      <div class="bhead"><h2>Monthly sales</h2></div>
+      <p class="sub">Sales of each finished good by month for one calendar year, with month totals and a year total. White cells are actual sales history; shaded cells are the FG forecast, used for any month with no history. Forecast values are at the default price band.</p>
+      <div class="tools"><select id="smyear" aria-label="Year" data-nofilter></select><select id="smshow" aria-label="Show" data-nofilter><option value="value">Value £</option><option value="qty">Quantity</option></select><input id="smq" type="search" placeholder="Search SKU or description" aria-label="Search monthly sales"><span id="smmsg" role="status" aria-live="polite"></span></div>
+      <div class="scroll"><table class="pl sm"><thead id="smh"></thead><tbody id="smb"></tbody><tfoot id="smf"></tfoot></table></div>
     </div>
   </section>
   <section id="v-po" hidden>
@@ -822,9 +828,9 @@ $('mto').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('description').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
-const TABS = {edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales orders', purchase: 'Purchase orders', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
+const TABS = {edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales', purchase: 'Purchase orders', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
-const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' || h === 'works-avail' ? 'works' : h === 'purchase-buy' || h === 'purchase-fc' ? 'purchase' : h in TABS ? h : 'edit'; };
+const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' || h === 'works-avail' ? 'works' : h === 'purchase-buy' || h === 'purchase-fc' ? 'purchase' : h === 'sales-month' ? 'sales' : h in TABS ? h : 'edit'; };
 function show() {
   const t = tab();
   for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
@@ -837,7 +843,7 @@ function show() {
   $('v-sup').hidden = t !== 'suppliers';
   $('v-cus').hidden = t !== 'customers';
   $('v-sales').hidden = t !== 'sales';
-  if (t === 'sales' && C.url && soEdit == null) showSalesTab().catch(e => somsg('Couldn’t load sales orders: ' + e.message, 'err'));
+  if (t === 'sales' && C.url) { if (salesSubShow() === 'sales-month') showSmon().catch(e => { $('smmsg').textContent = 'Couldn’t load: ' + e.message; }); else if (soEdit == null) showSalesTab().catch(e => somsg('Couldn’t load sales orders: ' + e.message, 'err')); }
   $('v-po').hidden = t !== 'purchase';
   if (t === 'purchase' && C.url) { const ps = poSubShow(); if (ps === 'purchase-fc') showFc().catch(e => { $('fcmsg').textContent = 'Couldn’t load: ' + e.message; }); else if (ps === 'purchase-buy') showBuy().catch(e => { $('bymsg').textContent = 'Couldn’t work out buying: ' + e.message; }); else if (poEdit == null) showPoTab().catch(e => pomsg('Couldn’t load purchase orders: ' + e.message, 'err')); }
   $('v-wo').hidden = t !== 'works';
@@ -847,7 +853,7 @@ function show() {
   if (t === 'setup' && C.url) loadSetup().catch(e => umsg('Couldn’t load setup: ' + e.message, 'err'));
   if (t === 'customers' && C.url) { if (cusEdit == null && !cusAdding) loadCustomers().then(showCus).catch(e => cmsg('Couldn’t load customers: ' + e.message, 'err')); else showCus(); }
   if (t === 'suppliers' && C.url) { if (supEdit == null && !supAdding) loadSuppliers().then(showSup).catch(e => smsg('Couldn’t load suppliers: ' + e.message, 'err')); else showSup(); }
-  if (t !== 'purchase') document.title = TABS[t] + ' · remrp';
+  if (t !== 'purchase' && t !== 'sales') document.title = TABS[t] + ' · remrp';
   if (t === 'setup' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
 window.addEventListener('hashchange', () => { kView = 'list'; woView = null; loadPick = null; bomView = null; soEdit = null; poEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
@@ -984,14 +990,18 @@ function renderPrices() {
 function renderMatrix() {
   const bands = PB.filter(b => b.active), q = $('ppq').value.trim().toLowerCase();
   const fgs = items.filter(i => i.type_code === 'FG' && i.status_code !== '0' && (!q || (i.sku + ' ' + i.description).toLowerCase().includes(q)));
-  $('pphead').innerHTML = `<tr><th>SKU</th><th>Description</th><th class="n">Std cost £</th>${bands.map(b => `<th class="n">${esc(b.name)} ${esc(curSym(b.currency).trim() || b.currency)}</th>`).join('')}</tr>`;
+  $('pphead').innerHTML = `<tr><th>SKU</th><th>Description</th><th class="n">Std cost £</th>${bands.map(b => `<th class="n">${esc(b.name)} ${esc(curSym(b.currency).trim() || b.currency)}</th><th class="n" title="Mark-up on standard cost: (price − cost) ÷ cost${b.currency === 'GBP' ? '' : '. Not shown for non-GBP bands: there is no exchange rate.'}">Mark-up %</th>`).join('')}</tr>`;
   $('pprows').innerHTML = fgs.length ? fgs.map(i => `<tr><td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td><td class="n">${esc(gbp(bomLoaded ? productCost(i.id) : i.cost_price))}</td>
-    ${bands.map(b => { const v = priceFor(i.id, b.id); return `<td class="n"><input class="pp" type="number" min="0" step="0.01" inputmode="decimal" data-p="${esc(i.id)}" data-b="${esc(b.id)}" value="${v == null ? '' : esc(v.toFixed(2))}" aria-label="${esc(i.sku + ' ' + b.name)} price"></td>`; }).join('')}</tr>`).join('')
-    : `<tr><td colspan="${bands.length + 3}" class="empty">No active finished goods${q ? ' match' : ''}.</td></tr>`;
+    ${bands.map(b => { const v = priceFor(i.id, b.id); return `<td class="n"><input class="pp" type="number" min="0" step="0.01" inputmode="decimal" data-p="${esc(i.id)}" data-b="${esc(b.id)}" value="${v == null ? '' : esc(v.toFixed(2))}" aria-label="${esc(i.sku + ' ' + b.name)} price"></td>${muCell(i.id, b, v)}`; }).join('')}</tr>`).join('')
+    : `<tr><td colspan="${bands.length * 2 + 3}" class="empty">No active finished goods${q ? ' match' : ''}.</td></tr>`;
 }
+// Mark-up % on standard cost, GBP bands only (no exchange rates held).
+const markup = (pid, b, price) => { if (b.currency !== 'GBP' || price == null || price === '' || !bomLoaded) return null; const c = productCost(pid); return c > 0 ? (Number(price) - c) / c * 100 : null; };
+const muCell = (pid, b, price) => { const m = markup(pid, b, price); return `<td class="n mu${m != null && m < 0 ? ' neg' : ''}" data-mu="${esc(pid)}|${esc(b.id)}">${m == null ? '' : esc(Math.round(m) + '%')}</td>`; };
 const ppmsg = (t, k) => { $('ppmsg').textContent = t; $('ppmsg').className = k || ''; };
 $('pprows').addEventListener('input', e => { if (!e.target.matches('.pp')) return; const v = priceFor(Number(e.target.dataset.p), Number(e.target.dataset.b));
-  e.target.classList.toggle('chg', (e.target.value.trim() === '' ? null : Number(e.target.value)) !== v); });
+  e.target.classList.toggle('chg', (e.target.value.trim() === '' ? null : Number(e.target.value)) !== v);
+  const b = PB.find(x => x.id === Number(e.target.dataset.b)), td = e.target.closest('td').nextElementSibling; if (b && td && td.matches('.mu')) td.outerHTML = muCell(Number(e.target.dataset.p), b, e.target.value.trim() === '' ? null : Number(e.target.value)); });
 $('ppq').addEventListener('input', renderMatrix);
 $('ppsave').addEventListener('click', async () => {
   const ch = [...$('pprows').querySelectorAll('.pp.chg')]; if (!ch.length) return ppmsg('No changes to save.');
@@ -1382,7 +1392,7 @@ async function showSalesTab() {
   $('sostat').value = v || 'open';
   showSo();
 }
-function showSo() { $('v-soform').hidden = soEdit == null; $('v-solist').hidden = soEdit != null; if (soEdit == null) renderSales(); }
+function showSo() { if (salesSub() === 'sales-month') return; $('v-soform').hidden = soEdit == null; $('v-solist').hidden = soEdit != null; if (soEdit == null) renderSales(); }
 // Click-to-sort column headers (th[data-k]); blanks always sort last.
 function sortable(theadId, keys, rerender) {
   const st = {k: null, dir: 1}, head = $(theadId);
@@ -2043,6 +2053,41 @@ $('poback').addEventListener('click', () => { poEdit = null; showPo(); });
 $('porows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openPo(Number(tr.dataset.id)); });
 $('porows').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const tr = e.target.closest('tr[data-id]'); if (tr) openPo(Number(tr.dataset.id)); });
 $('poq').addEventListener('input', renderPos); $('postat').addEventListener('change', renderPos);
+// ---- Sales menu: sub pages (orders, monthly sales) ----
+const salesSub = () => location.hash.slice(1) === 'sales-month' ? 'sales-month' : 'sales';
+function salesSubShow() { const sub = salesSub();
+  for (const a of document.querySelectorAll('.ddm a[data-ssub]')) a.classList.toggle('cur', a.dataset.ssub === sub);
+  $('v-smon').hidden = sub !== 'sales-month';
+  if (sub === 'sales-month') { $('v-solist').hidden = true; $('v-soform').hidden = true; } else if (soEdit == null) { $('v-solist').hidden = false; $('v-soform').hidden = true; }
+  document.title = (sub === 'sales-month' ? 'Monthly sales' : 'Sales orders') + ' · remrp';
+  return sub; }
+// ---- Monthly sales: FG x month for a calendar year (history, else forecast) ----
+let SH = [], SMFC = [];
+async function showSmon() { $('smmsg').textContent = 'Loading…';
+  if (!items.length) await loadItems();
+  await loadPrices();
+  [SH, SMFC] = await Promise.all([api('sales_history?select=product_id,period,qty,value'), api('fg_forecast?select=product_id,period,qty')]); SH = SH || []; SMFC = SMFC || [];
+  const yrs = [...new Set([...SH, ...SMFC].map(r => Number(r.period.slice(0, 4))))].sort(), cur = Number($('smyear').value) || new Date().getFullYear();
+  $('smyear').innerHTML = yrs.map(y => `<option value="${y}"${y === cur ? ' selected' : ''}>${y}</option>`).join('');
+  if (!yrs.includes(Number($('smyear').value))) $('smyear').value = yrs.at(-1) || '';
+  $('smmsg').textContent = ''; renderSmon(); }
+function renderSmon() {
+  const y = $('smyear').value, isVal = $('smshow').value === 'value', q = $('smq').value.trim().toLowerCase();
+  const ms = Array.from({length: 12}, (_, i) => y + '-' + String(i + 1).padStart(2, '0') + '-01');
+  const histMonths = new Set(SH.filter(r => r.period.startsWith(y)).map(r => r.period));
+  const cell = (pid, k) => { if (histMonths.has(k)) { const h = SH.find(r => r.product_id === pid && r.period === k); return {v: h ? Number(isVal ? h.value : h.qty) : 0, f: false}; }
+    const f = SMFC.find(r => r.product_id === pid && r.period === k); if (!f) return {v: 0, f: true, none: true}; const pr = priceFor(pid);
+    return {v: isVal ? (pr == null ? 0 : Number(f.qty) * pr) : Number(f.qty), f: true}; };
+  const fmt = v => v ? (isVal ? '£' + Math.round(v).toLocaleString('en-GB') : Math.round(v).toLocaleString('en-GB')) : '';
+  const list = items.filter(i => i.type_code === 'FG' && i.status_code !== '0' && (!q || (i.sku + ' ' + (i.description || '')).toLowerCase().includes(q))).sort((a, b) => a.sku.localeCompare(b.sku));
+  $('smh').innerHTML = `<tr><th>SKU</th><th>Description</th>${ms.map(k => `<th>${esc(monthLabel(k))}<small>${histMonths.has(k) ? 'actual' : 'forecast'}</small></th>`).join('')}<th class="yt">${esc(y)} total</th></tr>`;
+  const colTot = ms.map(() => 0); let grand = 0;
+  $('smb').innerHTML = list.length ? list.map(i => { let rt = 0; const tds = ms.map((k, n) => { const c = cell(i.id, k); rt += c.v; colTot[n] += c.v; return `<td class="${c.f ? 'f' : ''}">${esc(fmt(c.v))}</td>`; }).join(''); grand += rt;
+    return `<tr><td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td>${tds}<td class="yt">${esc(fmt(rt))}</td></tr>`; }).join('')
+    : `<tr><td colspan="15" class="empty">No finished goods${q ? ' match' : ''}.</td></tr>`;
+  $('smf').innerHTML = list.length ? `<tr><td colspan="2">Total</td>${colTot.map(v => `<td>${esc(fmt(v))}</td>`).join('')}<td class="yt">${esc(fmt(grand))}</td></tr>` : '';
+}
+$('smyear').addEventListener('change', renderSmon); $('smshow').addEventListener('change', renderSmon); $('smq').addEventListener('input', renderSmon);
 // ---- Purchase orders menu: sub pages (orders, buying, FG forecast) ----
 const poSub = () => { const h = location.hash.slice(1); return ['purchase-buy', 'purchase-fc'].includes(h) ? h : 'purchase'; };
 function poSubShow() { const sub = poSub();
