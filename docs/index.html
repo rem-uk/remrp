@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
 /* VOICE: workshop record card, clinical and quick to key into.
    IDEA: a stock record card from the stores office, one card per item.
    PICTURE: the form itself, card on the left, item register on the right.
@@ -2748,6 +2750,8 @@ $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr =
 })();
 }
 
+// stop the mouse wheel changing number boxes
+document.addEventListener('wheel',e=>{const t=e.target;if(t&&t.type==='number'&&document.activeElement===t)t.blur();},{passive:true});
 </script>
 </body>
 </html>
