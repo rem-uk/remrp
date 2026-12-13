@@ -81,7 +81,7 @@ table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none
 #bmsg,#blmsg{font-size:14px;margin-left:10px}#bmsg.err{color:var(--err)}#bmsg.ok,#blmsg.ok{color:var(--ok)}
 nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600}
-nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}table.fc th:nth-child(2){text-align:left}table.fc th:nth-child(-n+2),table.fc td:nth-child(-n+2){position:sticky;background:#fff;z-index:2}table.fc th:nth-child(2),table.fc td:nth-child(2){left:var(--fc1,70px);box-shadow:inset -1px 0 0 var(--line)}
+nav a:hover{background:var(--plane)}.dd{position:relative;display:inline-flex}.ddm{display:none;position:absolute;top:100%;left:0;z-index:20;flex-direction:column;min-width:100%;padding-top:4px}.dd:hover .ddm,.dd:focus-within .ddm{display:flex}.ddm a{background:#fff;border-radius:0;margin-top:-1px;white-space:nowrap;font-weight:500}.ddm a.cur{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}table.pl th,table.pl td{padding-inline:5px;text-align:right}table.pl th:first-child,table.pl td:first-child{text-align:left;position:sticky;left:0;background:#fff}table.pl th.wk{text-align:left;border-left:1px solid var(--line)}table.pl td.ws,table.pl th.ws{border-left:1px solid var(--line)}table.pl td.h1{background:#fff6bf}table.pl td.h2{background:#ffe680}table.pl td.h3{background:#ffcf40}table.pl td.od{color:var(--err)}.sonav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sonav h2{margin-right:auto}.sonavb{display:inline-flex;align-items:center;gap:6px}table.fc th:nth-child(2){text-align:left}table.fc th:nth-child(-n+2),table.fc td:nth-child(-n+2){position:sticky;background:#fff;z-index:2}table.fc th:nth-child(2),table.fc td:nth-child(2){left:var(--fc1,70px);box-shadow:inset -1px 0 0 var(--line)}
 table.pl td.ovr{background:#ffd6d6;color:#9b0000;font-weight:600}table.pl td.mute{color:var(--mute)}table.pl th.frz,table.pl td.frz{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.06) 0 4px,transparent 4px 8px)}
 table.stack tr.drag{cursor:grab}table.stack tr.dragging{opacity:.45}.grip{color:var(--mute);cursor:grab}body.wodrag table.pl td[data-day]{outline:1px dashed rgba(0,0,0,.15)}.dropt{outline:2px solid #2563eb!important;background-color:rgba(37,99,235,.15)!important}
 main:has(#v-pobuy:not([hidden])),main:has(#v-pofc:not([hidden])),main:has(#v-poform:not([hidden])){max-width:none}#v-pobuy table td,#v-pobuy table th{padding-top:4px;padding-bottom:4px;vertical-align:middle}#v-pobuy .ck{width:28px;text-align:center}#v-pobuy .ck input{width:18px;height:18px;min-height:0;margin:0}tr.selrow td{background:var(--plane)}table.fc td input{width:5em;min-height:30px;padding:2px 4px;text-align:right}table.fc td input.chg{outline:2px solid var(--acc)}table.fc td small{display:block;font-size:11px}table.fc td.desc{min-width:14em}table.sm td.desc,table.sm th:nth-child(2){text-align:left;min-width:14em}table.sm td.f{background:var(--plane);color:var(--mute);font-style:italic}table.sm td.yt,table.sm th.yt{border-left:2px solid var(--ink);font-weight:600}table.sm tfoot td{font-weight:600;border-top:2px solid var(--ink)}main:has(#v-smon:not([hidden])){max-width:none}table.pmx td.mu{color:var(--mute);font-size:14px;min-width:4.5em}table.pmx td.mu.neg{color:var(--err)}
@@ -304,7 +304,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       </table></div>
     </div>
     <div class="card" id="v-soform" hidden>
-      <h2 id="sotitle">New sales order</h2>
+      <div class="sonav"><h2 id="sotitle">New sales order</h2><span class="sonavb"><button type="button" class="sm" id="solist" title="Back to the list">← List</button><button type="button" class="sm" id="soprev" title="Previous order in the list" aria-label="Previous order">‹ Prev</button><span id="sopos" class="mute"></span><button type="button" class="sm" id="sonext" title="Next order in the list" aria-label="Next order">Next ›</button></span></div>
       <p class="sub" id="sosub">Choose the customer, then add lines.</p>
       <form id="sof" novalidate>
         <fieldset>
@@ -1393,7 +1393,7 @@ $('krows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr 
 // Works orders are raised automatically (with all sub works orders) when an order is saved with an open status other than Draft.
 // Set AUTO_WO to false to go back to raising them by hand (the Raise WO buttons stay either way).
 const AUTO_WO = true;
-let SOS = [], SOL = [], SOLINES = [], SOLO = [], SOWO = [], SOWOALL = [], SOWOST = [], soEdit = null, soDraft = [];
+let SOS = [], SOL = [], SOLINES = [], SOLO = [], SOWO = [], SOWOALL = [], SOWOST = [], soEdit = null, soDraft = [], soNavIds = [];
 function somsg(t, k) { $('somsg').textContent = t; $('somsg').className = k || ''; }
 function sofmsg(t, k) { $('sofmsg').textContent = t; $('sofmsg').className = k || ''; }
 const surOf = l => l.optSur ? Object.values(l.optSur).reduce((t, v) => t + Number(v || 0), 0) : SOLO.filter(o => o.sales_order_line_id === l.id).reduce((t, o) => t + Number(o.surcharge || 0), 0);
@@ -1438,6 +1438,7 @@ function renderSales() {
     status: o => (SOS.find(x => x.code === o.status) || {}).name || o.status, lines: o => SOLINES.filter(l => l.sales_order_id === o.id).length, woos: o => soWoOs(o.id) || null,
     total: o => SOLINES.filter(l => l.sales_order_id === o.id).reduce((t, l) => t + lineTotal(l), 0)}, renderSales);
   const list = soSort(SOL.filter(o => (st === '' || (st === 'open' ? open.has(o.status) : o.status === st)) && (!q || [o.order_no, custName(o.customer_id), o.customer_ref].some(v => String(v ?? '').toLowerCase().includes(q)))));
+  soNavIds = list.map(o => o.id);
   $('socount').textContent = `${list.length} of ${SOL.length} order${SOL.length === 1 ? '' : 's'}`;
   $('sorows').innerHTML = list.length ? list.map(o => { const ls = SOLINES.filter(l => l.sales_order_id === o.id);
     return `<tr data-id="${esc(o.id)}" tabindex="0" class="${open.has(o.status) ? '' : 'off'}"><td class="sku">${esc(o.order_no)}</td><td>${esc(custName(o.customer_id))}</td><td class="nw">${esc(fmtDate(o.order_date))}</td><td class="nw">${esc(fmtDate(o.required_date))}</td>
@@ -1461,6 +1462,9 @@ function openSo(id) {
   if (!soDraft.length) soDraft.push({sku: '', description: '', qty: 1, unit_price: '', discount_pct: 0});
   $('sotitle').textContent = o ? 'Sales order ' + o.order_no : 'New sales order';
   $('sosub').textContent = o ? 'Customer ' + custName(o.customer_id) + '. Change the order and save.' : 'Choose the customer, then add lines. The order number is given when you save.';
+  if (o && !soNavIds.includes(o.id)) soNavIds = SOL.map(x => x.id);
+  const ix = o ? soNavIds.indexOf(o.id) : -1; $('soprev').hidden = $('sonext').hidden = !o; $('soprev').disabled = ix <= 0; $('sonext').disabled = ix < 0 || ix >= soNavIds.length - 1;
+  $('sopos').textContent = o ? (ix + 1) + ' of ' + soNavIds.length : '';
   sofmsg(''); renderSoLines(); showSo(); (o ? $('soref') : $('socust')).focus();
 }
 function renderSoLines() {
@@ -1569,6 +1573,9 @@ async function saveSo(e) {
 $('sonew').addEventListener('click', () => openSo(null));
 $('sof').addEventListener('submit', saveSo);
 $('soback').addEventListener('click', () => { soEdit = null; showSo(); });
+$('solist').addEventListener('click', () => { soEdit = null; showSo(); });
+const soStep = d => { const ix = soNavIds.indexOf(soEdit), id = soNavIds[ix + d]; if (id != null) openSo(id); };
+$('soprev').addEventListener('click', () => soStep(-1)); $('sonext').addEventListener('click', () => soStep(1));
 $('soq').addEventListener('input', renderSales); $('sostat').addEventListener('change', renderSales);
 $('sorows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openSo(Number(tr.dataset.id)); });
 $('sorows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openSo(Number(tr.dataset.id)); } });
