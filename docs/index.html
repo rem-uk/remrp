@@ -122,7 +122,7 @@ tbody tr:hover{background:var(--plane)}
 tbody tr.sel{background:var(--plane);box-shadow:inset 4px 0 0 var(--acc)}
 .sku{font-weight:600;white-space:nowrap}
 .tag{display:inline-block;font-size:12px;padding:1px 6px;border:1px solid var(--line);border-radius:3px;white-space:nowrap}
-.off{color:var(--mute)}
+.off{color:var(--mute)}tr.off td,tr.off td.sku,tr.off td.desc{color:var(--mute);font-style:italic}tr.off td.desc::after{content:'Inactive';display:inline-block;margin-left:8px;padding:0 6px;border:1px solid var(--line);border-radius:9px;font-size:11px;font-style:normal;line-height:16px;vertical-align:1px}
 .empty{padding:28px 8px;color:var(--mute)}
 .count{font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -134,7 +134,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Main menu"><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#suppliers" aria-haspopup="true">Contacts ▾</a><span class="ddm" role="menu"><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><span class="dd"><a href="#sales" id="tab-sales" aria-haspopup="true">Sales ▾</a><span class="ddm" role="menu"><a href="#sales" data-ssub="sales" role="menuitem">Sales orders</a><a href="#sales-month" data-ssub="sales-month" role="menuitem">Monthly sales</a></span></span><span class="dd"><a href="#purchase" id="tab-purchase" aria-haspopup="true">Purchase orders ▾</a><span class="ddm" role="menu"><a href="#purchase" data-psub="purchase" role="menuitem">Purchase orders</a><a href="#purchase-buy" data-psub="purchase-buy" role="menuitem">Buying</a><a href="#purchase-fc" data-psub="purchase-fc" role="menuitem">FG forecast</a></span></span><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
+  <nav aria-label="Main menu"><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#sales" id="tab-sales" aria-haspopup="true">Sales ▾</a><span class="ddm" role="menu"><a href="#sales" data-ssub="sales" role="menuitem">Sales orders</a><a href="#sales-month" data-ssub="sales-month" role="menuitem">Monthly sales</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><span class="dd"><a href="#purchase" id="tab-purchase" aria-haspopup="true">Purchasing ▾</a><span class="ddm" role="menu"><a href="#purchase" data-psub="purchase" role="menuitem">Purchase orders</a><a href="#purchase-buy" data-psub="purchase-buy" role="menuitem">Buying</a><a href="#purchase-fc" data-psub="purchase-fc" role="menuitem">FG forecast</a><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a></span></span><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -589,12 +589,13 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="tools">
         <input id="bq" type="search" placeholder="Search SKU or description" aria-label="Search BOMs">
         <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="SA">Sub assemblies</option><option value="MI">Manufactured items</option></select>
+        <select id="bfgroup" aria-label="Filter by sales group"><option value="">All sales groups</option></select>
         <label class="showoff"><input type="checkbox" id="binact"> Show inactive</label>
       </div>
       <div class="count"><span id="bcount"></span><span id="blmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
-        <thead id="bhead"><tr><th data-k="sku">SKU</th><th data-k="description">Description</th><th data-k="type">Type</th><th class="n" data-k="lines">Lines</th><th class="n" data-k="mat">Material cost</th><th class="n" data-k="proc">Process cost</th><th class="n" data-k="total">Total cost</th></tr></thead>
-        <tbody id="brows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        <thead id="bhead"><tr><th data-k="sku">SKU</th><th data-k="description">Description</th><th data-k="type">Type</th><th data-k="group">Sales group</th><th class="n" data-k="lines">Lines</th><th class="n" data-k="mat">Material cost</th><th class="n" data-k="proc">Process cost</th><th class="n" data-k="total">Total cost</th></tr></thead>
+        <tbody id="brows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
       </table></div>
     </div>
     <div id="v-bomview" hidden>
@@ -828,11 +829,12 @@ $('mto').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
 $('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('description').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
-const TABS = {edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales', purchase: 'Purchase orders', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
+const TABS = {edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales', purchase: 'Purchasing', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
 const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' || h === 'works-avail' ? 'works' : h === 'purchase-buy' || h === 'purchase-fc' ? 'purchase' : h === 'sales-month' ? 'sales' : h in TABS ? h : 'edit'; };
 function show() {
   const t = tab();
+  document.querySelectorAll('.ddm a.cur').forEach(a => a.classList.remove('cur'));
   for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
   $('tab-' + t).setAttribute('aria-current', 'page');
   $('v-form').hidden = t !== 'edit' || (editId == null && !adding);
@@ -1276,7 +1278,7 @@ function renderStock() {
   const tv = list.reduce((t, x) => t + x.tot * (stdCost(x.i) || 0), 0);
   $('kcount').textContent = `${list.length} item${list.length === 1 ? '' : 's'} · stock value ${gbp(tv)}`;
   $('krows').innerHTML = list.length ? list.map(({i, tot}) => { const c = stdCost(i);
-    return `<tr data-id="${esc(i.id)}" tabindex="0"><td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td><td><span class="tag">${esc(i.type_code)}</span></td>
+    return `<tr data-id="${esc(i.id)}" tabindex="0"${i.status_code === '0' ? ' class="off"' : ''}><td class="sku">${esc(i.sku)}</td><td class="desc">${esc(i.description)}</td><td><span class="tag">${esc(i.type_code)}</span></td>
     ${locs.map(l => { const v = qtyAt(i.id, l.id); return `<td class="n${v < 0 ? ' neg' : ''}">${v ? esc(fmtQty(v)) : ''}</td>`; }).join('')}
     <td class="n${tot < 0 ? ' neg' : ''}"><b>${esc(fmtQty(tot))}</b></td><td>${esc(i.uom)}</td><td class="n">${esc(gbp(c))}</td><td class="n">${esc(gbp(c == null ? null : c * tot))}</td></tr>${VARS.filter(v => v.product_id === i.id && SOH.some(x => x.variant_id === v.id)).map(v => { const vt = vq(v.id, loc);
       return `<tr class="kvar" data-id="${esc(i.id)}"><td class="sku">${esc(v.code)}</td><td class="desc">${esc(v.description)}</td><td></td>${locs.map(l => { const x = vq(v.id, l.id); return `<td class="n${x < 0 ? ' neg' : ''}">${x ? esc(fmtQty(x)) : ''}</td>`; }).join('')}<td class="n${vt < 0 ? ' neg' : ''}">${esc(fmtQty(vt))}</td><td></td><td></td><td class="n">${esc(gbp(c == null ? null : c * vt))}</td></tr>`; }).join('')}`; }).join('')
@@ -2377,22 +2379,24 @@ let bomView = null, bSort = {k: null, dir: 1};
 const bomCosts = p => {
   const mat = matCost(p.id) || 0;
   const pc = procCost(p.id) || 0; return {mat, pc, total: mat + pc}; };
-const BSORT = {sku: x => x.p.sku, description: x => x.p.description, type: x => x.p.type_label, lines: x => x.n, mat: x => x.c.mat, proc: x => x.c.pc, total: x => x.c.total};
+const bGroup = p => fieldOn('product_group_id', p.type_code) ? (p.group_label || '') : '';
+const BSORT = {sku: x => x.p.sku, description: x => x.p.description, type: x => x.p.type_label, group: x => bGroup(x.p), lines: x => x.n, mat: x => x.c.mat, proc: x => x.c.pc, total: x => x.c.total};
 function renderBomList() {
   $('v-bomlist').hidden = bomView != null; $('v-bomview').hidden = bomView == null;
   if (bomView != null) return renderBomView();
-  const q = $('bq').value.trim().toLowerCase(), ft = $('bftype').value;
+  const q = $('bq').value.trim().toLowerCase(), ft = $('bftype').value, fg = $('bfgroup').value;
   const all = [...bix().by.keys()].map(byId).filter(Boolean);
-  let list = all.filter(p => ($('binact').checked || p.status_code !== '0') && (!ft || p.type_code === ft) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
+  { const gs = [...new Set(all.map(bGroup).filter(Boolean))].sort(); $('bfgroup').innerHTML = '<option value="">All sales groups</option>' + gs.map(g => `<option${g === fg ? ' selected' : ''}>${esc(g)}</option>`).join(''); }
+  let list = all.filter(p => ($('binact').checked || p.status_code !== '0') && (!ft || p.type_code === ft) && (!fg || bGroup(p) === fg) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
     .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'SA', 'MI'].indexOf(a.type_code) - ['FG', 'SA', 'MI'].indexOf(b.type_code))
     .map(p => ({p, n: bomOf(p.id).length, c: bomCosts(p)}));
   if (bSort.k) { const f = BSORT[bSort.k], num = ['lines', 'mat', 'proc', 'total'].includes(bSort.k);
     list.sort((a, b) => (num ? f(a) - f(b) : String(f(a) ?? '').localeCompare(String(f(b) ?? ''), 'en-GB', {numeric: true, sensitivity: 'base'})) * bSort.dir); }
   $('bhead').querySelectorAll('th[data-k]').forEach(th => th.setAttribute('aria-sort', th.dataset.k === bSort.k ? (bSort.dir > 0 ? 'ascending' : 'descending') : 'none'));
   $('bcount').textContent = `${list.length} of ${all.length} BOM${all.length === 1 ? '' : 's'} · costs are per unit`;
-  $('brows').innerHTML = list.length ? list.map(({p, n, c}) => `<tr data-id="${esc(p.id)}" tabindex="0"><td class="sku">${esc(p.sku)}</td><td class="desc">${esc(p.description)}</td><td class="nw">${esc(p.type_label)}</td>
+  $('brows').innerHTML = list.length ? list.map(({p, n, c}) => `<tr data-id="${esc(p.id)}" tabindex="0"${p.status_code === '0' ? ' class="off"' : ''}><td class="sku">${esc(p.sku)}</td><td class="desc">${esc(p.description)}</td><td class="nw">${esc(p.type_label)}</td><td class="nw">${esc(bGroup(p))}</td>
     <td class="n">${n}</td><td class="n">${esc(gbp(c.mat))}</td><td class="n">${esc(gbp(c.pc))}</td><td class="n"><b>${esc(gbp(c.total))}</b></td></tr>`).join('')
-    : `<tr><td colspan="7" class="empty">${all.length ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</td></tr>`;
+    : `<tr><td colspan="8" class="empty">${all.length ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</td></tr>`;
 }
 function renderBomView() {
   const p = byId(bomView); if (!p) { bomView = null; return renderBomList(); }
@@ -2634,7 +2638,7 @@ $('btree').addEventListener('mouseover', placePop); $('btree').addEventListener(
 $('btree').addEventListener('click', e => { const b = e.target.closest('.bedit'); if (b) { e.preventDefault(); openBomEditor(Number(b.dataset.id)); } });
 $('bq').addEventListener('input', renderBomList);
 $('binact').addEventListener('change', renderBomList);
-$('bftype').addEventListener('change', renderBomList);
+$('bftype').addEventListener('change', renderBomList); $('bfgroup').addEventListener('change', renderBomList);
 $('btype').addEventListener('change', parentTypeChanged);
 $('bfg').addEventListener('change', () => { setFg($('bfg').value ? byId(Number($('bfg').value)) : null); fillPick(); const self = idOrNull($('bfg').value); DR.root = draft = draft.filter(d => !self || d.component_product_id !== self); renderDraft(); });
 $('bkind').addEventListener('change', kindChanged);
