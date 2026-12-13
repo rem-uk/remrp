@@ -347,7 +347,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="reg" id="v-pofc" hidden>
       <div class="bhead"><h2>FG forecast</h2></div>
-      <p class="sub">Expected sales of each finished good per month. Buying uses this forecast less the sales orders already taken for the same month (by the order's required date, else its order date), so orders are not counted twice. The grey columns are actual sales for the last 3 months.</p>
+      <p class="sub">Expected sales of each finished good per month. Buying uses this forecast less the sales orders already taken for the same month (by the order's required date, else its order date), so orders are not counted twice. The grey columns are actual sales for the last 12 months: the monthly sales history where there is one, else sales orders.</p>
       <div class="tools"><input id="fcq" type="search" placeholder="Search SKU or description" aria-label="Search forecast"><label class="showoff">Fill empty months from the average of the last <select id="fcn" data-nofilter><option value="3">3</option><option value="6">6</option><option value="12" selected>12</option></select> months</label><button type="button" id="fcfill">Fill from history</button><button type="button" class="primary" id="fcsave">Save forecast</button><span id="fcmsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="pl fc"><thead id="fch"></thead><tbody id="fcb"></tbody></table></div>
     </div>
@@ -2136,26 +2136,29 @@ async function loadPlanData() {
     api('sales_order?select=id,order_no,customer_id,order_date,required_date,status&order=id.desc'),
     api('sales_order_line?select=id,sales_order_id,line_no,product_id,variant_id,qty,qty_despatched&order=sales_order_id,line_no'),
     api('fg_forecast?select=product_id,period,qty'), api('product_variant_option?select=variant_id,option_group_id,option_value_id')]);
+  FCH = await api('sales_history?select=product_id,period,qty').catch(() => []) || [];
   SOS = SOS || []; SOL = SOL || []; SOLINES = SOLINES || []; FC = FC || []; PVO = PVO || [];
   SOWOALL = await api('work_order?select=id,sales_order_line_id,parent_work_order_id,status') || [];
 }
-let PVO = [];
+let PVO = [], FCH = [];
+// Past sales per FG per month: monthly sales_history where a month has any, else sales order lines.
+function fgHist() { const m = fgSales(), hm = new Set(FCH.map(r => r.period)); for (const k of [...m.keys()]) if (hm.has(k.split('|')[1])) m.delete(k); for (const r of FCH) m.set(r.product_id + '|' + r.period, (m.get(r.product_id + '|' + r.period) || 0) + Number(r.qty)); return m; }
 const fcItems = () => items.filter(i => i.type_code === 'FG' && i.status_code !== '0');
 const fcMonths = () => { const t = new Date(); return Array.from({length: 6}, (_, n) => monthKey(t, n)); };
-const fcPast = () => { const t = new Date(); return [-3, -2, -1].map(n => monthKey(t, n)); };
+const fcPast = () => { const t = new Date(); return Array.from({length: 12}, (_, i) => monthKey(t, i - 12)); };
 const fcVal = (pid, k) => { const e = fcEdit[pid + '|' + k]; if (e !== undefined) return e; const f = FC.find(x => x.product_id === pid && x.period === k); return f ? Number(f.qty) : ''; };
 async function showFc() { $('fcmsg').textContent = 'Loading…'; await loadPlanData(); $('fcmsg').textContent = ''; renderFc(); }
 function renderFc() {
-  const q = $('fcq').value.trim().toLowerCase(), ms = fcMonths(), ps = fcPast(), sold = fgSales();
+  const q = $('fcq').value.trim().toLowerCase(), ms = fcMonths(), ps = fcPast(), sold = fgSales(), hist = fgHist();
   $('fch').innerHTML = `<tr><th>SKU</th><th>Description</th>${ps.map(k => `<th class="mute" title="Actual sales">${esc(monthLabel(k))}</th>`).join('')}${ms.map((k, i) => `<th class="${i === 0 ? 'ws' : ''}">${esc(monthLabel(k))}<small>${i === 0 ? 'this month' : ''}</small></th>`).join('')}</tr>`;
   const list = fcItems().filter(i => !q || (i.sku + ' ' + (i.description || '')).toLowerCase().includes(q)).sort((a, b) => a.sku.localeCompare(b.sku));
-  $('fcb').innerHTML = list.length ? list.map(i => `<tr><td class="sku">${esc(i.sku)}</td><td class="desc" style="text-align:left">${esc(i.description)}</td>${ps.map(k => `<td class="mute">${esc(fmtQty(sold.get(i.id + '|' + k) || 0) || '')}</td>`).join('')}
+  $('fcb').innerHTML = list.length ? list.map(i => `<tr><td class="sku">${esc(i.sku)}</td><td class="desc" style="text-align:left">${esc(i.description)}</td>${ps.map(k => `<td class="mute">${esc(fmtQty(hist.get(i.id + '|' + k) || 0) || '')}</td>`).join('')}
     ${ms.map((k, n) => { const v = fcVal(i.id, k), took = sold.get(i.id + '|' + k) || 0; return `<td class="${n === 0 ? 'ws' : ''}"><input class="fci${fcEdit[i.id + '|' + k] !== undefined ? ' chg' : ''}" data-p="${esc(i.id)}" data-k="${esc(k)}" type="number" min="0" step="1" inputmode="numeric" value="${esc(v)}" aria-label="${esc(i.sku + ' ' + monthLabel(k))}" title="${esc('Orders taken so far: ' + fmtQty(took))}">${took ? `<small class="${v !== '' && took > Number(v) ? 'neg' : 'mute'}">${esc(fmtQty(took))} ord</small>` : ''}</td>`; }).join('')}</tr>`).join('')
-    : `<tr><td colspan="11" class="empty">No finished goods.</td></tr>`;
+    : `<tr><td colspan="20" class="empty">No finished goods.</td></tr>`;
 }
 $('fcb').addEventListener('input', e => { if (!e.target.matches('.fci')) return; fcEdit[e.target.dataset.p + '|' + e.target.dataset.k] = e.target.value.trim() === '' ? '' : Number(e.target.value); e.target.classList.add('chg'); });
 $('fcq').addEventListener('input', renderFc);
-$('fcfill').addEventListener('click', () => { const n = Number($('fcn').value), t = new Date(), sold = fgSales(), back = Array.from({length: n}, (_, i) => monthKey(t, -(i + 1))); let c = 0;
+$('fcfill').addEventListener('click', () => { const n = Number($('fcn').value), t = new Date(), sold = fgHist(), back = Array.from({length: n}, (_, i) => monthKey(t, -(i + 1))); let c = 0;
   for (const i of fcItems()) { const avg = Math.round(back.reduce((s, k) => s + (sold.get(i.id + '|' + k) || 0), 0) / n); if (!avg) continue;
     for (const k of fcMonths()) if (fcVal(i.id, k) === '') { fcEdit[i.id + '|' + k] = avg; c++; } }
   renderFc(); $('fcmsg').textContent = c ? 'Filled ' + c + ' empty month' + (c === 1 ? '' : 's') + '. Check them, then Save forecast.' : 'Nothing to fill: no sales history in that period, or every month already has a figure.'; });
