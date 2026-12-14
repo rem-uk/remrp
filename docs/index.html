@@ -328,6 +328,10 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         </fieldset>
         <div class="actions"><button class="primary" type="submit" id="sosave">Save order</button><button type="button" id="soback">Back to orders</button><span id="sofmsg" role="status" aria-live="polite"></span></div>
       </form>
+      <details class="flow" id="sohist" hidden><summary>History</summary>
+        <p class="sub">Every change to this order, newest first: header fields, lines and options. There are no user logins yet, so “By” shows <b>anon</b> for changes made in this app (and <b>postgres</b> for changes made in the SQL editor).</p>
+        <div class="scroll"><table class="stack"><thead><tr><th>When</th><th>By</th><th>Line</th><th>Change</th><th>Was</th><th>Now</th></tr></thead><tbody id="sohrows"></tbody></table></div>
+      </details>
     </div>
     <div class="reg" id="v-smon" hidden>
       <div class="bhead"><h2>Monthly sales</h2></div>
@@ -1500,8 +1504,25 @@ function openSo(id) {
   if (o && !soNavIds.includes(o.id)) soNavIds = SOL.map(x => x.id);
   const ix = o ? soNavIds.indexOf(o.id) : -1; $('soprev').hidden = $('sonext').hidden = !o; $('soprev').disabled = ix <= 0; $('sonext').disabled = ix < 0 || ix >= soNavIds.length - 1;
   $('sopos').textContent = o ? (ix + 1) + ' of ' + soNavIds.length : '';
-  sofmsg(''); renderSoLines(); showSo(); (o ? $('soref') : $('socust')).focus();
+  sofmsg(''); renderSoLines(); showSo(); soHistory(o); (o ? $('soref') : $('socust')).focus();
 }
+// Audit trail (remrp.sales_order_audit, written by DB triggers). Loaded when the History panel is opened.
+const SO_FIELD = {customer_id: 'Customer', status: 'Status', order_date: 'Order date', required_date: 'Required date', customer_ref: 'Customer ref', currency: 'Currency',
+  delivery_address: 'Delivery address', notes: 'Notes', xero_id: 'Xero id', line_no: 'Line number', product_id: 'Item', variant_id: 'Variant', description: 'Description',
+  qty: 'Qty', unit_price: 'Unit price', discount_pct: 'Discount %', make_to_order: 'Make to order', qty_despatched: 'Qty despatched'};
+const soHField = h => h.action === 'add' ? (h.line_no ? 'Line added' : 'Order created') : h.action === 'remove' ? (h.line_no ? 'Line removed' : 'Order deleted')
+  : String(h.field || '').startsWith('option:') ? 'Option ' + h.field.slice(7) : (SO_FIELD[h.field] || h.field);
+const soHVal = (h, v) => v == null ? '' : /date$/.test(h.field || '') && /^\d{4}-\d\d-\d\d$/.test(v) ? fmtDate(v) : /^-?\d+\.\d+$/.test(v) ? String(Number(v)) : v;
+function soHistory(o) { const d = $('sohist'); d.hidden = !o; d.open = false; d.dataset.id = o ? o.id : ''; $('sohrows').innerHTML = ''; }
+$('sohist').addEventListener('toggle', async () => { const d = $('sohist'), id = Number(d.dataset.id); if (!d.open || !id) return;
+  $('sohrows').innerHTML = '<tr><td colspan="6" class="mute">Loading…</td></tr>';
+  try { const hs = await api('sales_order_audit?select=changed_at,changed_by,line_no,action,field,old_value,new_value&sales_order_id=eq.' + id + '&order=changed_at.desc,id.desc&limit=500') || [];
+    if (Number(d.dataset.id) !== id) return;
+    $('sohrows').innerHTML = hs.length ? hs.map(h => `<tr><td>${esc(new Date(h.changed_at).toLocaleString('en-GB', {dateStyle: 'short', timeStyle: 'short'}))}</td><td>${esc(h.changed_by)}</td>
+      <td class="n">${esc(h.line_no ?? '')}</td><td>${esc(soHField(h))}</td><td>${esc(soHVal(h, h.old_value))}</td><td>${esc(soHVal(h, h.new_value))}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="mute">No changes recorded yet. History starts from when the audit trail was switched on.</td></tr>'; }
+  catch (err) { $('sohrows').innerHTML = `<tr><td colspan="6" class="mute">Could not load history: ${esc(String(err.message || err).slice(0, 200))}</td></tr>`; }
+});
 function renderSoLines() {
   const cur = $('socur').value;
   $('solrows').innerHTML = soDraft.map((l, i) => `<tr data-i="${i}"><td class="n">${i + 1}</td>
@@ -1604,8 +1625,13 @@ async function saveSo(e) {
     for (const x of rows) { const {id: lid, opts, ...b} = x; let lineId = lid;
       b.variant_id = prodGroups(b.product_id).length ? await api('rpc/get_variant', {method: 'POST', body: {p_product_id: b.product_id, p_value_ids: opts.map(o => o.option_value_id)}}) : null;
       if (lid) await api('sales_order_line?id=eq.' + lid, {method: 'PATCH', body: b}); else lineId = (await api('sales_order_line?select=id', {method: 'POST', body: {...b, sales_order_id: id}}))[0].id;
-      if (lid && SOLO.some(o => o.sales_order_line_id === lid)) await api('sales_order_line_option?sales_order_line_id=eq.' + lid, {method: 'DELETE'});
-      if (opts.length) await api('sales_order_line_option', {method: 'POST', body: opts.map(o => ({...o, sales_order_line_id: lineId}))}); }
+      // Options: only write what changed, so the audit trail shows real changes (not delete + re-add on every save).
+      const had = lid ? SOLO.filter(o => o.sales_order_line_id === lid) : [];
+      for (const h of had) { const n = opts.find(o => o.option_group_id === h.option_group_id);
+        if (!n) await api('sales_order_line_option?id=eq.' + h.id, {method: 'DELETE'});
+        else if (n.option_value_id !== h.option_value_id || Number(n.surcharge) !== Number(h.surcharge)) await api('sales_order_line_option?id=eq.' + h.id, {method: 'PATCH', body: {option_value_id: n.option_value_id, surcharge: n.surcharge}}); }
+      const add = opts.filter(o => !had.some(h => h.option_group_id === o.option_group_id));
+      if (add.length) await api('sales_order_line_option', {method: 'POST', body: add.map(o => ({...o, sales_order_line_id: lineId}))}); }
     let made = 0; if (AUTO_WO && head.status !== 'DRAFT' && (SOS.find(x => x.code === head.status) || {}).is_open) made = await api('rpc/create_work_orders_for_order', {method: 'POST', body: {p_sales_order_id: id}}) || 0;
     let synced = 0; if (syncWos) synced = await api('rpc/sync_order_due_dates', {method: 'POST', body: {p_sales_order_id: id}}) || 0;
     soEdit = null; await showSalesTab(); somsg('Saved ' + no + '.' + (synced ? ' Moved ' + synced + ' works order' + (synced === 1 ? '' : 's') + ' to the new date and re-planned.' : '') + (made ? ' Raised works orders for ' + made + ' line' + (made === 1 ? '' : 's') + ' (with their sub works orders).' : ''), 'ok');
