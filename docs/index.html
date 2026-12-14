@@ -179,7 +179,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <fieldset class="dyn block" data-rule="supplier_id">
         <legend>Suppliers</legend>
         <div class="scroll"><table class="psup">
-          <thead><tr><th>Default</th><th>Supplier</th><th class="n">Cost price £</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th class="n">Min order qty</th><th></th></tr></thead>
+          <thead><tr><th>Default</th><th>Supplier</th><th class="n" title="In the supplier's currency. The item's cost price (£) is this ÷ the exchange rate.">Supplier price</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th class="n">Min order qty</th><th></th></tr></thead>
           <tbody id="psrows"></tbody>
         </table></div>
         <button type="button" id="psadd">Add supplier</button>
@@ -319,7 +319,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <fieldset class="block">
           <legend>Lines</legend>
           <div class="scroll"><table class="stack solines">
-            <thead><tr><th class="n">#</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Disc %</th><th class="n">Line total</th><th>Works order</th><th>Move</th><th></th></tr></thead>
+            <thead><tr><th class="n">#</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Unit price <span id="socurh"></span></th><th class="n">Disc %</th><th class="n">Line total</th><th>Works order</th><th>Move</th><th></th></tr></thead>
             <tbody id="solrows"></tbody>
             <tfoot><tr><td colspan="6" class="n"><b>Total</b></td><td class="n"><b id="sototal"></b></td><td colspan="4"></td></tr></tfoot>
           </table></div>
@@ -381,7 +381,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <fieldset class="block">
           <legend>Lines</legend>
           <div class="scroll"><table class="stack polines">
-            <thead><tr><th class="n">#</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Line total</th><th>Due</th><th class="n">Received</th><th class="n">To receive</th><th class="n" title="Quantity arriving now (saved orders only)">Receive now</th><th></th></tr></thead>
+            <thead><tr><th class="n">#</th><th>Item</th><th>Description</th><th class="n">Qty</th><th class="n">Unit price <span id="pocurh"></span></th><th class="n">Line total</th><th>Due</th><th class="n">Received</th><th class="n">To receive</th><th class="n" title="Quantity arriving now (saved orders only)">Receive now</th><th></th></tr></thead>
             <tbody id="polrows"></tbody>
             <tfoot><tr><td colspan="5" class="n"><b>Total</b></td><td class="n"><b id="pototal"></b></td><td colspan="5"></td></tr></tfoot>
           </table></div>
@@ -828,6 +828,7 @@ async function save(e) {
       batch_qty: $('batch').disabled ? null : numOrNull($('batch').value), notes: txtOrNull($('notes').value)};
   } catch (err) { say(err.message, 'err'); return; }
   let ps; try { ps = psCollect(); } catch (err) { say(err.message, 'err'); return; }
+  if (editId != null && $('cost').readOnly && ps && ps.length) delete v.cost_price; // the database works it out from the default supplier's price
   $('save').disabled = true; say('Saving…');
   try {
     const r = editId == null ? await api('product?select=id,sku', {method: 'POST', body: v}) : await api('product?select=id,sku&id=eq.' + Number(editId), {method: 'PATCH', body: v});
@@ -935,19 +936,22 @@ function renderPs() {
   $('psrows').innerHTML = psDraft.map((x, i) => `<tr data-i="${i}">
     <td><input type="radio" name="psdef" class="psdef" aria-label="Default supplier"${x.is_default ? ' checked' : ''}></td>
     <td><select class="pssup" aria-label="Supplier"><option value="">Choose…</option>${SUP.filter(y => y.active || y.id === x.supplier_id).map(y => `<option value="${esc(y.id)}"${y.id === x.supplier_id ? ' selected' : ''}>${esc(y.name)}${y.active ? '' : ' (inactive)'}</option>`).join('')}</select></td>
-    <td class="n"><input class="pscost" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(x.cost_price)}" aria-label="Cost price"></td>
+    <td class="n"><input class="pscost" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(x.cost_price)}" aria-label="Supplier price"> <span class="pscur">${esc(supCur(x.supplier_id))}</span></td>
     <td><input class="pspart" maxlength="60" value="${esc(x.supplier_part_no)}" aria-label="Supplier part no."></td>
     <td class="n"><input class="pslead" type="number" min="0" step="1" inputmode="numeric" value="${esc(x.lead_time_days)}" aria-label="Lead time (days)"></td>
     <td class="n"><input class="psmoq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(x.min_order_qty ?? '')}" aria-label="Minimum order qty"></td>
     <td><button type="button" class="psrm">Remove</button></td></tr>`).join('');
   psCostLink();
 }
-// With suppliers, the item's cost price is the default supplier's price (read-only on the card).
+const supCur = sid => (SUP.find(y => y.id === sid) || {}).currency || 'GBP';
+// With suppliers, the item's cost price is the default supplier's price converted to £ (read-only on the card).
 function psCostLink() {
+  for (const r of $('psrows').querySelectorAll('tr[data-i]')) { const el = r.querySelector('.pscur'); if (el) el.textContent = supCur(idOrNull(r.querySelector('.pssup').value)); }
   const tr = [...$('psrows').querySelectorAll('tr[data-i]')].find(r => r.querySelector('.psdef').checked && r.querySelector('.pssup').value);
   const linked = !!tr && !$('psrows').closest('fieldset').hidden;
-  $('cost').readOnly = linked; $('cost').title = linked ? 'Taken from the default supplier' : '';
-  if (linked) $('cost').value = tr.querySelector('.pscost').value;
+  const cur = linked ? supCur(idOrNull(tr.querySelector('.pssup').value)) : 'GBP', raw = linked ? tr.querySelector('.pscost').value : '';
+  $('cost').readOnly = linked; $('cost').title = linked ? (cur === 'GBP' ? 'Taken from the default supplier' : 'Default supplier price ' + raw + ' ' + cur + ' ÷ ' + (curRate(cur) || 1) + ' ' + cur + ' per £1') : '';
+  if (linked) { const g = raw === '' ? null : toGbp(raw, cur) ?? Number(raw); $('cost').value = g == null ? '' : String(Math.round(g * 10000) / 10000); }
 }
 function psSync() { // read the inputs back into psDraft
   for (const tr of $('psrows').querySelectorAll('tr[data-i]')) { const x = psDraft[Number(tr.dataset.i)];
@@ -1167,7 +1171,7 @@ function openSupplier(id) {
 function renderSupProducts(x) {
   const rows = x && PS ? PS.filter(r => r.supplier_id === x.id).map(r => ({...r, p: byId(r.product_id) || {}})).sort((a, b) => String(a.p.sku).localeCompare(String(b.p.sku))) : [];
   $('sprods').innerHTML = !x ? '' : `<h3>Items from this supplier</h3>` + (rows.length ? `<div class="scroll"><table class="stack sp">
-    <thead><tr><th>SKU</th><th>Description</th><th class="n">Cost price</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th>Default supplier</th></tr></thead><tbody>`
+    <thead><tr><th>SKU</th><th>Description</th><th class="n">Price ${esc(curSym(x.currency).trim() || x.currency)}</th><th>Supplier part no.</th><th class="n">Lead time (days)</th><th>Default supplier</th></tr></thead><tbody>`
     + rows.map(r => `<tr><td class="sku">${esc(r.p.sku)}</td><td>${esc(r.p.description)}</td><td class="n">${esc(money(r.cost_price, 2))}</td><td>${esc(r.supplier_part_no)}</td><td class="n">${esc(r.lead_time_days)}</td><td>${r.is_default ? 'Yes' : 'No'}</td></tr>`).join('')
     + `</tbody></table></div>` : '<p class="empty">No items use this supplier yet. Add it to an item under Product > Raw materials.</p>');
 }
@@ -1531,6 +1535,7 @@ function soTotals() {
   soSync(); const cur = $('socur').value;
   $('solrows').querySelectorAll('tr[data-i]').forEach(tr => { tr.querySelector('.solt').textContent = moneyIn(lineTotal(soDraft[Number(tr.dataset.i)]), cur); });
   $('solrows').querySelectorAll('tr.soopt').forEach(tr => { const l = soDraft[Number(tr.dataset.oi)]; tr.querySelectorAll('.solo').forEach(sel => { [...sel.options].forEach(o => { const x = OV.find(y => y.id === Number(o.value)); if (x) o.textContent = x.name + (Number(x.surcharge) ? ' (+' + moneyIn(x.surcharge, cur) + ')' : ''); }); }); });
+  $('socurh').textContent = curSym(cur).trim();
   $('sototal').textContent = moneyIn(soDraft.reduce((t, l) => t + lineTotal(l), 0), cur);
 }
 $('solrows').addEventListener('input', e => {
@@ -2075,6 +2080,7 @@ function renderPoLines() {
     <td class="n">${l.id ? esc(fmtQty(l.qty_received)) : ''}${l.last_received ? `<div class="mute" style="font-size:12px">${esc(fmtDateS(l.last_received))}</div>` : ''}</td><td class="n">${l.id ? esc(fmtQty(left)) : ''}</td>
     <td class="n">${l.id && saved && it.tracked !== false ? `<input class="plr" type="number" step="0.0001" inputmode="decimal" aria-label="Receive now" title="Negative to return to supplier">` : ''}</td>
     <td>${l.id && Number(l.qty_received) ? '' : '<button type="button" class="sm plrm">Remove</button>'}</td></tr>`; }).join('');
+  $('pocurh').textContent = curSym(cur).trim();
   $('pototal').textContent = moneyIn(poDraft.reduce((t, l) => t + poLineTotal(l), 0), cur);
   $('porecv').disabled = !$('polrows').querySelector('.plr');
   $('porecv').title = $('porecv').disabled ? (poEdit > 0 ? 'Set the status to Ordered and save before receiving' : 'Save the order first') : '';
@@ -2092,7 +2098,7 @@ function poSync() {
 $('polrows').addEventListener('change', e => { if (e.target.matches('.plr')) return; poSync(); renderPoLines(); });
 $('polrows').addEventListener('click', e => { if (!e.target.closest('.plrm')) return; poSync(); poDraft.splice(Number(e.target.closest('tr').dataset.i), 1); if (!poDraft.length) poDraft.push({sku: '', description: '', qty: '', unit_price: '', due_date: ''}); renderPoLines(); });
 $('poadd').addEventListener('click', () => { poSync(); poDraft.push({sku: '', description: '', qty: '', unit_price: '', due_date: $('podue').value || ''}); renderPoLines(); $('polrows').querySelector('tr:last-child .pls').focus(); });
-$('posup').addEventListener('change', () => { poSync(); renderPoLines(); }); $('pocur').addEventListener('change', renderPoLines); $('postatus').addEventListener('change', () => { poSync(); renderPoLines(); });
+$('posup').addEventListener('change', () => { poSync(); const sp = SUP.find(y => y.id === idOrNull($('posup').value)); if (poEdit === 0 && sp && sp.currency) $('pocur').value = sp.currency; renderPoLines(); }); $('pocur').addEventListener('change', renderPoLines); $('postatus').addEventListener('change', () => { poSync(); renderPoLines(); });
 $('pof').addEventListener('submit', async e => {
   e.preventDefault(); poSync();
   const sup = idOrNull($('posup').value); if (!sup) return pofmsg('Choose the supplier.', 'err');
