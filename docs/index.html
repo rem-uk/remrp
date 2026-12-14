@@ -141,7 +141,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 </header>
 <main>
   <section class="card" id="v-form" aria-labelledby="ftitle">
-    <h2 id="ftitle">New stock item</h2>
+    <div class="sonav"><h2 id="ftitle">New stock item</h2><span class="sonavb"><button type="button" class="sm" id="flist" title="Back to the list">← List</button></span></div>
     <p class="sub" id="fsub">Fill in the card and save.</p>
     <form id="f" novalidate>
       <fieldset>
@@ -838,6 +838,7 @@ async function save(e) {
 $('type').addEventListener('change', () => { applyTypeRules(); if (editId == null) skuNew($('sku'), $('type').value); });
 $('mto').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
+$('flist').addEventListener('click', () => { adding = false; reset(); say(''); show(); });
 $('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('description').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
 const TABS = {edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales', purchase: 'Purchasing', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
@@ -1096,10 +1097,10 @@ function renderUsed() {
   const ls = bomLines.filter(l => l.component_product_id === id), par = [...new Set(ls.map(l => l.parent_product_id))].map(byId).filter(Boolean).sort((a, b) => a.sku.localeCompare(b.sku));
   const fgs = items.filter(i => i.type_code === 'FG').length ? fgsUsing(id).filter(f => !par.includes(f)) : [];
   $('wufs').hidden = false;
-  $('wuinfo').textContent = par.length ? 'This item is in ' + par.length + ' BOM' + (par.length === 1 ? '' : 's') + '. Click a code to open the BOM.' : 'This item is not in any BOM.';
+  $('wuinfo').textContent = par.length ? 'This item is in ' + par.length + ' BOM' + (par.length === 1 ? '' : 's') + (par.some(p => p.status_code === '0') ? ' (' + par.filter(p => p.status_code === '0').length + ' inactive)' : '') + '. Click a code to open the BOM.' : 'This item is not in any BOM.';
   $('wurows').innerHTML = par.map(p => { const q = ls.filter(l => l.parent_product_id === p.id).reduce((t, l) => t + Number(l.qty), 0);
-    return `<tr><td class="sku">${bomLink(p)}</td><td>${esc(p.description)}</td><td>${esc(p.type_label)}</td><td class="n">${esc(fmtQty(q))} ${esc((byId(id) || {}).uom || '')}</td></tr>`; }).join('');
-  $('wufg').innerHTML = fgs.length ? 'Also ends up in these finished goods, through sub assemblies: ' + fgs.map(bomLink).join(', ') + '.' : '';
+    return `<tr class="${p.status_code === '0' ? 'off' : ''}"><td class="sku">${bomLink(p)}</td><td class="desc">${esc(p.description)}</td><td>${esc(p.type_label)}</td><td class="n">${esc(fmtQty(q))} ${esc((byId(id) || {}).uom || '')}</td></tr>`; }).join('');
+  $('wufg').innerHTML = fgs.length ? 'Also ends up in these finished goods, through sub assemblies: ' + fgs.map(f => bomLink(f) + (f.status_code === '0' ? ' (inactive)' : '')).join(', ') + '.' : '';
 }
 document.addEventListener('click', e => { const a = e.target.closest('a.bomlink'); if (!a) return; e.preventDefault(); const id = Number(a.dataset.id);
   if (location.hash === '#bom') { bomView = id; renderBomList(); scrollTo(0, 0); } else { bomOpen = id; location.hash = '#bom'; scrollTo(0, 0); } });
