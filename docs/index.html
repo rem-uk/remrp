@@ -1554,6 +1554,11 @@ async function saveSo(e) {
   }
   const head = {customer_id: cust, status: $('sostatus').value, order_date: $('sodate').value || new Date().toISOString().slice(0, 10), required_date: $('soreq').value || null,
     customer_ref: txtOrNull($('soref').value), currency: $('socur').value || 'GBP'};
+  // Required date changed on a saved order with open works orders: ask before moving them (James 2026-12-14).
+  const was = soEdit ? SOL.find(x => x.id === soEdit) : null, wsOpen = new Set(SOWOST.filter(x => x.is_open).map(x => x.code));
+  const linkedWos = was ? SOWOALL.filter(w => !w.parent_work_order_id && wsOpen.has(w.status) && SOLINES.some(l => l.id === w.sales_order_line_id && l.sales_order_id === was.id)) : [];
+  const syncWos = !!(was && head.required_date && (was.required_date || null) !== head.required_date && linkedWos.length
+    && confirm('The required date has changed to ' + fmtDate(head.required_date) + '.\n\nUpdate the due date of this order\'s ' + linkedWos.length + ' works order' + (linkedWos.length === 1 ? '' : 's') + ' (and their sub works orders) and re-plan?'));
   $('sosave').disabled = true; sofmsg('Saving…');
   try {
     const r = soEdit ? await api('sales_order?select=id,order_no&id=eq.' + Number(soEdit), {method: 'PATCH', body: head}) : await api('sales_order?select=id,order_no', {method: 'POST', body: head});
@@ -1566,7 +1571,8 @@ async function saveSo(e) {
       if (lid && SOLO.some(o => o.sales_order_line_id === lid)) await api('sales_order_line_option?sales_order_line_id=eq.' + lid, {method: 'DELETE'});
       if (opts.length) await api('sales_order_line_option', {method: 'POST', body: opts.map(o => ({...o, sales_order_line_id: lineId}))}); }
     let made = 0; if (AUTO_WO && head.status !== 'DRAFT' && (SOS.find(x => x.code === head.status) || {}).is_open) made = await api('rpc/create_work_orders_for_order', {method: 'POST', body: {p_sales_order_id: id}}) || 0;
-    soEdit = null; await showSalesTab(); somsg('Saved ' + no + '.' + (made ? ' Raised works orders for ' + made + ' line' + (made === 1 ? '' : 's') + ' (with their sub works orders).' : ''), 'ok');
+    let synced = 0; if (syncWos) synced = await api('rpc/sync_order_due_dates', {method: 'POST', body: {p_sales_order_id: id}}) || 0;
+    soEdit = null; await showSalesTab(); somsg('Saved ' + no + '.' + (synced ? ' Moved ' + synced + ' works order' + (synced === 1 ? '' : 's') + ' to the new date and re-planned.' : '') + (made ? ' Raised works orders for ' + made + ' line' + (made === 1 ? '' : 's') + ' (with their sub works orders).' : ''), 'ok');
   } catch (err) { sofmsg('Could not save: ' + String(err.message || err).slice(0, 200), 'err'); }
   finally { $('sosave').disabled = false; }
 }
