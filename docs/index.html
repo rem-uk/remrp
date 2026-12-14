@@ -410,7 +410,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <div class="scroll"><table class="pl av"><thead id="wah"></thead><tbody id="wab"></tbody></table></div>
     </div>
     <div class="reg" id="v-woproc" hidden>
-      <div class="bhead"><h2>Process load</h2><button type="button" id="wpreplan" title="Re-plan every open works order with capacity, oldest first (frozen days are kept)">Re-plan all</button><span id="wpmsg" role="status" aria-live="polite"></span></div>
+      <div class="bhead"><h2>Process load</h2><button type="button" id="wpreplan" title="Re-plan every open works order with capacity, oldest first (any frozen days are kept)">Re-plan all</button><span id="wpmsg" role="status" aria-live="polite"></span></div>
       <p class="sub">Remaining availability per process and day for the next 4 weeks: the hours available (see Availability) minus the hours still to book on open works orders. Red means the process is over its hours that day. Overdue, Later and No date show loaded hours. Hover a day to see available and loaded hours. Works orders are planned as soon as possible with capacity: sub works orders first, each process taking that process's free hours day by day (spilling into the next day), then the buffer before the next step. Today and the next working day (shaded) are frozen: nothing is planned into them automatically, only by setting a works order's planned start by hand. Elapsed processes take time but no capacity. New works orders queue behind existing ones; Re-plan all re-plans every open works order, oldest first. Overdue means the due date has passed. Later means after the 4 weeks.</p>
       <div class="scroll"><table class="pl"><thead id="wplh"></thead><tbody id="wplb"></tbody></table></div>
       <p class="sub">Click a value to see the works order lines behind it, or click a process name to see all its works orders by date with a subtotal for each day. To re-schedule, drag a works order from that list onto a day in the table (or onto a day subtotal): it then starts no earlier than that day (frozen days allowed) and uses the spare hours from there on, and Re-plan all keeps it. Blank its planned start on the works order to return it to auto.</p>
@@ -1554,6 +1554,11 @@ async function saveSo(e) {
   }
   const head = {customer_id: cust, status: $('sostatus').value, order_date: $('sodate').value || new Date().toISOString().slice(0, 10), required_date: $('soreq').value || null,
     customer_ref: txtOrNull($('soref').value), currency: $('socur').value || 'GBP'};
+  // Required date changed on a saved order with open works orders: ask before moving them (James 2026-12-14).
+  const was = soEdit ? SOL.find(x => x.id === soEdit) : null, wsOpen = new Set(SOWOST.filter(x => x.is_open).map(x => x.code));
+  const linkedWos = was ? SOWOALL.filter(w => !w.parent_work_order_id && wsOpen.has(w.status) && SOLINES.some(l => l.id === w.sales_order_line_id && l.sales_order_id === was.id)) : [];
+  const syncWos = !!(was && head.required_date && (was.required_date || null) !== head.required_date && linkedWos.length
+    && confirm('The required date has changed to ' + fmtDate(head.required_date) + '.\n\nUpdate the due date of this order\'s ' + linkedWos.length + ' works order' + (linkedWos.length === 1 ? '' : 's') + ' (and their sub works orders) and re-plan?'));
   $('sosave').disabled = true; sofmsg('Saving…');
   try {
     const r = soEdit ? await api('sales_order?select=id,order_no&id=eq.' + Number(soEdit), {method: 'PATCH', body: head}) : await api('sales_order?select=id,order_no', {method: 'POST', body: head});
@@ -1566,7 +1571,8 @@ async function saveSo(e) {
       if (lid && SOLO.some(o => o.sales_order_line_id === lid)) await api('sales_order_line_option?sales_order_line_id=eq.' + lid, {method: 'DELETE'});
       if (opts.length) await api('sales_order_line_option', {method: 'POST', body: opts.map(o => ({...o, sales_order_line_id: lineId}))}); }
     let made = 0; if (AUTO_WO && head.status !== 'DRAFT' && (SOS.find(x => x.code === head.status) || {}).is_open) made = await api('rpc/create_work_orders_for_order', {method: 'POST', body: {p_sales_order_id: id}}) || 0;
-    soEdit = null; await showSalesTab(); somsg('Saved ' + no + '.' + (made ? ' Raised works orders for ' + made + ' line' + (made === 1 ? '' : 's') + ' (with their sub works orders).' : ''), 'ok');
+    let synced = 0; if (syncWos) synced = await api('rpc/sync_order_due_dates', {method: 'POST', body: {p_sales_order_id: id}}) || 0;
+    soEdit = null; await showSalesTab(); somsg('Saved ' + no + '.' + (synced ? ' Moved ' + synced + ' works order' + (synced === 1 ? '' : 's') + ' to the new date and re-planned.' : '') + (made ? ' Raised works orders for ' + made + ' line' + (made === 1 ? '' : 's') + ' (with their sub works orders).' : ''), 'ok');
   } catch (err) { sofmsg('Could not save: ' + String(err.message || err).slice(0, 200), 'err'); }
   finally { $('sosave').disabled = false; }
 }
@@ -1610,6 +1616,7 @@ async function loadWos() {
     api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued,supply_work_order_id&order=work_order_id,line_no'),
     api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no'),
     api('wo_op_load?select=operation_id,day,hours&hours=gt.0&order=day').catch(() => [])]);
+  const fz = await api('planning_setting?select=value&code=eq.frozen_days').catch(() => null); FROZEN_N = fz && fz.length ? Number(fz[0].value) : 2;
   WOST = WOST || []; WOS = WOS || []; WOM = WOM || []; WOP = WOP || []; WOL = WOL || [];
 }
 const loadSoh = async () => { SOH = await api('stock_on_hand?select=product_id,location_id,qty,variant_id') || []; };
@@ -1638,7 +1645,9 @@ function showWo() {
 const opDate = (w, o, f = 'planned_date') => o[f];
 const lateEnd = w => !!w.planned_end && !!w.due_date && w.planned_end > w.due_date && woIsOpen(w);
 // Frozen days: today and the next working day. Auto planning never loads them.
-function frozenDays() { const d = new Date(); d.setHours(12, 0, 0, 0); const out = [isoDay(d)]; do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); out.push(isoDay(d)); return out; }
+// Frozen days: planning_setting frozen_days (0 = none; 2 = today + next working day), as remrp.first_open_day.
+let FROZEN_N = 2;
+function frozenDays() { if (!(FROZEN_N > 0)) return []; const d = new Date(); d.setHours(12, 0, 0, 0); const out = [isoDay(d)]; for (let i = 1; i < FROZEN_N; i++) { do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); out.push(isoDay(d)); } return out; }
 const lateStart = w => !!w.latest_start && ['PLAN', 'REL'].includes(w.status) && w.latest_start < isoDay(new Date());
 function renderWos() {
   const q = $('woq').value.trim().toLowerCase(), st = $('wostat').value, pf = $('woproc').value;
