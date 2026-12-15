@@ -136,7 +136,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 <body>
 <header>
   <h1>remrp</h1>
-  <nav aria-label="Main menu"><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#sales" id="tab-sales" aria-haspopup="true">Sales ▾</a><span class="ddm" role="menu"><a href="#sales" data-ssub="sales" role="menuitem">Sales orders</a><a href="#sales-month" data-ssub="sales-month" role="menuitem">Monthly sales</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><span class="dd"><a href="#purchase" id="tab-purchase" aria-haspopup="true">Purchasing ▾</a><span class="ddm" role="menu"><a href="#purchase" data-psub="purchase" role="menuitem">Purchase orders</a><a href="#purchase-buy" data-psub="purchase-buy" role="menuitem">Buying</a><a href="#purchase-fc" data-psub="purchase-fc" role="menuitem">FG forecast</a><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a></span></span><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
+  <nav aria-label="Main menu"><a href="#dash" id="tab-dash">Dashboard</a><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#sales" id="tab-sales" aria-haspopup="true">Sales ▾</a><span class="ddm" role="menu"><a href="#sales" data-ssub="sales" role="menuitem">Sales orders</a><a href="#sales-month" data-ssub="sales-month" role="menuitem">Monthly sales</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><span class="dd"><a href="#purchase" id="tab-purchase" aria-haspopup="true">Purchasing ▾</a><span class="ddm" role="menu"><a href="#purchase" data-psub="purchase" role="menuitem">Purchase orders</a><a href="#purchase-buy" data-psub="purchase-buy" role="menuitem">Buying</a><a href="#purchase-fc" data-psub="purchase-fc" role="menuitem">FG forecast</a><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a></span></span><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
   <span id="conn">Connecting to Supabase…</span>
 </header>
 <main>
@@ -222,6 +222,10 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <tbody id="rows"><tr><td colspan="13" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
+  </section>
+  <section id="v-dash" hidden>
+    <h2>Dashboard</h2>
+    <p class="hint">Coming soon.</p>
   </section>
   <section id="v-sup" hidden>
     <div class="reg" id="v-suplist">
@@ -853,7 +857,7 @@ $('f').addEventListener('submit', save);
 $('flist').addEventListener('click', () => { adding = false; reset(); say(''); show(); });
 $('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('description').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
-const TABS = {edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales', purchase: 'Purchasing', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
+const TABS = {dash: 'Dashboard', edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales', purchase: 'Purchasing', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
 const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' || h === 'works-avail' ? 'works' : h === 'purchase-buy' || h === 'purchase-fc' ? 'purchase' : h === 'sales-month' ? 'sales' : h in TABS ? h : 'edit'; };
 function show() {
@@ -866,6 +870,7 @@ function show() {
   $('v-bomedit').hidden = !(t === 'bom' && bomEdit);
   if (t === 'bom' && !bomEdit && C.url && items.length + 1) showBomTab();
   $('v-list').hidden = !(t === 'edit' && editId == null && !adding);
+  $('v-dash').hidden = t !== 'dash';
   $('v-sup').hidden = t !== 'suppliers';
   $('v-cus').hidden = t !== 'customers';
   $('v-sales').hidden = t !== 'sales';
