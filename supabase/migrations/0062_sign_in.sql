@@ -1,4 +1,4 @@
--- remrp: require sign-in. Run once in the rem project (sales-forecast), after the remrp schema has been copied there.
+-- remrp: require sign-in. Run once in the rem project (rem-apps), after the remrp schema has been copied there.
 -- Everything the public (anon) role could do moves to signed-in people on the access list (rem_forecast.app_user).
 -- Touches only the remrp schema. Do NOT run on burwain: the old page has no sign-in and would stop working.
 

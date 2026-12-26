@@ -10,7 +10,7 @@ Knowledge, system design and early experiments for a replacement ERP for a salon
 - `docs/config.js`: Supabase URL, public key and schema
 - `supabase/migrations/0001_product_tables.sql`, `0002_field_rules.sql` … `0008_bom_uom_and_save.sql`: tables, rules and access for a fresh Supabase project (for later)
 
-The page uses the `remrp` schema in the sales-forecast Supabase project (organisation rem). That schema must be listed under Exposed schemas in the project's Data API settings.
+The page uses the `remrp` schema in the rem-apps Supabase project (organisation rem). That schema must be listed under Exposed schemas in the project's Data API settings.
 
 ### Field rules
 
