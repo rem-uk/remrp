@@ -4,13 +4,13 @@ Knowledge, system design and early experiments for a replacement ERP for a salon
 
 ## Stock items page (experimental)
 
-`docs/` is a single-page stock item input screen, served by GitHub Pages. It talks straight to a Supabase project through its REST API with the project's public (anon) key. There are no user logins: anyone with the link can view, add and edit stock items.
+`docs/` is a single-page stock item input screen, served by GitHub Pages. It talks straight to a Supabase project through its REST API after the user signs in with an emailed link. Only emails in `rem_forecast.app_user` (the access list shared with the sales forecast app) can read or change anything; the database enforces this.
 
 - `docs/index.html`: the page
 - `docs/config.js`: Supabase URL, public key and schema
 - `supabase/migrations/0001_product_tables.sql`, `0002_field_rules.sql` … `0008_bom_uom_and_save.sql`: tables, rules and access for a fresh Supabase project (for later)
 
-For now the page uses the `remrp` schema in an existing Supabase project. That schema must be listed under Exposed schemas in the project's Data API settings.
+The page uses the `remrp` schema in the sales-forecast Supabase project (organisation rem). That schema must be listed under Exposed schemas in the project's Data API settings.
 
 ### Field rules
 
@@ -24,7 +24,7 @@ Which fields each type uses is held as data in the `field_rule` table, not in co
 - FG and SA: cost price is always empty.
 - Supplier and supplier part no. are only for RM.
 - The input screen only shows the fields that apply to the chosen type.
-- The public key can read everything and add or edit products. It cannot delete products or change lookup tables.
+- Nothing can be read or changed without signing in as someone on the access list (`0062_sign_in.sql`).
 
 ### BOM
 
