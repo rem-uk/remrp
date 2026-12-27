@@ -78,12 +78,18 @@ td.seq{color:var(--mute)}
 fieldset.block{display:block}
 table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none}table.blines td{vertical-align:middle}table.blines input{max-width:130px;min-height:40px}table.blines .dseq,table.blines .dwait{max-width:5.5em}table.blines .delap{width:22px;height:22px;min-height:0}
 .fe-wrap .fl-in{align-items:flex-end}.fe-wrap{border:1px solid var(--line);border-radius:6px;background:var(--plane);min-height:80px}
-.fe-box{display:inline-flex;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:13px;line-height:1.3;max-width:24em}
-.fe-step{border-radius:14px;border-width:1.5px}.fe-item{border:2px solid currentColor;border-radius:6px}.fe-made{border-style:dashed}
+.fe-box{--fe-w:290px;display:inline-flex;flex-direction:column;gap:4px;width:var(--fe-w);box-sizing:border-box;padding:8px 10px 8px 16px;position:relative;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:13px;line-height:1.3}
+.fe-box::before{display:block;font-size:10px;font-weight:700;letter-spacing:.08em}
+.fe-box::after{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:4px 0 0 4px}
+.fe-step{background:light-dark(#eaf1fb,#1d2a3d);border-color:light-dark(#9dbbe6,#3b5b8c);border-radius:18px}.fe-step::before{content:'⏱ PROCESS';color:light-dark(#1f4f99,#9dc1ff)}.fe-step::after{background:#2f6fd0;border-radius:18px 0 0 18px}
+.fe-mat:not(.fe-made){background:light-dark(#f6f4ef,#2a2721);border-color:light-dark(#cfc8b8,#5a5242)}.fe-mat:not(.fe-made)::before{content:'▢ RAW MATERIAL';color:light-dark(#6b5d3e,#d6c49a)}.fe-mat:not(.fe-made)::after{background:#a8946a}
+.fe-made{background:light-dark(#e9f5ec,#1c2e22);border-color:light-dark(#87c299,#3f7a52);box-shadow:3px 3px 0 light-dark(#87c299,#3f7a52)}.fe-made::before{content:'◆ MADE ITEM';color:light-dark(#1d6b35,#8fd6a0)}.fe-made::after{background:#2e8b4b}
+.fe-item:not(.fe-made){border:2px solid var(--ink)}.fe-item:not(.fe-made)::before{content:'■ ITEM THIS BOM MAKES'}.fe-item:not(.fe-made)::after{background:var(--ink)}
+.fe-box .tag{display:none}
 .fe-box[draggable=true]{cursor:grab}.fe-dragging{opacity:.4}.fe-over{outline:3px solid var(--acc);outline-offset:2px}.fe-target{box-shadow:0 0 0 3px var(--acc)}
 .fe-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.fe-row label{flex-direction:row;align-items:center;gap:4px;font-size:12px;margin:0}
 .fe-box input[type=number]{width:5.2em;min-height:28px;padding:2px 4px;text-align:right;font-size:13px}.fe-box select{min-height:28px;padding:2px 4px;font-size:13px;width:auto;max-width:14em}
-.fe-ck input{width:16px;height:16px;min-height:0}.fe-no{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700}
+.fe-ck input{width:16px;height:16px;min-height:0}.fe-no{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;background:#2f6fd0;color:#fff;font-size:11px;font-weight:700}
 .fe-act{display:flex;flex-wrap:wrap;gap:4px}.fe-box button.sm{min-height:0;padding:1px 7px;font-size:12px}.fe-d,.fe-u,.fe-note{color:var(--mute)}.fe-note{font-size:11px}
 .fe-add{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:6px}.fe-add[hidden]{display:none}.fe-addh{display:flex;gap:10px;align-items:center}.fe-add .addline{margin-top:8px}
 .addline{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:14px}.addline>label:nth-child(1){flex:0 1 180px}#bpickwrap,#bprocwrap{flex:1 1 240px}.addline>label:nth-child(4){flex:0 1 130px}.addline button{flex:0 0 auto}
@@ -2483,6 +2489,14 @@ function chainIfNeeded(ls) {
   const have = new Set(ps.map(p => p.step_no)); for (const l of ls) { if (l.feeds_step != null && !have.has(l.feeds_step)) l.feeds_step = null; if (l.feeds_step === undefined) l.feeds_step = null; }
   return ls;
 }
+// Step numbers as people read the flow: 1 = a first process, counting towards the item (steps side by side keep line order).
+function flowPos(ls) {
+  const steps = ls.filter(l => l.process_id), d = new Map();
+  const depth = (s, n = 0) => { if (d.has(s.step_no)) return d.get(s.step_no); d.set(s.step_no, 0);
+    const v = n > 50 ? 0 : Math.max(-1, ...steps.filter(x => x.feeds_step === s.step_no).map(x => depth(x, n + 1))) + 1; d.set(s.step_no, v); return v; };
+  const order = steps.slice().sort((a, b) => depth(a) - depth(b) || steps.indexOf(a) - steps.indexOf(b));
+  return new Map(order.map((s, i) => [s.step_no, i + 1]));
+}
 const nextStep = ls => ls.reduce((m, l) => Math.max(m, l.step_no || 0), 0) + 1;
 // Steps feeding `to` (null = the item) and materials going into it.
 const stepsInto = (ls, to) => ls.filter(l => l.process_id && (l.feeds_step ?? null) === to);
@@ -2699,7 +2713,7 @@ let feTarget = {k: 'root', step: null}, feClosed = new Set(), feDrag = null;
 const lineKind = d => d.process_id ? 'PROCESS' : d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code;
 const feLines = k => { if (!(k in DR)) DR[k] = k[0] !== 'n' && k !== 'root' ? chainIfNeeded(bomOf(Number(k)).map(drLine)) : []; return DR[k]; };
 const setLines = (k, arr) => { const ls = feLines(k); ls.splice(0, ls.length, ...arr); };
-const stepName = (k, n) => { const st = feLines(k).find(l => l.process_id && l.step_no === n); return st ? 'step ' + n + ' (' + ((procById(st.process_id) || {}).process || 'process') + ')' : ''; };
+const stepName = (k, n) => { const st = feLines(k).find(l => l.process_id && l.step_no === n); return st ? 'step ' + flowPos(feLines(k)).get(n) + ' (' + ((procById(st.process_id) || {}).process || 'process') + ')' : ''; };
 const procOpts = sel => procs.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.process)}</option>`).join('');
 const keyUom = k => k === 'root' ? idOrNull($('buom').value) : k[0] === 'n' ? (findNew(k) || {}).product_uom_id : (byId(Number(k)) || {}).product_uom_id;
 const keyBatch = k => k === 'root' ? (parentCode() === 'MI' && Number($('bbatch').value) > 0 ? Number($('bbatch').value) : 1) : k[0] === 'n' ? (Number((findNew(k) || {}).batch_qty) > 0 ? Number(findNew(k).batch_qty) : 1) : batchOf(byId(Number(k)));
@@ -2713,9 +2727,9 @@ function renderDraft() {
     return [...stepsInto(ls, to).map(st => stepNode(k, st, path)), ...matsInto(ls, to).map(d => matNode(k, d, path))];
   }
   function stepNode(k, st, path) {
-    const i = feLines(k).indexOf(st), bq = keyBatch(k);
+    const i = feLines(k).indexOf(st), bq = keyBatch(k), pos = flowPos(feLines(k)).get(st.step_no);
     const box = `<div class="fe-box fe-step" draggable="true" data-k="${esc(k)}" data-i="${i}" data-step="${esc(st.step_no)}">
-      <div class="fe-row"><span class="fe-no">${esc(st.step_no)}</span><select class="fe-proc" aria-label="Process">${procOpts(st.process_id)}</select></div>
+      <div class="fe-row"><span class="fe-no" title="Step ${esc(pos)} of this item, counting from the first process">${esc(pos)}</span><select class="fe-proc" aria-label="Process">${procOpts(st.process_id)}</select></div>
       <div class="fe-row"><label>Hours${bq > 1 ? ' / batch' : ''} <input class="fe-h" type="number" min="0" step="0.05" inputmode="decimal" value="${esc(st.qty)}"></label>
       <label title="Time buffer after this process before the next step (8 h = one working day)">Buffer h <input class="fe-w" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(st.wait_hours || '')}"></label>
       <label class="fe-ck" title="Hours that run on their own, e.g. curing: they take time but no capacity"><input class="fe-el" type="checkbox"${st.elapsed ? ' checked' : ''}> Elapsed</label></div>
@@ -2761,7 +2775,7 @@ function feAddStep(k, feeds, before) { // new step feeding `feeds`; with before 
   if (before) for (const l of ls) if (l.process_id && (l.feeds_step ?? null) === feeds) l.feeds_step = n;
   ls.push({process_id: pr.id, qty: 1, step_no: n, feeds_step: feeds, wait_hours: 0, elapsed: false}); renderDraft();
   const sel = document.querySelector(`#fedit .fe-step[data-k="${CSS.escape(k)}"][data-step="${n}"] .fe-proc`); if (sel) sel.focus();
-  bmsg('Added step ' + n + '. Pick its process and hours.', 'ok');
+  bmsg('Added ' + stepName(k, n) + '. Pick its process and hours.', 'ok');
 }
 function feRemove(k, i) {
   const ls = feLines(k), d = ls[i]; if (!d) return;
@@ -2781,7 +2795,7 @@ function feGiveCode(k, i) {
   const np = {product_type_id: mi.id, sku: null, description: desc, product_uom_id: uom, product_group_id: null, tracked: true, product_status_id: (L.status.find(x => x.code === '1') || {}).id};
   DR[nk] = moved.map(l => l === st ? {...l, feeds_step: null} : {...l});
   setLines(k, [...rest, {new_product: np, key: nk, qty: 1, feeds_step: feeds}]);
-  renderDraft(); bmsg('Step ' + st.step_no + ' now makes ' + desc + '. It gets its code when you save.', 'ok');
+  renderDraft(); bmsg('That step now makes ' + desc + '. It gets its code when you save.', 'ok');
 }
 // Fold a made item into this one: its steps and materials join this flow (qty scaled), and it stops being used here.
 function feFold(k, i) {
