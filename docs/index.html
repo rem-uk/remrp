@@ -87,6 +87,10 @@ table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none
 .fe-made{background:light-dark(#e9f5ec,#1c2e22);border-color:light-dark(#87c299,#3f7a52);box-shadow:3px 3px 0 light-dark(#87c299,#3f7a52)}.fe-made::before{content:'◆ MADE ITEM';color:light-dark(#1d6b35,#8fd6a0)}.fe-made::after{background:#2e8b4b}
 .fe-item:not(.fe-made){border:2px solid var(--ink)}.fe-item:not(.fe-made)::before{content:'■ ITEM THIS BOM MAKES'}.fe-item:not(.fe-made)::after{background:var(--ink)}
 .fe-box .tag{display:none}
+.fe-grp.fe-grp::before{content:'▢ RAW MATERIALS'}.fe-grp.fe-opt.fe-opt::before{content:'◇ OPTIONS · chosen on the order'}
+.fe-gh{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}.fe-gh span{flex:1}
+.fe-li{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid light-dark(#e4dfd3,#3d382e);cursor:grab;min-height:22px}.fe-li .fe-d{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.fe-li .fe-qt{white-space:nowrap;font-size:12px}.fe-open .fe-li input[type=number]{width:4.6em;min-height:24px}.fe-li .fe-u{font-size:11px;min-width:2.5em}.fe-li.fe-dragging{opacity:.4}
 .fe-box[draggable=true]{cursor:grab}.fe-dragging{opacity:.4}.fe-over{outline:3px solid var(--acc);outline-offset:2px}.fe-target{box-shadow:0 0 0 3px var(--acc)}
 .fe-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.fe-row label{flex-direction:row;align-items:center;gap:4px;font-size:12px;margin:0}
 .fe-box input[type=number]{width:5.2em;min-height:28px;padding:2px 4px;text-align:right;font-size:13px}.fe-box select{min-height:28px;padding:2px 4px;font-size:13px;width:auto;max-width:14em}
@@ -2743,6 +2747,7 @@ const stepName = (k, n) => { const st = feLines(k).find(l => l.process_id && l.s
 const procOpts = sel => procs.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.process)}</option>`).join('');
 const keyUom = k => k === 'root' ? idOrNull($('buom').value) : k[0] === 'n' ? (findNew(k) || {}).product_uom_id : (byId(Number(k)) || {}).product_uom_id;
 const keyBatch = k => k === 'root' ? (parentCode() === 'MI' && Number($('bbatch').value) > 0 ? Number($('bbatch').value) : 1) : k[0] === 'n' ? (Number((findNew(k) || {}).batch_qty) > 0 ? Number(findNew(k).batch_qty) : 1) : batchOf(byId(Number(k)));
+const feOpenGrp = new Set();
 function renderDraft() {
   const used = new Map(); for (const l of bomLines) if (l.component_product_id) used.set(l.component_product_id, (used.get(l.component_product_id) || new Set()).add(l.parent_product_id));
   const inTree = new Set(Object.keys(DR).filter(k => /^\d+$/.test(k)).map(Number)); if (bomEdit && bomEdit.fgId) inTree.add(bomEdit.fgId);
@@ -2750,7 +2755,19 @@ function renderDraft() {
   const btn = (cls, label, extra = '') => `<button type="button" class="sm ${cls}"${extra}>${esc(label)}</button>`;
   function inputs(k, to, path) {
     const ls = feLines(k);
-    return [...stepsInto(ls, to).map(st => stepNode(k, st, path)), ...matsInto(ls, to).map(d => matNode(k, d, path))];
+    const ms = matsInto(ls, to), plain = d => { const ck = lineKey(d), t = d.new_product ? (L.type.find(x => x.id === d.new_product.product_type_id) || {}).code : lineLabel(d).type; return !(ck && canBom(t) && !path.includes(ck)); };
+    const isO = d => !d.new_product && lineLabel(d).type === 'OPT', rm = ms.filter(d => plain(d) && !isO(d)), op = ms.filter(d => plain(d) && isO(d));
+    return [...stepsInto(ls, to).map(st => stepNode(k, st, path)), ...ms.filter(d => !plain(d)).map(d => matNode(k, d, path)), ...(rm.length ? [grpNode(k, to, rm, false)] : []), ...(op.length ? [grpNode(k, to, op, true)] : [])];
+  }
+  // All the raw materials (or options) going into one step, in one box: a compact list, Edit opens qty and remove.
+  function grpNode(k, to, ds, opt) {
+    const gk = k + ':' + (to ?? '') + ':' + (opt ? 'o' : 'm'), open = feOpenGrp.has(gk), ls = feLines(k);
+    const rows = ds.map(d => { const i = ls.indexOf(d), lb = d.new_product ? {name: 'New', desc: d.new_product.description, unit: ''} : lineLabel(d);
+      return `<div class="fe-li" draggable="true" data-k="${esc(k)}" data-i="${i}" title="Drag onto another step to move it"><b>${esc(lb.name)}</b><span class="fe-d">${esc(lb.desc)}</span>`
+        + (open ? `<input class="fe-q" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(d.qty)}" aria-label="Qty"><span class="fe-u">${esc(lb.unit || '')}</span>${btn('fe-rm', '×', ' title="Remove"')}`
+               : `<span class="fe-qt">${esc(fmtQty(d.qty))} ${esc(lb.unit || '')}</span>`) + '</div>'; }).join('');
+    return flNode([], `<div class="fe-box fe-mat fe-grp${opt ? ' fe-opt' : ''}${open ? ' fe-open' : ''}" data-k="${esc(k)}" data-step="${to ?? ''}" data-grp="${esc(gk)}">
+      <div class="fe-gh"><span>${ds.length} ${opt ? 'option' : 'material'}${ds.length === 1 ? '' : 's'}</span>${btn('fe-gtog', open ? 'Done' : 'Edit')}${btn('fe-addin', '+ add')}</div>${rows}</div>`);
   }
   function stepNode(k, st, path) {
     const i = feLines(k).indexOf(st), bq = keyBatch(k), pos = feStage(k, st.step_no);
@@ -2999,7 +3016,8 @@ $('bqty').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventD
 $('bpick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('bqty').focus(); $('bqty').select(); } });
 $('fedit').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const box = b.closest('.fe-box'), k = box.dataset.k, i = Number(box.dataset.i), ls = feLines(k), d = ls[i], r = feRef(box);
+  const box = b.closest('.fe-li, .fe-box'), k = box.dataset.k, i = Number(box.dataset.i), ls = feLines(k), d = ls[i], r = feRef(box);
+  if (b.classList.contains('fe-gtog')) { const g = box.dataset.grp; if (feOpenGrp.has(g)) feOpenGrp.delete(g); else feOpenGrp.add(g); return renderDraft(); }
   const step = box.dataset.step === '' ? null : box.dataset.step != null ? Number(box.dataset.step) : null;
   if (b.classList.contains('fe-rm') && box.dataset.pk != null) return feRemove(r.k, r.i);
   if (b.classList.contains('fe-fold')) return feFold(r.k, r.i);
@@ -3012,12 +3030,12 @@ $('fedit').addEventListener('click', e => {
 });
 // The BOM line a box stands for: a nested made item's box stands for its line in the parent BOM.
 const feRef = box => box.dataset.pk != null ? {k: box.dataset.pk, i: Number(box.dataset.pi)} : {k: box.dataset.k, i: Number(box.dataset.i)};
-$('fedit').addEventListener('change', e => { const box = e.target.closest('.fe-box'); if (!box) return; const r = feRef(box), d = (DR[r.k] || [])[r.i]; if (!d) return;
+$('fedit').addEventListener('change', e => { const box = e.target.closest('.fe-li, .fe-box'); if (!box) return; const r = feRef(box), d = (DR[r.k] || [])[r.i]; if (!d) return;
   if (e.target.matches('.fe-q, .fe-h')) d.qty = Number(e.target.value);
   if (e.target.matches('.fe-w')) d.wait_hours = Number(e.target.value || 0);
   if (e.target.matches('.fe-el')) d.elapsed = e.target.checked;
   if (e.target.matches('.fe-proc')) d.process_id = Number(e.target.value); });
-$('fedit').addEventListener('dragstart', e => { const box = e.target.closest && e.target.closest('.fe-box[draggable=true]'); if (!box || /^(INPUT|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+$('fedit').addEventListener('dragstart', e => { const box = e.target.closest && e.target.closest('.fe-li[draggable=true], .fe-box[draggable=true]'); if (!box || /^(INPUT|SELECT|BUTTON)$/.test(e.target.tagName)) return;
   feDrag = feRef(box); e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'step'); box.classList.add('fe-dragging'); });
 $('fedit').addEventListener('dragend', () => { feDrag = null; document.querySelectorAll('#fedit .fe-dragging, #fedit .fe-over').forEach(x => x.classList.remove('fe-dragging', 'fe-over')); });
 const feDropBox = e => e.target.closest && e.target.closest('.fe-step, .fe-item');
