@@ -22,6 +22,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotes
 header{padding:16px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-bottom:1px solid var(--line)}
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:600}
 #conn{font-size:14px;color:var(--mute)}
+#who{font-size:14px;color:var(--mute);margin-left:auto}
+#signin{max-width:440px;padding:32px max(4vw,16px)}#signin h2{margin:0 0 8px}#signin label{display:block;margin:12px 0}#signin input{display:block;width:100%}
+body.signedout main,body.signedout header nav,body.signedout #conn{display:none}
 main{max-width:1100px}
 main:has(#v-list:not([hidden])),main:has(#v-wolist:not([hidden])){max-width:none}
 td.desc{min-width:180px}td.notes{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}td.nw{white-space:nowrap}
@@ -133,12 +136,22 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
+<body class="signedout">
 <header>
   <h1>remrp</h1>
   <nav aria-label="Main menu"><a href="#dash" id="tab-dash">Dashboard</a><span class="dd"><a href="#edit" aria-haspopup="true">Product ▾</a><span class="ddm" role="menu"><a href="#edit" id="tab-edit" role="menuitem">Raw materials</a><a href="#bom" id="tab-bom" role="menuitem">BOMs</a><a href="#stock" id="tab-stock" role="menuitem">Transactions</a></span></span><span class="dd"><a href="#sales" id="tab-sales" aria-haspopup="true">Sales ▾</a><span class="ddm" role="menu"><a href="#sales" data-ssub="sales" role="menuitem">Sales orders</a><a href="#sales-month" data-ssub="sales-month" role="menuitem">Monthly sales</a><a href="#customers" id="tab-customers" role="menuitem">Customers</a></span></span><span class="dd"><a href="#purchase" id="tab-purchase" aria-haspopup="true">Purchasing ▾</a><span class="ddm" role="menu"><a href="#purchase" data-psub="purchase" role="menuitem">Purchase orders</a><a href="#purchase-buy" data-psub="purchase-buy" role="menuitem">Buying</a><a href="#purchase-fc" data-psub="purchase-fc" role="menuitem">FG forecast</a><a href="#suppliers" id="tab-suppliers" role="menuitem">Suppliers</a></span></span><span class="dd"><a href="#works" id="tab-works" aria-haspopup="true">Works orders ▾</a><span class="ddm" role="menu"><a href="#works" data-sub="works" role="menuitem">Works orders</a><a href="#works-proc" data-sub="works-proc" role="menuitem">Processes</a><a href="#works-mat" data-sub="works-mat" role="menuitem">Materials</a><a href="#works-avail" data-sub="works-avail" role="menuitem">Availability</a></span></span><a href="#setup" id="tab-setup">Setup</a></nav>
-  <span id="conn">Connecting to Supabase…</span>
+  <span id="conn">Connecting…</span>
+  <span id="who" hidden><span id="whomail"></span> <button type="button" class="sm" id="signout">Sign out</button></span>
 </header>
+<section id="signin" aria-labelledby="sititle" hidden>
+  <h2 id="sititle">Sign in</h2>
+  <form id="siform">
+    <p>Enter your email and we’ll send you a sign-in link. It works for people on the REM access list.</p>
+    <label>Email <input type="email" id="siemail" autocomplete="email" required></label>
+    <button type="submit" class="go" id="sisend">Email me a sign-in link</button>
+  </form>
+  <p id="simsg" role="status" aria-live="polite"></p>
+</section>
 <main>
   <section class="card" id="v-form" aria-labelledby="ftitle">
     <div class="sonav"><h2 id="ftitle">New stock item</h2><span class="sonavb"><button type="button" class="sm" id="flist" title="Back to the list">← List</button></span></div>
@@ -692,17 +705,55 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const C = window.REMRP_CONFIG || {};
 let L = {type:[],status:[],group:[],uom:[]}, items = [], editId = null;
 
-// Supabase REST (PostgREST) with the project's public key. No user logins.
-async function api(path, opts = {}) {
+// Sign-in: an emailed link (Supabase Auth). Only emails on the access list can use the data; the database enforces it.
+// Every api() call waits for SIGNED_IN, so nothing loads until someone who is on the list has signed in.
+let sb = null, signedInOk;
+const SIGNED_IN = new Promise(ok => { signedInOk = ok; });
+const siSay = text => { $('simsg').textContent = text; };
+async function rest(path, opts = {}) {
   const sch = C.schema || 'public';
   const h = {apikey: C.anonKey, 'Accept-Profile': sch, 'Content-Profile': sch};
-  if (/^eyJ/.test(C.anonKey)) h.Authorization = 'Bearer ' + C.anonKey; // legacy JWT anon key
+  const {data: {session}} = await sb.auth.getSession(); // refreshes the token when it has run out
+  if (!session) throw new Error('You are signed out. Reload the page to sign in again.');
+  h.Authorization = 'Bearer ' + session.access_token;
   if (opts.body) { h['Content-Type'] = 'application/json'; h.Prefer = (opts.prefer ? opts.prefer + ',' : '') + 'return=representation'; }
   const r = await fetch(C.url.replace(/\/$/, '') + '/rest/v1/' + path, {method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined});
   const txt = await r.text(); let data = null; try { data = txt ? JSON.parse(txt) : null; } catch {}
   if (!r.ok) throw new Error((data && (data.message || data.hint)) || ('HTTP ' + r.status));
   return data;
 }
+async function api(path, opts) { await SIGNED_IN; return rest(path, opts); }
+async function startAuth() {
+  const {createClient} = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  sb = createClient(C.url, C.anonKey);
+  const {data: {session}, error} = await sb.auth.getSession();
+  if (error) siSay('Couldn’t sign you in: ' + error.message);
+  if (!session) { $('signin').hidden = false; $('siemail').focus(); }
+  let checking = false, entered = false;
+  const enter = async user => {
+    if (checking || entered) return; checking = true;
+    $('whomail').textContent = user.email; $('who').hidden = false;
+    try {
+      if (await rest('rpc/is_app_user', {method: 'POST', body: {}}) !== true) {
+        $('signin').hidden = false; $('siform').hidden = true;
+        siSay('You’re signed in as ' + user.email + ', but that email isn’t on the REM access list. Ask James to add it, then reload this page.'); return; }
+      entered = true; $('signin').hidden = true; document.body.classList.remove('signedout'); signedInOk();
+    } catch (err) { $('signin').hidden = false; siSay('Couldn’t check your access: ' + err.message + ' Reload the page to try again.'); }
+    finally { checking = false; }
+  };
+  // Supabase asks for no further Supabase calls inside this callback, so the work is put off with setTimeout.
+  sb.auth.onAuthStateChange((event, s) => setTimeout(() => {
+    if (event === 'SIGNED_OUT') location.reload(); else if (s) enter(s.user); }, 0));
+  if (session) enter(session.user);
+}
+$('siform').addEventListener('submit', async e => {
+  e.preventDefault(); if (!sb) return; $('sisend').disabled = true; siSay('Sending…');
+  try {
+    const {error} = await sb.auth.signInWithOtp({email: $('siemail').value.trim().toLowerCase(), options: {emailRedirectTo: location.origin + location.pathname}});
+    siSay(error ? 'Couldn’t send the link: ' + error.message : 'Check your inbox for the sign-in link and open it in this browser.');
+  } finally { $('sisend').disabled = false; }
+});
+$('signout').addEventListener('click', () => sb && sb.auth.signOut({scope: 'local'}));
 const numOrNull = (v, whole) => { const s = String(v ?? '').trim(); if (s === '') return null; const n = Number(s);
   if (!Number.isFinite(n) || n < 0) throw new Error('Numbers must be zero or more.'); if (whole && !Number.isInteger(n)) throw new Error('Lead time must be whole days.'); return n; };
 // Product codes: 6 digits, first digit set per type (product_type.sku_prefix). New codes are given by the database on save.
@@ -2805,6 +2856,7 @@ $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr =
 
 (async () => {
   if (!C.url || !C.anonKey) { $('conn').textContent = 'Not configured: set the Supabase URL and public key in config.js.'; $('rows').innerHTML = '<tr><td colspan="13" class="empty">Not connected.</td></tr>'; return; }
+  startAuth().catch(err => { $('signin').hidden = false; siSay('Couldn’t start sign-in: ' + err.message + ' Reload the page to try again.'); });
   try {
     await loadLookups(); await loadItems();
     $('conn').textContent = 'Live: ' + (C.label || 'Supabase');
