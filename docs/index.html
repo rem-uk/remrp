@@ -175,7 +175,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <p class="hint" id="typehint">Choose a type to see the fields that apply to it.</p>
       <fieldset class="block" id="pvfs" hidden>
         <legend>Variants</legend>
-        <p class="hint">This item is an option code. Any FG whose BOM holds it, at any level, asks for one of these variants on its sales order lines. Each variant replaces this item with a real RM, SA or MI and can carry a surcharge. The option code's cost is the cost of its default variant (lowest order).</p>
+        <p class="hint">This item is an option code. Any FG whose BOM holds it, at any level, asks for one of these variants on its sales order lines. Each variant replaces this item with a real RM or made item and can carry a surcharge. The option code's cost is the cost of its default variant (lowest order).</p>
         <div class="tools pvtools"><label>Label on sales order <input id="pvlabel" maxlength="60"></label><label>Order <input id="pvsort" type="number" step="1"></label><label>Active <select id="pvact"></select></label><button type="button" id="pvsave">Save label</button></div>
         <p class="count"><span id="pvinfo"></span> <span id="pvmsg" role="status" aria-live="polite"></span></p>
           <div class="scroll"><table class="stack proc setup">
@@ -222,7 +222,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
   </section>
   <section class="reg" id="v-list" aria-labelledby="rtitle" hidden>
     <div class="bhead"><h2 id="rtitle">Stock list</h2><button type="button" id="newitem" class="primary">New item</button></div>
-    <p class="sub">Click an item to edit it. Finished goods, sub assemblies and manufactured items are created and edited on the BOMs tab.</p>
+    <p class="sub">Click an item to edit it. Finished goods and made items are created and edited on the BOMs tab.</p>
     <div class="tools">
       <input id="q" type="search" placeholder="Search SKU, description or supplier" aria-label="Search">
       <select id="ftype" aria-label="Filter by type"><option value="">All types</option></select>
@@ -416,7 +416,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
   <section id="v-wo" hidden>
     <div class="reg" id="v-wolist">
       <div class="bhead"><h2>Works orders</h2><button type="button" class="primary" id="wonew">New works order</button></div>
-      <p class="sub">Works orders for sales orders. Each one makes one item from its own BOM level; its sub assembly and made item works orders open from it (or tick Show sub and stock works orders). Click a works order to issue materials, book hours and book completions.</p>
+      <p class="sub">Works orders for sales orders. Each one makes one item from its own BOM level; its made item works orders open from it (or tick Show sub and stock works orders). Click a works order to issue materials, book hours and book completions.</p>
       <div class="tools"><input id="woq" type="search" placeholder="Search WO no., SKU, description or sales order" aria-label="Search works orders"><select id="wostat" aria-label="Status"></select><select id="woproc" aria-label="Process"><option value="">All processes</option></select><label class="showoff"><input type="checkbox" id="woall"> Show sub and stock works orders</label></div>
       <div class="count"><span id="wocount"></span><span id="womsg" role="status" aria-live="polite"></span></div>
       <div class="scroll"><table class="stack">
@@ -456,7 +456,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
     </div>
     <div class="card" id="v-wonew" hidden>
       <h2>New works order</h2>
-      <p class="sub">Choose a made item (MI, SA or FG with a BOM). The works order copies that item's own BOM level. The number is given when you save.</p>
+      <p class="sub">Choose a made item (MI or FG with a BOM). The works order copies that item's own BOM level. The number is given when you save.</p>
       <form id="wonf" novalidate>
         <fieldset>
           <legend>Works order</legend>
@@ -488,7 +488,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <div class="actions"><button class="primary" type="submit" id="wvsave">Save details</button><button type="button" id="wvdel">Delete works order</button></div>
       </form>
       <h3 class="wosub">Materials</h3>
-      <div class="tools"><label class="showoff" title="Raw materials. Sub assemblies and made items are issued from where their completions are booked in (e.g. WIP).">Issue from <select id="wvissloc"></select></label></div>
+      <div class="tools"><label class="showoff" title="Raw materials. Made items are issued from where their completions are booked in (e.g. WIP).">Issue from <select id="wvissloc"></select></label></div>
       <div class="scroll"><table class="stack wo">
         <thead><tr><th class="n">#</th><th>Item</th><th>Description</th><th>Type</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Issue now</th><th>Sub works order</th></tr></thead>
         <tbody id="wvmat"></tbody>
@@ -625,7 +625,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <p class="sub">Items that have a BOM (finished goods, sub assemblies and manufactured items). Click a BOM to view it.</p>
       <div class="tools">
         <input id="bq" type="search" placeholder="Search SKU or description" aria-label="Search BOMs">
-        <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="SA">Sub assemblies</option><option value="MI">Manufactured items</option></select>
+        <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="MI">Made items</option></select>
         <select id="bfgroup" aria-label="Filter by sales group"><option value="">All sales groups</option></select>
         <label class="showoff"><input type="checkbox" id="binact"> Show inactive</label>
       </div>
@@ -798,7 +798,7 @@ async function loadLookups() {
     api('product_status?select=id,code,description&order=code.desc'), api('product_group?select=*&order=code').then(r => (r || []).sort((a, b) => (a.sort_order ?? 100) - (b.sort_order ?? 100) || String(a.code).localeCompare(String(b.code)))),
     api('product_uom?select=id,code,description&order=code'),
     api('field_rule?select=type_code,field_name,mode,label&table_name=eq.' + RULE_TABLE), api('bom_rule?select=parent_type_code').catch(() => [])]);
-  BOM_MADE = new Set((brp || []).map(r => r.parent_type_code)); // types that own a BOM (FG, SA, MI) are created and edited on the BOM screen
+  BOM_MADE = new Set((brp || []).map(r => r.parent_type_code)); // types that own a BOM (FG, MI) are created and edited on the BOM screen
   RULES = (rules || []).filter(r => r.field_name !== 'supplier_name'); // supplier_name is now a mirror of supplier_id
   await loadSuppliers();
   L = {type, status, group, uom};
@@ -1133,7 +1133,7 @@ $('pbadd').addEventListener('click', () => { let body; try { body = bandBody($('
 // Setup: option groups, values and swaps
 const skuOf = id => (byId(id) || {}).sku || '';
 const phGroup = pid => OG.find(g => g.placeholder_product_id === pid);
-const VAR_TYPES = ['RM', 'SA', 'MI']; // what a variant can swap an option code for
+const VAR_TYPES = ['RM', 'MI']; // what a variant can swap an option code for
 // Default variant of an option code = its active value with the lowest order that has a replacement item.
 function defVariant(pid) { const g = phGroup(pid); if (!g) return null;
   for (const v of OV.filter(x => x.option_group_id === g.id && x.active).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || String(a.code).localeCompare(String(b.code)))) {
@@ -1168,7 +1168,7 @@ async function ensureGroup(pid, patch) { const g = phGroup(pid), p = byId(pid);
 $('pvsave').addEventListener('click', () => { const name = $('pvlabel').value.trim(); if (!name) return pvmsg('Enter the label shown on the sales order.', 'err');
   optRun(() => ensureGroup(phSel, {name, sort_order: Number($('pvsort').value) || 0, active: $('pvact').value === 'Y'}), 'Saved.'); });
 $('pvfs').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); }); // don't submit the product card
-const realId = v => { const s = String(v || '').trim().toUpperCase(); if (!s) return null; const i = items.find(x => x.sku.toUpperCase() === s && VAR_TYPES.includes(x.type_code)); if (!i) throw new Error('Pick the replacement item (RM, SA or MI) from the list.'); return i.id; };
+const realId = v => { const s = String(v || '').trim().toUpperCase(); if (!s) return null; const i = items.find(x => x.sku.toUpperCase() === s && VAR_TYPES.includes(x.type_code)); if (!i) throw new Error('Pick the replacement item (RM or MI) from the list.'); return i.id; };
 async function saveSwap(vid, rid) { const ph = phSel, ex = OSW.find(x => x.option_value_id === vid);
   if (!rid) { if (ex) await api('option_swap?id=eq.' + ex.id, {method: 'DELETE'}); return; }
   if (ex) { if (ex.product_id !== rid || ex.placeholder_product_id !== ph) await api('option_swap?id=eq.' + ex.id, {method: 'PATCH', body: {product_id: rid, placeholder_product_id: ph}}); }
@@ -1190,7 +1190,7 @@ function renderUsed() {
   $('wuinfo').textContent = par.length ? 'This item is in ' + par.length + ' BOM' + (par.length === 1 ? '' : 's') + (par.some(p => p.status_code === '0') ? ' (' + par.filter(p => p.status_code === '0').length + ' inactive)' : '') + '. Click a code to open the BOM.' : 'This item is not in any BOM.';
   $('wurows').innerHTML = par.map(p => { const q = ls.filter(l => l.parent_product_id === p.id).reduce((t, l) => t + Number(l.qty), 0);
     return `<tr class="${p.status_code === '0' ? 'off' : ''}"><td class="sku">${bomLink(p)}</td><td class="desc">${esc(p.description)}</td><td>${esc(p.type_label)}</td><td class="n">${esc(fmtQty(q))} ${esc((byId(id) || {}).uom || '')}</td></tr>`; }).join('');
-  $('wufg').innerHTML = fgs.length ? 'Also ends up in these finished goods, through sub assemblies: ' + fgs.map(f => bomLink(f) + (f.status_code === '0' ? ' (inactive)' : '')).join(', ') + '.' : '';
+  $('wufg').innerHTML = fgs.length ? 'Also ends up in these finished goods, through made items: ' + fgs.map(f => bomLink(f) + (f.status_code === '0' ? ' (inactive)' : '')).join(', ') + '.' : '';
 }
 document.addEventListener('click', e => { const a = e.target.closest('a.bomlink'); if (!a) return; e.preventDefault(); const id = Number(a.dataset.id);
   if (location.hash === '#bom') { bomView = id; renderBomList(); scrollTo(0, 0); } else { bomOpen = id; location.hash = '#bom'; scrollTo(0, 0); } });
@@ -1704,7 +1704,7 @@ $('soq').addEventListener('input', renderSales); $('sostat').addEventListener('c
 $('sorows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openSo(Number(tr.dataset.id)); });
 $('sorows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openSo(Number(tr.dataset.id)); } });
 // ---- Works orders ----
-// Single level: a works order copies its item's own BOM level (create_work_order). Sub assemblies get their own works orders.
+// Single level: a works order copies its item's own BOM level (create_work_order). Made items get their own works orders.
 let wvLocFor = null;
 let WOS = [], WOST = [], WOM = [], WOP = [], WOL = [], woView = null, woOpen = null; // woView: null = list, 0 = new, id = view
 function womsg(t, k) { $('womsg').textContent = t; $('womsg').className = k || ''; }
@@ -1725,7 +1725,7 @@ const woItemDesc = w => (w.variant_id && (varOf(w.variant_id) || {}).description
 const woHoursLeft = id => WOP.filter(o => o.work_order_id === id).reduce((t, o) => t + Math.max(0, Number(o.hours_planned) - Number(o.hours_actual)), 0);
 const r4 = v => Math.round(Number(v) * 10000) / 10000;
 const mtByCode = c => MTYPES.find(m => m.code === c) || {};
-const madeItems = () => items.filter(i => ['MI', 'SA', 'FG'].includes(i.type_code) && hasBom(i.id) && i.status_code !== '0');
+const madeItems = () => items.filter(i => ['MI', 'FG'].includes(i.type_code) && hasBom(i.id) && i.status_code !== '0');
 const sohTotal = pid => SOH.filter(x => x.product_id === pid).reduce((t, x) => t + Number(x.qty), 0);
 const woLink = w => `<a href="#works" class="wolink" data-wo="${esc(w.id)}">${esc(w.wo_no)}</a>`;
 async function loadWos() {
@@ -2002,7 +2002,7 @@ async function renderWoView() {
   $('wvmat').innerHTML = mats.length ? mats.map(m => { const c = byId(m.product_id) || {}, ph = m.swapped_from_product_id ? byId(m.swapped_from_product_id) : null;
     const out = r4(Math.max(0, Number(m.qty_required) - Number(m.qty_issued))), stock = sohTotal(m.product_id);
     const kids = WOS.filter(k => k.id === m.supply_work_order_id || (!m.supply_work_order_id && k.parent_work_order_id === w.id && k.product_id === m.product_id));
-    const short = r4(out - Math.max(0, stock)), canMake = hasBom(m.product_id) && ['MI', 'SA'].includes(c.type_code);
+    const short = r4(out - Math.max(0, stock)), canMake = hasBom(m.product_id) && c.type_code === 'MI';
     const issue = isOpt(c) ? '<span class="off">Option code: no variant chosen</span>' : c.tracked === false ? '<span class="off">Not tracked</span>'
       : `<input class="wvi" data-m="${esc(m.id)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${out && !closed ? esc(out) : ''}" aria-label="Issue now"${closed ? ' disabled' : ''}>`;
     return `<tr><td class="n">${esc(m.line_no)}</td><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}${ph ? ` <span class="off">(chosen for ${esc(ph.sku)})</span>` : ''}</td><td><span class="tag">${esc(c.type_code)}</span></td><td>${esc(c.uom)}</td>
@@ -2051,8 +2051,8 @@ $('wviss').addEventListener('click', async () => {
   const from = Number($('wvissloc').value), rows = [];
   for (const el of $('wvmat').querySelectorAll('.wvi')) { const q = Number(el.value); if (!el.value.trim() || !q) continue; if (!(q > 0)) return wvmsg('Issue quantities must be more than zero.', 'err');
     const m = WOM.find(x => x.id === Number(el.dataset.m)), c = byId(m.product_id) || {};
-    // Made items (SA, MI) are issued from where completions book them in (e.g. WIP); everything else from the Issue from location.
-    const loc = ['SA', 'MI', 'FG'].includes(c.type_code) ? bookInLoc(c) || from : from;
+    // Made items (MI) are issued from where completions book them in (e.g. WIP); everything else from the Issue from location.
+    const loc = ['MI', 'FG'].includes(c.type_code) ? bookInLoc(c) || from : from;
     rows.push({movement_type_id: t.id, product_id: m.product_id, qty: q, from_location_id: loc, work_order_id: w.id, work_order_material_id: m.id, unit_cost: stdCost(c), entered_by: enteredBy()}); }
   if (!rows.length) return wvmsg('Enter a quantity to issue on at least one line.', 'err');
   const other = [...new Set(rows.filter(x => x.from_location_id !== from).map(x => locCode(x.from_location_id)))];
@@ -2560,7 +2560,7 @@ function renderBomList() {
   const all = [...bix().by.keys()].map(byId).filter(Boolean);
   { const gs = [...new Set(all.map(bGroup).filter(Boolean))].sort(); $('bfgroup').innerHTML = '<option value="">All sales groups</option>' + gs.map(g => `<option${g === fg ? ' selected' : ''}>${esc(g)}</option>`).join(''); }
   let list = all.filter(p => ($('binact').checked || p.status_code !== '0') && (!ft || p.type_code === ft) && (!fg || bGroup(p) === fg) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
-    .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'SA', 'MI'].indexOf(a.type_code) - ['FG', 'SA', 'MI'].indexOf(b.type_code))
+    .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'MI'].indexOf(a.type_code) - ['FG', 'MI'].indexOf(b.type_code))
     .map(p => ({p, n: bomOf(p.id).length, c: bomCosts(p)}));
   if (bSort.k) { const f = BSORT[bSort.k], num = ['lines', 'mat', 'proc', 'total'].includes(bSort.k);
     list.sort((a, b) => (num ? f(a) - f(b) : String(f(a) ?? '').localeCompare(String(f(b) ?? ''), 'en-GB', {numeric: true, sensitivity: 'base'})) * bSort.dir); }
@@ -2728,7 +2728,7 @@ function addLine() {
   const kind = d.process_id ? 'PROCESS' : d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code;
   const rule = bomRules.find(r => r.parent_type_code === code && r.component_kind === kind);
   if (rule && rule.max_count && ls.filter(x => (x.process_id ? 'PROCESS' : x.new_product ? (L.type.find(t => t.id === x.new_product.product_type_id) || {}).code : (byId(x.component_product_id) || {}).type_code) === kind).length >= rule.max_count) {
-    bmsg('A ' + code + ' BOM can hold only ' + rule.max_count + ' ' + (kind === 'PROCESS' ? 'process' : kind) + (rule.max_count === 1 ? '' : 'es') + '. For the next process, add a new SA or MI that holds it.', 'err'); return; }
+    bmsg('A ' + code + ' BOM can hold only ' + rule.max_count + ' ' + (kind === 'PROCESS' ? 'process' : kind) + (rule.max_count === 1 ? '' : 'es') + '. For the next process, add a new made item that holds it.', 'err'); return; }
   if (d.process_id) Object.assign(d, {wait_hours: 0, elapsed: false});
   if (d.new_product) d.key = 'n' + (++newSeq);
   ls.push(d); renderDraft(); bmsg('');
@@ -2783,7 +2783,7 @@ async function saveBom(e) {
     return true;
   } catch (err) {
     const m = String(err.message || err);
-    if (/can hold only/.test(m)) return void bmsg(m.replace(/^.*?(A \w+ BOM can hold only[^"]*?)("|$).*$/s, '$1') + '. Add the next process to a new SA or MI.', 'err');
+    if (/can hold only/.test(m)) return void bmsg(m.replace(/^.*?(A \w+ BOM can hold only[^"]*?)("|$).*$/s, '$1') + '. Add the next process to a new made item.', 'err');
     bmsg(/product_sku_key|duplicate key/.test(m) ? 'A SKU on this BOM is already in use.' : /codes must be 6 digits/.test(m) ? m.replace(/^.*?(\w[\w ]* codes must be 6 digits starting with \d).*$/s, '$1') + '.' : /circular BOM|cannot have|is required for type/.test(m) ? m.replace(/^.*?((That would|A \w+ item|\S[^:]*is required)[^\n]*?)(\s*\(?SQLSTATE.*)?$/s, '$1') : 'Could not save: ' + m.slice(0, 200), 'err');
   } finally { $('bsave').disabled = false; }
 }

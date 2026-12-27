@@ -21,13 +21,13 @@ Which fields each type uses is held as data in the `field_rule` table, not in co
 - Every item has Tracked (Y/N), default Y. (Subtype was removed.)
 - RM: cost price is required; lead time is optional. Other types have neither.
 - MI: batch qty (optional). Other types do not have it.
-- FG and SA: cost price is always empty.
+- FG and MI (made item): cost price is always empty. Sub assemblies (SA) were merged into MI in migration 0063.
 - Supplier and supplier part no. are only for RM.
 - The input screen only shows the fields that apply to the chosen type.
 - Nothing can be read or changed without signing in as someone on the access list (`0062_sign_in.sql`).
 
 ### BOM
 
-`bom_line` links a parent product to component products or processes, each with a `qty`. The qty multiplies the component's unit of measure: the product's UOM, or the process's UOM (normally Hour). Each line has exactly one of `component_product_id` or `process_id`, and a component can appear only once per parent. Which links are allowed is data in `bom_rule` (`parent_type_code`, `component_kind`, where the kind is a product type code or `PROCESS`). Today: FG can contain SA, MI, RM and processes. FG cannot contain FG, and no other type has a BOM yet. A trigger enforces the rules on every save.
+`bom_line` links a parent product to component products or processes, each with a `qty`. The qty multiplies the component's unit of measure: the product's UOM, or the process's UOM (normally Hour). Each line has exactly one of `component_product_id` or `process_id`, and a component can appear only once per parent. Which links are allowed is data in `bom_rule` (`parent_type_code`, `component_kind`, where the kind is a product type code or `PROCESS`). Today: FG can contain MI, RM, OPT and processes; MI can contain MI, RM, OPT and one process. FG cannot contain FG, and no other type has a BOM yet. A trigger enforces the rules on every save.
 
-The **BOMs** tab lists finished goods with a BOM, each opening into a tree (nested if a component has its own BOM). **New BOM** creates a new FG, or starts from an existing FG with no BOM. You can pick existing SA/MI/RM items and processes, or create new SA/MI/RM items on the fly. The new item form follows `field_rule`. Saving calls `save_bom(p jsonb)`, which writes the FG, new items and all lines in one transaction, replacing the FG's previous lines.
+The **BOMs** tab lists finished goods with a BOM, each opening into a tree (nested if a component has its own BOM). **New BOM** creates a new FG, or starts from an existing FG with no BOM. You can pick existing MI/RM items and processes, or create new MI/RM items on the fly. The new item form follows `field_rule`. Saving calls `save_bom(p jsonb)`, which writes the FG, new items and all lines in one transaction, replacing the FG's previous lines.
