@@ -50,9 +50,9 @@ table.bt .c{text-align:right;font-variant-numeric:tabular-nums;white-space:nowra
 details.flow{margin:4px 0 14px}
 details.flow>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--mute);padding:6px 8px}
 .fl-wrap{overflow-x:auto;padding:8px 8px 12px}
-.fl-node{display:flex;align-items:center;gap:6px;width:max-content}
-.fl-in{display:flex;flex-direction:column;gap:10px;padding-right:10px;border-right:2px solid var(--line)}
-.fl-ar{color:var(--mute);font-size:16px}
+.fl-node{display:flex;align-items:center;gap:0;width:max-content}
+.fl-in{display:flex;flex-direction:column;align-items:flex-end;gap:14px;padding-right:56px}
+.fl-ar{display:none}.fl-wrap{position:relative}.fl-links{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}.fl-links>path{fill:none;stroke-width:2}
 .fl-op{display:inline-flex;flex-direction:column;align-items:center;padding:5px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;line-height:1.2;background:var(--plane,#f5f5f2)}
 .fl-op small,.fl-item small{color:var(--mute);font-size:11px}
 .fl-item{display:inline-block;padding:6px 10px;border:1.5px solid currentColor;border-radius:6px;font-size:13px;line-height:1.35;max-width:16em}
@@ -77,7 +77,7 @@ td.mv{white-space:nowrap}td.mv button{min-height:40px;min-width:40px;padding:0;m
 td.seq{color:var(--mute)}
 fieldset.block{display:block}
 table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none}table.blines td{vertical-align:middle}table.blines input{max-width:130px;min-height:40px}table.blines .dseq,table.blines .dwait{max-width:5.5em}table.blines .delap{width:22px;height:22px;min-height:0}
-.fe-wrap .fl-in{align-items:flex-end}.fe-wrap{border:1px solid var(--line);border-radius:6px;background:var(--plane);min-height:80px}
+.fe-wrap .fl-in{align-items:flex-end;padding-right:64px}.fe-wrap{border:1px solid var(--line);border-radius:6px;background:var(--plane);min-height:80px}
 .fe-box{--fe-w:290px;display:inline-flex;flex-direction:column;gap:4px;width:var(--fe-w);box-sizing:border-box;padding:8px 10px 8px 16px;position:relative;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:13px;line-height:1.3}
 .fe-box::before{display:block;font-size:10px;font-weight:700;letter-spacing:.08em}
 .fe-box::after{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:4px 0 0 4px}
@@ -2556,6 +2556,27 @@ function procSummary(id, mult = 1) {
     + rows.map(r => `<tr><td><b>${esc(r.p.process)}</b></td><td class="q">${esc(fmtQty(Math.round(r.h * 10000) / 10000))}</td><td class="u">Hour</td><td class="c">${esc(gbp(r.p.cost_per_hour))}</td><td class="c">${esc(gbp(r.c))}</td></tr>`).join('')
     + `</tbody><tfoot><tr><td class="c">Process cost</td><td class="q">${esc(fmtQty(Math.round(th * 10000) / 10000))}</td><td class="u">Hour</td><td></td><td class="c"><b>${esc(gbp(tc))}</b></td></tr></tfoot></table>`;
 }
+// Connector lines: every box in a node's input column feeds the box after it. Drawn as curves into the target's left edge,
+// coloured by what flows (process output blue, raw material sand, made item green).
+function drawLinks(wrap) {
+  if (!wrap) return; wrap.querySelector(':scope > svg.fl-links')?.remove();
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'fl-links');
+  svg.setAttribute('width', wrap.scrollWidth); svg.setAttribute('height', wrap.scrollHeight);
+  const u = 'fl' + (++drawLinks.n || (drawLinks.n = 1)), w = wrap.getBoundingClientRect(), pt = (r, right) => [(right ? r.right : r.left) - w.left + wrap.scrollLeft, r.top + r.height / 2 - w.top + wrap.scrollTop];
+  const col = el => el.matches('.fe-step, .fl-op') ? '#2f6fd0' : el.matches('.fe-made, .fl-item') ? '#2e8b4b' : el.matches('.fl-mat, .fe-mat') ? '#a8946a' : '#888';
+  let d = '<defs>' + ['#2f6fd0', '#2e8b4b', '#a8946a', '#888'].map(c => `<marker id="${u}${c.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}" stroke="none"/></marker>`).join('') + '</defs>';
+  for (const node of wrap.querySelectorAll('.fl-node')) {
+    const fin = node.querySelector(':scope > .fl-in'), tgt = node.lastElementChild; if (!fin || !tgt || tgt === fin) continue;
+    const tr = tgt.getBoundingClientRect(), [x2, yc] = pt(tr, false), kids = [...fin.children], gap = Math.min(12, (tr.height - 16) / Math.max(1, kids.length - 1));
+    for (const [i, kid] of kids.entries()) { const src = kid.lastElementChild; if (!src) continue;
+      const y2 = yc + (i - (kids.length - 1) / 2) * gap; // spread the arrows down the target's edge, in input order
+      const [x1, y1] = pt(src.getBoundingClientRect(), true), c = col(src), dx = Math.max(24, (x2 - x1) / 2);
+      d += `<path d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2 - 2},${y2}" stroke="${c}" marker-end="url(#${u}${c.slice(1)})"/>`; }
+  }
+  svg.innerHTML = d; wrap.append(svg);
+}
+addEventListener('resize', () => document.querySelectorAll('.fl-wrap').forEach(drawLinks));
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.flow')) drawLinks(e.target.querySelector('.fl-wrap')); }, true);
 const flNode = (ins, box) => `<div class="fl-node">${ins.length ? `<div class="fl-in">${ins.join('')}</div><span class="fl-ar">→</span>` : ''}${box}</div>`;
 const matPop = mats => mats.length ? `<span class="fl-mat" tabindex="0"><small>+ ${mats.length} material${mats.length === 1 ? '' : 's'}</small><span class="fl-pop" role="tooltip"><table>${mats.map(b => { const c = byId(b.component_product_id) || {}; return `<tr><td class="q">${esc(fmtQty(b.qty))}</td><td>${esc(c.uom || '')}</td><td><b>${esc(c.sku || '')}</b> ${esc(c.description || '')}</td></tr>`; }).join('')}</table></span></span>` : '';
 // Read-only flow of an item: its steps (each with the made items and materials going into it), ending in the item.
@@ -2639,7 +2660,7 @@ function renderBomView() {
   { const gs = prodGroups(p.id); if (gs.length) f.push(['Options', gs.map(g => ogName(g.option_group_id)).join(', ')]); }
   if (fieldOn('notes', c) && p.notes) f.push(['Notes', p.notes]);
   $('bvcard').innerHTML = `<dl>${f.map(([k, v]) => `<div${k === 'Description' || k === 'Options' || k === 'Notes' ? ' class="wide"' : ''}><dt>${esc(k)}</dt><dd>${esc(v ?? '')}</dd></div>`).join('')}</dl><p class="hint">Qty in the BOM multiplies the item's unit of measure. Use Edit BOM to change the item or its lines.</p>`;
-  $('btree').innerHTML = treeHtml(p.id, new Set([p.id]));
+  $('btree').innerHTML = treeHtml(p.id, new Set([p.id])); drawLinks($('btree').querySelector('.fl-wrap'));
 }
 $('bhead').querySelectorAll('th[data-k]').forEach(th => { th.innerHTML = `<button type="button">${th.innerHTML}</button>`; });
 $('bhead').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return; bSort = bSort.k === th.dataset.k ? {k: th.dataset.k, dir: -bSort.dir} : {k: th.dataset.k, dir: 1}; renderBomList(); });
@@ -2704,7 +2725,7 @@ function openBomEditor(fgId) {
   setFg(p);
   $('betitle').textContent = p ? 'Edit BOM: ' + p.sku : 'New BOM';
   $('bkind').value = 'product'; kindChanged(); $('bqty').value = 1; $('bpick').value = '';
-  renderDraft(); show(); (p ? $('bpick') : $('bsku')).focus();
+  renderDraft(); show(); drawLinks($('fedit')); (p ? $('bpick') : $('bsku')).focus();
   bomSnap = bomState();
 }
 // ---- Process flow editor ----
@@ -2761,6 +2782,7 @@ function renderDraft() {
   $('fedit').innerHTML = itemNode('root', ['root', String((bomEdit && bomEdit.fgId) || '')], false)
     + (draft.length ? '' : '<p class="hint">Nothing yet. Start with + process, or + input for an item made with no process.</p>');
   feSetTarget(feTarget.k in DR ? feTarget : {k: 'root', step: null}, true);
+  drawLinks($('fedit'));
 }
 // Where "+ input" adds to: an item (step null) or one of its steps.
 function feSetTarget(t, quiet) {
