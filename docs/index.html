@@ -2756,7 +2756,7 @@ function renderDraft() {
       <div class="fe-row"><label>Hours${bq > 1 ? ' / batch' : ''} <input class="fe-h" type="number" min="0" step="0.05" inputmode="decimal" value="${esc(st.qty)}"></label>
       <label title="Time buffer after this process before the next step (8 h = one working day)">Buffer h <input class="fe-w" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(st.wait_hours || '')}"></label>
       <label class="fe-ck" title="Hours that run on their own, e.g. curing: they take time but no capacity"><input class="fe-el" type="checkbox"${st.elapsed ? ' checked' : ''}> Elapsed</label></div>
-      <div class="fe-act">${btn('fe-addin', '+ input')}${btn('fe-addstep', '+ step before')}${btn('fe-code', 'Give output a code')}${btn('fe-rm', 'Remove')}</div></div>`;
+      <div class="fe-act">${btn('fe-addin', '+ input')}${btn('fe-addstep', '+ step before')}${st.feeds_step == null || !allowedKinds(keyType(k)).has('MI') ? '' : btn('fe-code', 'Give output a code')}${btn('fe-rm', 'Remove')}</div></div>`;
     return flNode(inputs(k, st.step_no, path), box);
   }
   function matNode(k, d, path) {
