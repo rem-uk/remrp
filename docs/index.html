@@ -2491,13 +2491,6 @@ function chainIfNeeded(ls) {
   return ls;
 }
 // Step numbers as people read the flow: 1 = a first process, counting towards the item (steps side by side keep line order).
-function flowPos(ls) {
-  const steps = ls.filter(l => l.process_id), d = new Map();
-  const depth = (s, n = 0) => { if (d.has(s.step_no)) return d.get(s.step_no); d.set(s.step_no, 0);
-    const v = n > 50 ? 0 : Math.max(-1, ...steps.filter(x => x.feeds_step === s.step_no).map(x => depth(x, n + 1))) + 1; d.set(s.step_no, v); return v; };
-  const order = steps.slice().sort((a, b) => depth(a) - depth(b) || steps.indexOf(a) - steps.indexOf(b));
-  return new Map(order.map((s, i) => [s.step_no, i + 1]));
-}
 const nextStep = ls => ls.reduce((m, l) => Math.max(m, l.step_no || 0), 0) + 1;
 // Steps feeding `to` (null = the item) and materials going into it.
 const stepsInto = (ls, to) => ls.filter(l => l.process_id && (l.feeds_step ?? null) === to);
@@ -2736,7 +2729,17 @@ let feTarget = {k: 'root', step: null}, feClosed = new Set(), feDrag = null;
 const lineKind = d => d.process_id ? 'PROCESS' : d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code;
 const feLines = k => { if (!(k in DR)) DR[k] = k[0] !== 'n' && k !== 'root' ? chainIfNeeded(bomOf(Number(k)).map(drLine)) : []; return DR[k]; };
 const setLines = (k, arr) => { const ls = feLines(k); ls.splice(0, ls.length, ...arr); };
-const stepName = (k, n) => { const st = feLines(k).find(l => l.process_id && l.step_no === n); return st ? 'step ' + flowPos(feLines(k)).get(n) + ' (' + ((procById(st.process_id) || {}).process || 'process') + ')' : ''; };
+// Stage number of a step across the whole flow, made items included: 1 + the highest stage feeding it (steps side by side share a number).
+const feLinesRO = k => k in DR ? DR[k] : k[0] !== 'n' && k !== 'root' ? chainIfNeeded(bomOf(Number(k)).map(drLine)) : [];
+function feStage(k, step, seen = new Set()) {
+  if (seen.has(k + ':' + step) || seen.size > 400) return 0; seen = new Set([...seen, k + ':' + step]);
+  const ls = feLinesRO(k); let m = 0;
+  for (const l of ls) { if ((l.feeds_step ?? null) !== step) continue;
+    if (l.process_id) m = Math.max(m, feStage(k, l.step_no, seen));
+    else { const ck = lineKey(l); if (ck && !seen.has(ck)) m = Math.max(m, feStage(ck, null, new Set([...seen, ck]))); } }
+  return step == null ? m : m + 1;
+}
+const stepName = (k, n) => { const st = feLines(k).find(l => l.process_id && l.step_no === n); return st ? 'step ' + feStage(k, n) + ' (' + ((procById(st.process_id) || {}).process || 'process') + ')' : ''; };
 const procOpts = sel => procs.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.process)}</option>`).join('');
 const keyUom = k => k === 'root' ? idOrNull($('buom').value) : k[0] === 'n' ? (findNew(k) || {}).product_uom_id : (byId(Number(k)) || {}).product_uom_id;
 const keyBatch = k => k === 'root' ? (parentCode() === 'MI' && Number($('bbatch').value) > 0 ? Number($('bbatch').value) : 1) : k[0] === 'n' ? (Number((findNew(k) || {}).batch_qty) > 0 ? Number(findNew(k).batch_qty) : 1) : batchOf(byId(Number(k)));
@@ -2750,9 +2753,9 @@ function renderDraft() {
     return [...stepsInto(ls, to).map(st => stepNode(k, st, path)), ...matsInto(ls, to).map(d => matNode(k, d, path))];
   }
   function stepNode(k, st, path) {
-    const i = feLines(k).indexOf(st), bq = keyBatch(k), pos = flowPos(feLines(k)).get(st.step_no);
+    const i = feLines(k).indexOf(st), bq = keyBatch(k), pos = feStage(k, st.step_no);
     const box = `<div class="fe-box fe-step" draggable="true" data-k="${esc(k)}" data-i="${i}" data-step="${esc(st.step_no)}">
-      <div class="fe-row"><span class="fe-no" title="Step ${esc(pos)} of this item, counting from the first process">${esc(pos)}</span><select class="fe-proc" aria-label="Process">${procOpts(st.process_id)}</select></div>
+      <div class="fe-row"><span class="fe-no" title="Stage ${esc(pos)} of the whole flow, counting from the first process. Steps that run side by side share a number.">${esc(pos)}</span><select class="fe-proc" aria-label="Process">${procOpts(st.process_id)}</select></div>
       <div class="fe-row"><label>Hours${bq > 1 ? ' / batch' : ''} <input class="fe-h" type="number" min="0" step="0.05" inputmode="decimal" value="${esc(st.qty)}"></label>
       <label title="Time buffer after this process before the next step (8 h = one working day)">Buffer h <input class="fe-w" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(st.wait_hours || '')}"></label>
       <label class="fe-ck" title="Hours that run on their own, e.g. curing: they take time but no capacity"><input class="fe-el" type="checkbox"${st.elapsed ? ' checked' : ''}> Elapsed</label></div>
