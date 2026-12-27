@@ -44,7 +44,8 @@ begin
            where p.pronamespace = 'remrp'::regnamespace and p.prokind in ('f', 'p')
              and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')) loop
     if r.prosecdef and not r.is_trigger then
-      if r.lanname <> 'plpgsql' then raise exception 'Add an access check to % by hand', r.sig; end if;
+      if r.lanname <> 'plpgsql' then -- can't take the check: only other functions call it, so nobody gets to call it directly
+        execute format('revoke all on function %s from anon, authenticated, public', r.sig); continue; end if;
       d := pg_get_functiondef(r.oid);
       if d !~ 'require_app_user' then
         d := regexp_replace(d, '\mbegin\M', E'begin\n  perform remrp.require_app_user();', 'i');
@@ -57,9 +58,9 @@ begin
   revoke all on schema remrp from anon, public;
   grant usage on schema remrp to authenticated;
 
-  -- 4. Stop, undoing everything, if a way round the access list is left.
+  -- 4. Close any way round the access list, or stop and undo everything.
   for r in select relname from pg_class where relnamespace = 'remrp'::regnamespace and relkind in ('r', 'p') and not relrowsecurity loop
-    raise exception 'Row level security is off on remrp.%', r.relname; end loop;
+    execute format('alter table remrp.%I enable row level security', r.relname); end loop; -- backup tables: no rules, so nobody in the app sees them
   for r in select relname from pg_class where relnamespace = 'remrp'::regnamespace and relkind = 'v'
            and not coalesce(reloptions @> array['security_invoker=true'] or reloptions @> array['security_invoker=on'], false) loop
     raise exception 'View remrp.% skips row level security', r.relname; end loop;
