@@ -242,7 +242,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
   </section>
   <section class="reg" id="v-list" aria-labelledby="rtitle" hidden>
     <div class="bhead"><h2 id="rtitle">Stock list</h2><button type="button" id="newitem" class="primary">New item</button></div>
-    <p class="sub">Click an item to edit it. Finished goods and made items are created and edited on the BOMs tab.</p>
+    <p class="sub">Everything bought in. Click an item to edit it. Finished goods, made items and option codes are on the BOMs tab.</p>
     <div class="tools">
       <input id="q" type="search" placeholder="Search SKU, description or supplier" aria-label="Search">
       <select id="ftype" aria-label="Filter by type"><option value="">All types</option></select>
@@ -641,11 +641,11 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
   </section>
   <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
     <div id="v-bomlist">
-      <div class="bhead"><h2 id="btitle">BOMs</h2><button type="button" class="primary" id="bnew">New BOM</button></div>
-      <p class="sub">Items that have a BOM (finished goods and made items). Click a BOM to view it.</p>
+      <div class="bhead"><h2 id="btitle">BOMs</h2><span><button type="button" class="primary" id="bnew">New BOM</button> <button type="button" id="bnewopt">New option</button></span></div>
+      <p class="sub">Items that have a BOM (finished goods and made items) and option codes. Click a BOM to view it, or an option to open its card and choices.</p>
       <div class="tools">
         <input id="bq" type="search" placeholder="Search SKU or description" aria-label="Search BOMs">
-        <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="MI">Made items</option></select>
+        <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="MI">Made items</option><option value="OPT">Options</option></select>
         <select id="bfgroup" aria-label="Filter by sales group"><option value="">All sales groups</option></select>
         <label class="showoff"><input type="checkbox" id="binact"> Show inactive</label>
       </div>
@@ -790,7 +790,12 @@ const opt = (rows, label, blank) => (blank ? `<option value="">${esc(blank)}</op
 // Field rules come from the field_rule table (the database enforces the same rules).
 // A field named in the rules for this table is governed: required, optional or hidden per type; no row = hidden.
 let RULES = [], BOM_MADE = new Set();
-const onProducts = i => !BOM_MADE.has(i.type_code); // the Products screen lists only items not made from a BOM
+const onProducts = i => !BOM_MADE.has(i.type_code) && i.type_code !== 'OPT'; // Raw materials lists only bought items; BOMs and option codes are on the BOMs screen
+let P_TYPES = [], optBack = false, prodOpen = null; // optBack: the card was opened from the BOMs list, so Back/Save return there
+function setTypeChoices(isOpt) { const ts = P_TYPES.filter(t => (t.code === 'OPT') === !!isOpt); $('type').innerHTML = isOpt ? ts.map(t => `<option value="${esc(t.id)}" selected>${esc(t.code)} · ${esc(t.label)}</option>`).join('') : opt(ts, 'label', 'Choose…'); }
+function openOpt(id) { optBack = true; if (location.hash === '#edit') { if (id === 'new') newOpt(); else edit(id); } else { prodOpen = id; location.hash = '#edit'; } }
+function newOpt() { optBack = true; adding = true; reset(); say(''); $('ftitle').textContent = 'New option code'; show(); $('description').focus(); }
+const backFromCard = () => { if (!optBack) return false; optBack = false; location.hash = '#bom'; return true; };
 const RULE_TABLE = 'product';
 const fieldOn = (f, code) => !RULES.some(r => r.field_name === f) || RULES.some(r => r.field_name === f && r.type_code === code && r.mode !== 'hidden');
 const fieldUsed = f => !RULES.some(r => r.field_name === f) || RULES.some(r => r.field_name === f && r.mode !== 'hidden');
@@ -821,12 +826,12 @@ async function loadLookups() {
   RULES = (rules || []).filter(r => r.field_name !== 'supplier_name'); // supplier_name is now a mirror of supplier_id
   await loadSuppliers();
   L = {type, status, group, uom};
-  const pTypes = L.type.filter(t => !BOM_MADE.has(t.code));
-  $('type').innerHTML = opt(pTypes, 'label', 'Choose…');
+  const pTypes = P_TYPES = L.type.filter(t => !BOM_MADE.has(t.code));
+  setTypeChoices(false);
   $('status').innerHTML = opt(L.status, 'description');
   $('group').innerHTML = groupOpts('None');
   $('uom').innerHTML = opt(L.uom, 'description', 'Choose…');
-  $('ftype').innerHTML = '<option value="">All types</option>' + pTypes.map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
+  $('ftype').innerHTML = '<option value="">All types</option>' + pTypes.filter(t => t.code !== 'OPT').map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   applyTypeRules();
 }
@@ -869,7 +874,7 @@ function render(flashId) {
 const F = {sku:'sku',description:'description',status:'product_status_id',type:'product_type_id',group:'product_group_id',uom:'product_uom_id',cost:'cost_price',batch:'batch_qty',notes:'notes'};
 function edit(id) {
   const i = items.find(x => x.id === id); if (!i) return;
-  editId = id;
+  editId = id; setTypeChoices(i.type_code === 'OPT');
   psDraft = (PS || []).filter(x => x.product_id === id).sort((a, b) => b.is_default - a.is_default || a.id - b.id).map(x => ({...x})); renderPs();
   for (const [el, col] of Object.entries(F)) $(el).value = i[col] ?? '';
   $('tracked').value = i.tracked === false ? 'N' : 'Y'; $('serialised').value = i.serialised ? 'Y' : 'N'; $('mto').value = i.make_to_order ? 'Y' : 'N';
@@ -881,7 +886,7 @@ function edit(id) {
   say(''); $('lmsg').textContent = ''; show(); $('description').focus();
 }
 function reset() {
-  editId = null; $('f').reset(); psDraft = []; renderPs(); renderOptions(); renderUsed();
+  editId = null; $('f').reset(); setTypeChoices(optBack); psDraft = []; renderPs(); renderOptions(); renderUsed();
   const active = L.status.find(s => s.code === '1'); if (active) $('status').value = active.id;
   applyTypeRules();
   skuNew($('sku'), $('type').value);
@@ -914,7 +919,7 @@ async function save(e) {
     const wasEdit = editId != null, sku = r[0].sku || v.sku;
     await savePs(r[0].id, ps);
     await loadItems(r[0].id); reset();
-    if (wasEdit || adding) { adding = false; say(''); $('lmsg').textContent = 'Saved ' + sku + '.'; $('lmsg').className = 'ok'; show(); }
+    if (wasEdit || adding) { adding = false; say(''); if (backFromCard()) return; $('lmsg').textContent = 'Saved ' + sku + '.'; $('lmsg').className = 'ok'; show(); }
     else { say('Saved ' + sku + '. Ready for the next item.', 'ok'); $('description').focus(); }
   } catch (err) {
     const m = String(err && (err.message || err));
@@ -924,14 +929,15 @@ async function save(e) {
 $('type').addEventListener('change', () => { applyTypeRules(); if (editId == null) skuNew($('sku'), $('type').value); });
 $('mto').addEventListener('change', () => applyTypeRules());
 $('f').addEventListener('submit', save);
-$('flist').addEventListener('click', () => { adding = false; reset(); say(''); show(); });
-$('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; reset(); say(''); if (back) show(); else $('description').focus(); });
+$('flist').addEventListener('click', () => { adding = false; if (backFromCard()) return; reset(); say(''); show(); });
+$('clear').addEventListener('click', () => { const back = editId != null || adding; adding = false; if (back && backFromCard()) return; reset(); say(''); if (back) show(); else $('description').focus(); });
 // Tabs: #edit = stock list (New item / row click open the card), #bom, #processes. Old #add links fall back to #edit.
 const TABS = {dash: 'Dashboard', edit: 'Raw materials', bom: 'BOMs', suppliers: 'Suppliers', customers: 'Customers', sales: 'Sales', purchase: 'Purchasing', works: 'Works orders', stock: 'Transactions', setup: 'Setup'};
 let adding = false;
 const tab = () => { const h = location.hash.slice(1); return h === 'processes' ? 'setup' : h === 'works-proc' || h === 'works-mat' || h === 'works-avail' ? 'works' : h === 'purchase-buy' || h === 'purchase-fc' ? 'purchase' : h === 'sales-month' ? 'sales' : h in TABS ? h : 'edit'; };
 function show() {
   const t = tab();
+  if (t === 'edit' && prodOpen != null && items.length) { const id = prodOpen; prodOpen = null; if (id === 'new') return newOpt(); return edit(id); }
   document.querySelectorAll('.ddm a.cur').forEach(a => a.classList.remove('cur'));
   for (const k in TABS) $('tab-' + k).removeAttribute('aria-current');
   $('tab-' + t).setAttribute('aria-current', 'page');
@@ -957,9 +963,10 @@ function show() {
   if (t !== 'purchase' && t !== 'sales') document.title = TABS[t] + ' · remrp';
   if (t === 'setup' && C.url) loadProcs().catch(e => pmsg('Couldn’t load processes: ' + e.message, 'err'));
 }
-window.addEventListener('hashchange', () => { kView = 'list'; woView = null; loadPick = null; bomView = null; soEdit = null; poEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
+window.addEventListener('hashchange', () => { if (prodOpen == null) optBack = false; kView = 'list'; woView = null; loadPick = null; bomView = null; soEdit = null; poEdit = null; bomEdit = null; adding = false; supEdit = null; supAdding = false; cusEdit = null; cusAdding = false; if (editId != null) reset(); say(''); $('lmsg').textContent = ''; show(); });
 $('tab-edit').addEventListener('click', () => { if (location.hash === '#edit' && (editId != null || adding)) { adding = false; reset(); show(); } });
-$('newitem').addEventListener('click', () => { reset(); adding = true; say(''); show(); $('description').focus(); });
+$('bnewopt').addEventListener('click', () => openOpt('new'));
+$('newitem').addEventListener('click', () => { optBack = false; reset(); adding = true; say(''); show(); $('description').focus(); });
 // Processes tab
 let procs = [];
 function pmsg(t, k) { $('pmsg').textContent = t; $('pmsg').className = k || ''; }
@@ -2634,17 +2641,17 @@ function renderBomList() {
   $('v-bomlist').hidden = bomView != null; $('v-bomview').hidden = bomView == null;
   if (bomView != null) return renderBomView();
   const q = $('bq').value.trim().toLowerCase(), ft = $('bftype').value, fg = $('bfgroup').value;
-  const all = [...bix().by.keys()].map(byId).filter(Boolean);
+  const all = [...[...bix().by.keys()].map(byId).filter(Boolean), ...items.filter(isOpt)];
   { const gs = [...new Set(all.map(bGroup).filter(Boolean))].sort(); $('bfgroup').innerHTML = '<option value="">All sales groups</option>' + gs.map(g => `<option${g === fg ? ' selected' : ''}>${esc(g)}</option>`).join(''); }
   let list = all.filter(p => ($('binact').checked || p.status_code !== '0') && (!ft || p.type_code === ft) && (!fg || bGroup(p) === fg) && (!q || (p.sku + ' ' + p.description).toLowerCase().includes(q)))
-    .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'MI'].indexOf(a.type_code) - ['FG', 'MI'].indexOf(b.type_code))
-    .map(p => ({p, n: bomOf(p.id).length, c: bomCosts(p)}));
+    .sort((a, b) => a.type_code === b.type_code ? a.sku.localeCompare(b.sku) : ['FG', 'MI', 'OPT'].indexOf(a.type_code) - ['FG', 'MI', 'OPT'].indexOf(b.type_code))
+    .map(p => isOpt(p) ? {p, n: null, c: {mat: productCost(p.id), pc: null, total: productCost(p.id)}} : {p, n: bomOf(p.id).length, c: bomCosts(p)});
   if (bSort.k) { const f = BSORT[bSort.k], num = ['lines', 'mat', 'proc', 'total'].includes(bSort.k);
     list.sort((a, b) => (num ? f(a) - f(b) : String(f(a) ?? '').localeCompare(String(f(b) ?? ''), 'en-GB', {numeric: true, sensitivity: 'base'})) * bSort.dir); }
   $('bhead').querySelectorAll('th[data-k]').forEach(th => th.setAttribute('aria-sort', th.dataset.k === bSort.k ? (bSort.dir > 0 ? 'ascending' : 'descending') : 'none'));
-  $('bcount').textContent = `${list.length} of ${all.length} BOM${all.length === 1 ? '' : 's'} · costs are per unit`;
+  $('bcount').textContent = `${list.length} of ${all.length} BOMs and options · costs are per unit; an option's cost is its default choice`;
   $('brows').innerHTML = list.length ? list.map(({p, n, c}) => `<tr data-id="${esc(p.id)}" tabindex="0"${p.status_code === '0' ? ' class="off"' : ''}><td class="sku">${esc(p.sku)}</td><td class="desc">${esc(p.description)}</td><td class="nw">${esc(p.type_label)}</td><td class="nw">${esc(bGroup(p))}</td>
-    <td class="n">${n}</td><td class="n">${esc(gbp(c.mat))}</td><td class="n">${esc(gbp(c.pc))}</td><td class="n"><b>${esc(gbp(c.total))}</b></td></tr>`).join('')
+    <td class="n">${n ?? ''}</td><td class="n">${esc(c.mat == null ? '' : gbp(c.mat))}</td><td class="n">${esc(c.pc == null ? '' : gbp(c.pc))}</td><td class="n"><b>${esc(c.total == null ? '' : gbp(c.total))}</b></td></tr>`).join('')
     : `<tr><td colspan="8" class="empty">${all.length ? 'No BOMs match.' : 'No BOMs yet. Use New BOM to create the first one.'}</td></tr>`;
 }
 function renderBomView() {
@@ -2663,8 +2670,9 @@ function renderBomView() {
 }
 $('bhead').querySelectorAll('th[data-k]').forEach(th => { th.innerHTML = `<button type="button">${th.innerHTML}</button>`; });
 $('bhead').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return; bSort = bSort.k === th.dataset.k ? {k: th.dataset.k, dir: -bSort.dir} : {k: th.dataset.k, dir: 1}; renderBomList(); });
-$('brows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { bomView = Number(tr.dataset.id); renderBomList(); scrollTo(0, 0); } });
-$('brows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) { bomView = Number(tr.dataset.id); renderBomList(); } } });
+const bRowOpt = tr => { const id = Number(tr.dataset.id); if (!isOpt(byId(id))) return false; openOpt(id); return true; };
+$('brows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr && bRowOpt(tr)) return; if (tr) { bomView = Number(tr.dataset.id); renderBomList(); scrollTo(0, 0); } });
+$('brows').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr && bRowOpt(tr)) return; if (tr) { bomView = Number(tr.dataset.id); renderBomList(); } } });
 $('bvback').addEventListener('click', () => { bomView = null; renderBomList(); });
 $('bvedit').addEventListener('click', () => openBomEditor(bomView));
 function fillBomSelects() {
