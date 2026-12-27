@@ -62,7 +62,7 @@ details.flow>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--m
 .late{color:#b00020;font-weight:600}input.late{border-color:#b00020}
 .fsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px;font-size:13px}.fsum[hidden]{display:none}.fs-l{color:var(--mute)}.fsum .chip{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--plane)}.fsum .fs-x{all:unset;cursor:pointer;padding:0 6px;font-size:15px;line-height:1}.fsum .fs-x:focus-visible,.fsum .fs-clr:focus-visible{outline:2px solid currentColor;outline-offset:2px}.fsum .fs-clr{all:unset;cursor:pointer;text-decoration:underline;margin-left:6px}
 .fl-e2e{margin:4px 8px 12px;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--plane,#f5f5f2);font-size:14px}
-.fl-mat{cursor:help;border-bottom:1px dotted var(--mute)}
+.fl-mat{cursor:help;border-bottom:1px dotted var(--mute)}.fl-opt small{color:#c2367a;font-weight:600}
 .fl-pop{display:none;position:fixed;z-index:20;background:var(--bg,#fff);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:6px 8px;font-size:12px;max-width:26em}
 .fl-mat:hover .fl-pop,.fl-mat:focus .fl-pop{display:block}
 .fl-pop td{padding:2px 6px;white-space:nowrap;vertical-align:baseline}.fl-pop td.q{text-align:right;font-variant-numeric:tabular-nums}.fl-pop td:last-child{white-space:normal}
@@ -82,6 +82,7 @@ table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none
 .fe-box::before{display:block;font-size:10px;font-weight:700;letter-spacing:.08em}
 .fe-box::after{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:4px 0 0 4px}
 .fe-step{background:light-dark(#eaf1fb,#1d2a3d);border-color:light-dark(#9dbbe6,#3b5b8c);border-radius:18px}.fe-step::before{content:'⏱ PROCESS';color:light-dark(#1f4f99,#9dc1ff)}.fe-step::after{background:#2f6fd0;border-radius:18px 0 0 18px}
+.fe-box.fe-opt.fe-opt{background:light-dark(#fdeef5,#36202b);border-color:light-dark(#eaa3c6,#8a4a6a)}.fe-box.fe-opt.fe-opt::before{content:'◇ OPTION · chosen on the order';color:light-dark(#a3245f,#f3a6cc)}.fe-box.fe-opt.fe-opt::after{background:#d6408a}
 .fe-mat:not(.fe-made){background:light-dark(#f6f4ef,#2a2721);border-color:light-dark(#cfc8b8,#5a5242)}.fe-mat:not(.fe-made)::before{content:'▢ RAW MATERIAL';color:light-dark(#6b5d3e,#d6c49a)}.fe-mat:not(.fe-made)::after{background:#a8946a}
 .fe-made{background:light-dark(#e9f5ec,#1c2e22);border-color:light-dark(#87c299,#3f7a52);box-shadow:3px 3px 0 light-dark(#87c299,#3f7a52)}.fe-made::before{content:'◆ MADE ITEM';color:light-dark(#1d6b35,#8fd6a0)}.fe-made::after{background:#2e8b4b}
 .fe-item:not(.fe-made){border:2px solid var(--ink)}.fe-item:not(.fe-made)::before{content:'■ ITEM THIS BOM MAKES'}.fe-item:not(.fe-made)::after{background:var(--ink)}
@@ -2490,13 +2491,6 @@ function chainIfNeeded(ls) {
   return ls;
 }
 // Step numbers as people read the flow: 1 = a first process, counting towards the item (steps side by side keep line order).
-function flowPos(ls) {
-  const steps = ls.filter(l => l.process_id), d = new Map();
-  const depth = (s, n = 0) => { if (d.has(s.step_no)) return d.get(s.step_no); d.set(s.step_no, 0);
-    const v = n > 50 ? 0 : Math.max(-1, ...steps.filter(x => x.feeds_step === s.step_no).map(x => depth(x, n + 1))) + 1; d.set(s.step_no, v); return v; };
-  const order = steps.slice().sort((a, b) => depth(a) - depth(b) || steps.indexOf(a) - steps.indexOf(b));
-  return new Map(order.map((s, i) => [s.step_no, i + 1]));
-}
 const nextStep = ls => ls.reduce((m, l) => Math.max(m, l.step_no || 0), 0) + 1;
 // Steps feeding `to` (null = the item) and materials going into it.
 const stepsInto = (ls, to) => ls.filter(l => l.process_id && (l.feeds_step ?? null) === to);
@@ -2563,8 +2557,8 @@ function drawLinks(wrap) {
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'fl-links');
   svg.setAttribute('width', wrap.scrollWidth); svg.setAttribute('height', wrap.scrollHeight);
   const u = 'fl' + (++drawLinks.n || (drawLinks.n = 1)), w = wrap.getBoundingClientRect(), pt = (r, right) => [(right ? r.right : r.left) - w.left + wrap.scrollLeft, r.top + r.height / 2 - w.top + wrap.scrollTop];
-  const col = el => el.matches('.fe-step, .fl-op') ? '#2f6fd0' : el.matches('.fe-made, .fl-item') ? '#2e8b4b' : el.matches('.fl-mat, .fe-mat') ? '#a8946a' : '#888';
-  let d = '<defs>' + ['#2f6fd0', '#2e8b4b', '#a8946a', '#888'].map(c => `<marker id="${u}${c.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}" stroke="none"/></marker>`).join('') + '</defs>';
+  const col = el => el.matches('.fe-opt') ? '#d6408a' : el.matches('.fe-step, .fl-op') ? '#2f6fd0' : el.matches('.fe-made, .fl-item') ? '#2e8b4b' : el.matches('.fl-mat, .fe-mat') ? '#a8946a' : '#888';
+  let d = '<defs>' + ['#2f6fd0', '#2e8b4b', '#a8946a', '#d6408a', '#888'].map(c => `<marker id="${u}${c.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}" stroke="none"/></marker>`).join('') + '</defs>';
   for (const node of wrap.querySelectorAll('.fl-node')) {
     const fin = node.querySelector(':scope > .fl-in'), tgt = node.lastElementChild; if (!fin || !tgt || tgt === fin) continue;
     const tr = tgt.getBoundingClientRect(), [x2, yc] = pt(tr, false), kids = [...fin.children], gap = Math.min(12, (tr.height - 16) / Math.max(1, kids.length - 1));
@@ -2578,13 +2572,14 @@ function drawLinks(wrap) {
 addEventListener('resize', () => document.querySelectorAll('.fl-wrap').forEach(drawLinks));
 document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.flow')) drawLinks(e.target.querySelector('.fl-wrap')); }, true);
 const flNode = (ins, box) => `<div class="fl-node">${ins.length ? `<div class="fl-in">${ins.join('')}</div><span class="fl-ar">→</span>` : ''}${box}</div>`;
-const matPop = mats => mats.length ? `<span class="fl-mat" tabindex="0"><small>+ ${mats.length} material${mats.length === 1 ? '' : 's'}</small><span class="fl-pop" role="tooltip"><table>${mats.map(b => { const c = byId(b.component_product_id) || {}; return `<tr><td class="q">${esc(fmtQty(b.qty))}</td><td>${esc(c.uom || '')}</td><td><b>${esc(c.sku || '')}</b> ${esc(c.description || '')}</td></tr>`; }).join('')}</table></span></span>` : '';
+const matPop = (mats, opt) => mats.length ? `<span class="fl-mat${opt ? ' fl-opt' : ''}" tabindex="0"><small>+ ${mats.length} ${opt ? 'option' : 'material'}${mats.length === 1 ? '' : 's'}</small><span class="fl-pop" role="tooltip"><table>${mats.map(b => { const c = byId(b.component_product_id) || {}; return `<tr><td class="q">${esc(fmtQty(b.qty))}</td><td>${esc(c.uom || '')}</td><td><b>${esc(c.sku || '')}</b> ${esc(c.description || '')}</td></tr>`; }).join('')}</table></span></span>` : '';
 // Read-only flow of an item: its steps (each with the made items and materials going into it), ending in the item.
 function flowNode(id, seen, qty) {
   const p = byId(id) || {}, ls = bomOf(id), bq = batchOf(p);
   const made = b => b.component_product_id && !seen.has(b.component_product_id) && hasBom(b.component_product_id);
   const ins = to => [...stepsInto(ls, to).map(stepNode), ...matsInto(ls, to).filter(made).map(b => flowNode(b.component_product_id, new Set([...seen, b.component_product_id]), b.qty))];
-  const mats = to => matPop(matsInto(ls, to).filter(b => !made(b)));
+  const mats = to => { const ms = matsInto(ls, to).filter(b => !made(b)), o = ms.filter(b => isOpt(byId(b.component_product_id)));
+    return [matPop(ms.filter(b => !o.includes(b))), matPop(o, true)].filter(Boolean).join('<br>'); };
   function stepNode(b) { const pr = procById(b.process_id) || {}, m = mats(b.step_no);
     return flNode(ins(b.step_no), `<span class="fl-op" title="${esc(fmtQty(b.qty))} hours"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} hour${bq > 1 ? ' / batch of ' + esc(bq) : ''}</small>${Number(b.wait_hours) > 0 ? `<small class="fl-w" title="Time buffer after this process before the next stage (8 h = one working day)">+ ${esc(fmtQty(b.wait_hours))} h buffer</small>` : ''}${b.elapsed ? '<small>elapsed</small>' : ''}${m ? '<br>' + m : ''}</span>`); }
   const m = mats(null);
@@ -2734,7 +2729,17 @@ let feTarget = {k: 'root', step: null}, feClosed = new Set(), feDrag = null;
 const lineKind = d => d.process_id ? 'PROCESS' : d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code;
 const feLines = k => { if (!(k in DR)) DR[k] = k[0] !== 'n' && k !== 'root' ? chainIfNeeded(bomOf(Number(k)).map(drLine)) : []; return DR[k]; };
 const setLines = (k, arr) => { const ls = feLines(k); ls.splice(0, ls.length, ...arr); };
-const stepName = (k, n) => { const st = feLines(k).find(l => l.process_id && l.step_no === n); return st ? 'step ' + flowPos(feLines(k)).get(n) + ' (' + ((procById(st.process_id) || {}).process || 'process') + ')' : ''; };
+// Stage number of a step across the whole flow, made items included: 1 + the highest stage feeding it (steps side by side share a number).
+const feLinesRO = k => k in DR ? DR[k] : k[0] !== 'n' && k !== 'root' ? chainIfNeeded(bomOf(Number(k)).map(drLine)) : [];
+function feStage(k, step, seen = new Set()) {
+  if (seen.has(k + ':' + step) || seen.size > 400) return 0; seen = new Set([...seen, k + ':' + step]);
+  const ls = feLinesRO(k); let m = 0;
+  for (const l of ls) { if ((l.feeds_step ?? null) !== step) continue;
+    if (l.process_id) m = Math.max(m, feStage(k, l.step_no, seen));
+    else { const ck = lineKey(l); if (ck && !seen.has(ck)) m = Math.max(m, feStage(ck, null, new Set([...seen, ck]))); } }
+  return step == null ? m : m + 1;
+}
+const stepName = (k, n) => { const st = feLines(k).find(l => l.process_id && l.step_no === n); return st ? 'step ' + feStage(k, n) + ' (' + ((procById(st.process_id) || {}).process || 'process') + ')' : ''; };
 const procOpts = sel => procs.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.process)}</option>`).join('');
 const keyUom = k => k === 'root' ? idOrNull($('buom').value) : k[0] === 'n' ? (findNew(k) || {}).product_uom_id : (byId(Number(k)) || {}).product_uom_id;
 const keyBatch = k => k === 'root' ? (parentCode() === 'MI' && Number($('bbatch').value) > 0 ? Number($('bbatch').value) : 1) : k[0] === 'n' ? (Number((findNew(k) || {}).batch_qty) > 0 ? Number(findNew(k).batch_qty) : 1) : batchOf(byId(Number(k)));
@@ -2748,13 +2753,13 @@ function renderDraft() {
     return [...stepsInto(ls, to).map(st => stepNode(k, st, path)), ...matsInto(ls, to).map(d => matNode(k, d, path))];
   }
   function stepNode(k, st, path) {
-    const i = feLines(k).indexOf(st), bq = keyBatch(k), pos = flowPos(feLines(k)).get(st.step_no);
+    const i = feLines(k).indexOf(st), bq = keyBatch(k), pos = feStage(k, st.step_no);
     const box = `<div class="fe-box fe-step" draggable="true" data-k="${esc(k)}" data-i="${i}" data-step="${esc(st.step_no)}">
-      <div class="fe-row"><span class="fe-no" title="Step ${esc(pos)} of this item, counting from the first process">${esc(pos)}</span><select class="fe-proc" aria-label="Process">${procOpts(st.process_id)}</select></div>
+      <div class="fe-row"><span class="fe-no" title="Stage ${esc(pos)} of the whole flow, counting from the first process. Steps that run side by side share a number.">${esc(pos)}</span><select class="fe-proc" aria-label="Process">${procOpts(st.process_id)}</select></div>
       <div class="fe-row"><label>Hours${bq > 1 ? ' / batch' : ''} <input class="fe-h" type="number" min="0" step="0.05" inputmode="decimal" value="${esc(st.qty)}"></label>
       <label title="Time buffer after this process before the next step (8 h = one working day)">Buffer h <input class="fe-w" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(st.wait_hours || '')}"></label>
       <label class="fe-ck" title="Hours that run on their own, e.g. curing: they take time but no capacity"><input class="fe-el" type="checkbox"${st.elapsed ? ' checked' : ''}> Elapsed</label></div>
-      <div class="fe-act">${btn('fe-addin', '+ input')}${btn('fe-addstep', '+ step before')}${btn('fe-code', 'Give output a code')}${btn('fe-rm', 'Remove')}</div></div>`;
+      <div class="fe-act">${btn('fe-addin', '+ input')}${btn('fe-addstep', '+ step before')}${st.feeds_step == null || !allowedKinds(keyType(k)).has('MI') ? '' : btn('fe-code', 'Give output a code')}${btn('fe-rm', 'Remove')}</div></div>`;
     return flNode(inputs(k, st.step_no, path), box);
   }
   function matNode(k, d, path) {
@@ -2768,7 +2773,7 @@ function renderDraft() {
       ${sub ? btn('fe-tog', open ? 'Hide its flow' : 'Show its flow', ` data-ck="${esc(ck)}"`) + btn('fe-fold', 'Fold in') : ''}${btn('fe-rm', 'Remove')}</div>
       ${sub && others ? `<div class="fe-note" title="Changes to this made item's flow apply everywhere it is used">Also in ${others} other BOM${others === 1 ? '' : 's'}</div>` : ''}`;
     if (open) { feLines(ck); return itemNode(ck, [...path, ck], {k, i, row: lineRow}); } // its own flow, ending in its box with this line's qty
-    return flNode([], `<div class="fe-box fe-mat${sub ? ' fe-made' : ''}" draggable="true" data-k="${esc(k)}" data-i="${i}">
+    return flNode([], `<div class="fe-box fe-mat${sub ? ' fe-made' : type === 'OPT' ? ' fe-opt' : ''}" draggable="true" data-k="${esc(k)}" data-i="${i}">
       <div class="fe-row"><span class="tag">${esc(type || '')}</span> <b>${esc(name)}</b> <span class="fe-d">${esc(desc)}</span></div>${lineRow}</div>`);
   }
   function itemNode(k, path, line) { // line: the parent BOM line this made item sits on (nested), else the item being edited
@@ -2801,6 +2806,9 @@ function feAddStep(k, feeds, before) { // new step feeding `feeds`; with before 
 }
 function feRemove(k, i) {
   const ls = feLines(k), d = ls[i]; if (!d) return;
+  const what = d.process_id ? stepName(k, d.step_no) : d.new_product ? d.new_product.description : (lineLabel(d).name + ' ' + lineLabel(d).desc).trim();
+  const moves = d.process_id && ls.some(l => (l.feeds_step ?? null) === d.step_no) ? ' Its inputs will move on to the next step.' : '';
+  if (!confirm('Remove ' + what + '?' + moves + '\n\nNothing is saved until you press Save BOM.')) return;
   if (d.process_id) for (const l of ls) if (l !== d && (l.feeds_step ?? null) === d.step_no) l.feeds_step = d.feeds_step ?? null; // its inputs move on to the next step
   ls.splice(i, 1); renderDraft();
 }
