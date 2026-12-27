@@ -2803,9 +2803,9 @@ function feAddStep(k, feeds, before) { // new step feeding `feeds`; with before 
 }
 function feRemove(k, i) {
   const ls = feLines(k), d = ls[i]; if (!d) return;
-  const what = d.process_id ? stepName(k, d.step_no) + (ls.some(l => (l.feeds_step ?? null) === d.step_no) ? '. Its inputs will move on to the next step' : '')
-    : d.new_product ? d.new_product.description : (lineLabel(d).name + ' ' + lineLabel(d).desc).trim();
-  if (!confirm('Remove ' + what + '?\n\nNothing is saved until you press Save BOM.')) return;
+  const what = d.process_id ? stepName(k, d.step_no) : d.new_product ? d.new_product.description : (lineLabel(d).name + ' ' + lineLabel(d).desc).trim();
+  const moves = d.process_id && ls.some(l => (l.feeds_step ?? null) === d.step_no) ? ' Its inputs will move on to the next step.' : '';
+  if (!confirm('Remove ' + what + '?' + moves + '\n\nNothing is saved until you press Save BOM.')) return;
   if (d.process_id) for (const l of ls) if (l !== d && (l.feeds_step ?? null) === d.step_no) l.feeds_step = d.feeds_step ?? null; // its inputs move on to the next step
   ls.splice(i, 1); renderDraft();
 }
