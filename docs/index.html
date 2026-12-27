@@ -77,6 +77,15 @@ td.mv{white-space:nowrap}td.mv button{min-height:40px;min-width:40px;padding:0;m
 td.seq{color:var(--mute)}
 fieldset.block{display:block}
 table.blines tbody tr{cursor:default}table.blines tbody tr:hover{background:none}table.blines td{vertical-align:middle}table.blines input{max-width:130px;min-height:40px}table.blines .dseq,table.blines .dwait{max-width:5.5em}table.blines .delap{width:22px;height:22px;min-height:0}
+.fe-wrap .fl-in{align-items:flex-end}.fe-wrap{border:1px solid var(--line);border-radius:6px;background:var(--plane);min-height:80px}
+.fe-box{display:inline-flex;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:13px;line-height:1.3;max-width:24em}
+.fe-step{border-radius:14px;border-width:1.5px}.fe-item{border:2px solid currentColor;border-radius:6px}.fe-made{border-style:dashed}
+.fe-box[draggable=true]{cursor:grab}.fe-dragging{opacity:.4}.fe-over{outline:3px solid var(--acc);outline-offset:2px}.fe-target{box-shadow:0 0 0 3px var(--acc)}
+.fe-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.fe-row label{flex-direction:row;align-items:center;gap:4px;font-size:12px;margin:0}
+.fe-box input[type=number]{width:5.2em;min-height:28px;padding:2px 4px;text-align:right;font-size:13px}.fe-box select{min-height:28px;padding:2px 4px;font-size:13px;width:auto;max-width:14em}
+.fe-ck input{width:16px;height:16px;min-height:0}.fe-no{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700}
+.fe-act{display:flex;flex-wrap:wrap;gap:4px}.fe-box button.sm{min-height:0;padding:1px 7px;font-size:12px}.fe-d,.fe-u,.fe-note{color:var(--mute)}.fe-note{font-size:11px}
+.fe-add{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:6px}.fe-add[hidden]{display:none}.fe-addh{display:flex;gap:10px;align-items:center}.fe-add .addline{margin-top:8px}
 .addline{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:14px}.addline>label:nth-child(1){flex:0 1 180px}#bpickwrap,#bprocwrap{flex:1 1 240px}.addline>label:nth-child(4){flex:0 1 130px}.addline button{flex:0 0 auto}
 .np{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:4px;background:var(--bg)}
 .npgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 16px}
@@ -490,7 +499,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
       <h3 class="wosub">Materials</h3>
       <div class="tools"><label class="showoff" title="Raw materials. Made items are issued from where their completions are booked in (e.g. WIP).">Issue from <select id="wvissloc"></select></label></div>
       <div class="scroll"><table class="stack wo">
-        <thead><tr><th class="n">#</th><th>Item</th><th>Description</th><th>Type</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Issue now</th><th>Sub works order</th></tr></thead>
+        <thead><tr><th class="n">#</th><th title="The process step that uses this material">For step</th><th>Item</th><th>Description</th><th>Type</th><th>UOM</th><th class="n">Required</th><th class="n">Issued</th><th class="n">To issue</th><th class="n">In stock</th><th class="n">Issue now</th><th>Sub works order</th></tr></thead>
         <tbody id="wvmat"></tbody>
       </table></div>
       <div class="actions"><button type="button" class="primary" id="wviss">Issue materials</button></div>
@@ -622,7 +631,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
   <section class="reg" id="v-bom" aria-labelledby="btitle" hidden>
     <div id="v-bomlist">
       <div class="bhead"><h2 id="btitle">BOMs</h2><button type="button" class="primary" id="bnew">New BOM</button></div>
-      <p class="sub">Items that have a BOM (finished goods, sub assemblies and manufactured items). Click a BOM to view it.</p>
+      <p class="sub">Items that have a BOM (finished goods and made items). Click a BOM to view it.</p>
       <div class="tools">
         <input id="bq" type="search" placeholder="Search SKU or description" aria-label="Search BOMs">
         <select id="bftype" aria-label="Filter by type"><option value="">All types</option><option value="FG">Finished goods</option><option value="MI">Made items</option></select>
@@ -643,7 +652,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
   </section>
   <section class="card" id="v-bomedit" aria-labelledby="betitle" hidden>
     <h2 id="betitle">New BOM</h2>
-    <p class="sub" id="besub">Choose the item that owns the BOM, then add its lines: existing items, processes, or new items made on the spot.</p>
+    <p class="sub" id="besub">Choose the item that owns the BOM, then build its process flow: processes, and the materials and made items that go into each one.</p>
     <form id="bf" novalidate>
       <fieldset>
         <legend>Item that owns the BOM</legend>
@@ -660,20 +669,18 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
         <label class="wide" id="bnoteswrap">Notes <textarea id="bnotes" maxlength="2000"></textarea></label>
       </fieldset>
       <fieldset class="block">
-        <legend>BOM lines</legend>
-        <div class="scroll">
-          <table class="stack blines">
-            <thead><tr><th class="n">Seq</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Unit</th><th class="n" title="Time buffer after this process before the next stage, for transit or problems (8 h = one working day)">Buffer h</th><th title="Marks hours that run on their own (for example curing). Every process's hours are planned back from the due date either way.">Elapsed</th><th>Move</th><th></th></tr></thead>
-            <tbody id="blines"></tbody>
-          </table>
-        </div>
+        <legend>Process flow</legend>
+        <p class="hint">Build from the raw materials to the finished item. Each process box is time on a resource: hours, then a buffer before the next step. Its inputs (raw materials or made items) sit to its left and its output flows right. <b>+ input</b> adds a material to a step, <b>+ step before</b> adds a process that feeds it, <b>+ next process</b> on the item adds a step at the end. <b>Give output a code</b> turns a step's output into a made item with its own code and works order; <b>Fold in</b> does the reverse. Drag a material or step onto another step to move it there.</p>
+        <div class="fl-wrap fe-wrap" id="fedit"></div>
+        <div class="fe-add" id="feadd" hidden>
+          <div class="fe-addh"><b id="feaddto">Add an input</b> <button type="button" class="sm" id="feaddclose">Close</button></div>
         <div class="addline">
-          <label>Add to <select id="bto"></select></label>
-          <label>Add <select id="bkind"><option value="product">Existing item</option><option value="process">Process</option><option value="new">New item</option></select></label>
+          <select id="bto" hidden aria-hidden="true"></select>
+          <label>Add <select id="bkind"><option value="product">Existing item</option><option value="new">New item</option></select></label>
           <label id="bpickwrap">Item (type SKU or description) <input id="bpick" list="bpicklist" autocomplete="off"><datalist id="bpicklist"></datalist></label>
           <label id="bprocwrap" hidden>Process <select id="bproc"></select></label>
           <label>Qty <input id="bqty" type="number" min="0" step="0.0001" inputmode="decimal" value="1"></label>
-          <button type="button" id="baddline">Add line</button>
+          <button type="button" id="baddline">Add input</button>
         </div>
         <p class="hint" id="bkindhint"></p>
         <div id="bnp" class="np" hidden>
@@ -688,6 +695,7 @@ main:has(#v-soform:not([hidden])){max-width:none}tr.soopt td{border-top:0;paddin
             <span id="npdyn" class="npdyn"></span>
           </div>
           <div class="actions"><button type="button" class="primary" id="baddnew">Add new item</button><button type="button" id="bnpcancel">Cancel new item</button></div>
+        </div>
         </div>
       </fieldset>
       <div class="actions">
@@ -1731,8 +1739,10 @@ const woLink = w => `<a href="#works" class="wolink" data-wo="${esc(w.id)}">${es
 async function loadWos() {
   [WOST, WOS, WOM, WOP, WOL] = await Promise.all([api('work_order_status?select=code,name,sort_order,is_open&order=sort_order'),
     api('work_order?select=id,wo_no,product_id,variant_id,qty,qty_done,status,start_date,start_fixed,fixed_start,latest_start,planned_end,due_date,sales_order_line_id,parent_work_order_id,notes,sales_order_line(line_no,sales_order(id,order_no))&order=id.desc'),
-    api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued,supply_work_order_id&order=work_order_id,line_no'),
-    api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no'),
+    api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued,supply_work_order_id,feeds_step&order=work_order_id,line_no')
+      .catch(() => api('work_order_material?select=id,work_order_id,line_no,product_id,swapped_from_product_id,qty_required,qty_issued,supply_work_order_id&order=work_order_id,line_no')),
+    api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date,step_no,feeds_step&order=work_order_id,seq,line_no')
+      .catch(() => api('work_order_operation?select=id,work_order_id,line_no,process_id,hours_planned,hours_actual,seq,wait_hours,elapsed,planned_start,planned_date&order=work_order_id,seq,line_no')),
     api('wo_op_load?select=operation_id,day,hours&hours=gt.0&order=day').catch(() => [])]);
   const fz = await api('planning_setting?select=value&code=eq.frozen_days').catch(() => null); FROZEN_N = fz && fz.length ? Number(fz[0].value) : 2;
   WOST = WOST || []; WOS = WOS || []; WOM = WOM || []; WOP = WOP || []; WOL = WOL || [];
@@ -1998,21 +2008,28 @@ async function renderWoView() {
   $('wvissloc').value = (same && keepI) || defLoc('ISS'); $('wvcloc').value = (same && keepC) || bookInLoc(p); if (!$('wvissloc').value) $('wvissloc').value = main; if (!$('wvcloc').value) $('wvcloc').value = main;
   const closed = !woIsOpen(w);
   // Non-tracked items are hidden (nothing to issue); an option code with no variant chosen still shows as a warning.
-  const mats = WOM.filter(m => m.work_order_id === w.id && (() => { const c = byId(m.product_id) || {}; return c.tracked !== false || isOpt(c); })());
+  // Steps in flow order: a step comes after every step that feeds it. Materials are grouped by the step that uses them.
+  const wops = WOP.filter(o => o.work_order_id === w.id), depth = new Map(), dep = (o, n = 0) => { if (depth.has(o.step_no)) return depth.get(o.step_no); depth.set(o.step_no, 0);
+    const v = n > 50 ? 0 : Math.max(-1, ...wops.filter(x => x.step_no != null && x.feeds_step === o.step_no).map(x => dep(x, n + 1))) + 1; depth.set(o.step_no, v); return v; };
+  const rank = o => o.step_no == null ? (o.seq ?? 0) : dep(o) * 1000 + o.step_no;
+  const stepRank = n => { const o = wops.find(x => x.step_no === n); return o ? rank(o) : -1; };
+  const mats = WOM.filter(m => m.work_order_id === w.id && (() => { const c = byId(m.product_id) || {}; return c.tracked !== false || isOpt(c); })())
+    .sort((a, b) => stepRank(a.feeds_step) - stepRank(b.feeds_step) || a.line_no - b.line_no);
+  const woStep = n => { const o = n == null ? null : WOP.find(x => x.work_order_id === w.id && x.step_no === n); return o ? n + ' · ' + ((procById(o.process_id) || {}).process || 'Process') : ''; };
   $('wvmat').innerHTML = mats.length ? mats.map(m => { const c = byId(m.product_id) || {}, ph = m.swapped_from_product_id ? byId(m.swapped_from_product_id) : null;
     const out = r4(Math.max(0, Number(m.qty_required) - Number(m.qty_issued))), stock = sohTotal(m.product_id);
     const kids = WOS.filter(k => k.id === m.supply_work_order_id || (!m.supply_work_order_id && k.parent_work_order_id === w.id && k.product_id === m.product_id));
     const short = r4(out - Math.max(0, stock)), canMake = hasBom(m.product_id) && c.type_code === 'MI';
     const issue = isOpt(c) ? '<span class="off">Option code: no variant chosen</span>' : c.tracked === false ? '<span class="off">Not tracked</span>'
       : `<input class="wvi" data-m="${esc(m.id)}" type="number" min="0" step="0.0001" inputmode="decimal" value="${out && !closed ? esc(out) : ''}" aria-label="Issue now"${closed ? ' disabled' : ''}>`;
-    return `<tr><td class="n">${esc(m.line_no)}</td><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}${ph ? ` <span class="off">(chosen for ${esc(ph.sku)})</span>` : ''}</td><td><span class="tag">${esc(c.type_code)}</span></td><td>${esc(c.uom)}</td>
+    return `<tr><td class="n">${esc(m.line_no)}</td><td class="nw">${esc(woStep(m.feeds_step))}</td><td class="sku">${esc(c.sku)}</td><td class="desc">${esc(c.description)}${ph ? ` <span class="off">(chosen for ${esc(ph.sku)})</span>` : ''}</td><td><span class="tag">${esc(c.type_code)}</span></td><td>${esc(c.uom)}</td>
       <td class="n">${esc(fmtQty(m.qty_required))}</td><td class="n">${esc(fmtQty(m.qty_issued))}</td><td class="n">${esc(fmtQty(out))}</td><td class="n${c.tracked !== false && stock < out ? ' neg' : ''}">${c.tracked === false ? '' : esc(fmtQty(r4(stock)))}</td><td class="n">${issue}</td>
       <td>${kids.map(woLink).join(' ')}${canMake && !closed && !kids.some(woIsOpen) ? ` <button type="button" class="sm wvraise" data-p="${esc(m.product_id)}" data-q="${esc(short > 0 ? short : out || m.qty_required)}">${short > 0 ? 'Raise WO for ' + esc(fmtQty(short)) + ' short' : 'Raise WO'}</button>` : ''}</td></tr>`; }).join('')
-    : '<tr><td colspan="11" class="empty">No tracked materials on this works order.</td></tr>';
+    : '<tr><td colspan="12" class="empty">No tracked materials on this works order.</td></tr>';
   $('wviss').disabled = closed || !$('wvmat').querySelector('.wvi');
-  const ops = WOP.filter(o => o.work_order_id === w.id); let tp = 0, ta = 0, cp = 0, ca = 0;
+  const ops = wops.slice().sort((a, b) => rank(a) - rank(b) || a.line_no - b.line_no); let tp = 0, ta = 0, cp = 0, ca = 0;
   $('wvops').innerHTML = ops.length ? ops.map(o => { const pr = procById(o.process_id) || {}, rate = Number(pr.cost_per_hour || 0); tp += Number(o.hours_planned); ta += Number(o.hours_actual); cp += o.hours_planned * rate; ca += o.hours_actual * rate;
-    return `<tr><td class="n">${esc(o.seq ?? o.line_no)}</td><td><b>${esc(pr.process || 'Process ' + o.process_id)}</b>${o.elapsed ? ' <span class="tag" title="Hours run on their own (for example curing)">elapsed</span>' : ''}</td><td class="nw">${esc(o.planned_start && o.planned_start !== o.planned_date ? fmtDateS(opDate(w, o, 'planned_start')) + ' to ' + fmtDateS(opDate(w, o)) : fmtDateS(opDate(w, o)))}</td><td class="n">${Number(o.wait_hours) ? esc(fmtQty(o.wait_hours)) : ''}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n">${esc(gbp(pr.cost_per_hour))}</td><td class="n">${esc(gbp(o.hours_planned * rate))}</td><td class="n">${esc(gbp(o.hours_actual * rate))}</td>
+    return `<tr><td class="n nw">${esc(o.step_no ?? o.seq ?? o.line_no)}${o.step_no != null && o.feeds_step != null ? ` <small class="off" title="Feeds this step next">→ ${esc(o.feeds_step)}</small>` : ''}</td><td><b>${esc(pr.process || 'Process ' + o.process_id)}</b>${o.elapsed ? ' <span class="tag" title="Hours run on their own (for example curing)">elapsed</span>' : ''}</td><td class="nw">${esc(o.planned_start && o.planned_start !== o.planned_date ? fmtDateS(opDate(w, o, 'planned_start')) + ' to ' + fmtDateS(opDate(w, o)) : fmtDateS(opDate(w, o)))}</td><td class="n">${Number(o.wait_hours) ? esc(fmtQty(o.wait_hours)) : ''}</td><td class="n">${esc(fmtQty(o.hours_planned))}</td><td class="n">${esc(fmtQty(o.hours_actual))}</td><td class="n">${esc(gbp(pr.cost_per_hour))}</td><td class="n">${esc(gbp(o.hours_planned * rate))}</td><td class="n">${esc(gbp(o.hours_actual * rate))}</td>
       <td class="n"><input class="wvh" data-o="${esc(o.id)}" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Book hours"${closed ? ' disabled' : ''}></td></tr>`; }).join('')
     : '<tr><td colspan="10" class="empty">No processes on this works order.</td></tr>';
   $('wvopsf').innerHTML = ops.length ? `<tr><td></td><td><b>Total</b></td><td></td><td></td><td class="n"><b>${esc(fmtQty(r4(tp)))}</b></td><td class="n"><b>${esc(fmtQty(r4(ta)))}</b></td><td></td><td class="n"><b>${esc(gbp(cp))}</b></td><td class="n"><b>${esc(gbp(ca))}</b></td><td></td></tr>` : '';
@@ -2418,7 +2435,7 @@ $('tab-works').addEventListener('click', () => { if (location.hash === '#works' 
 let bomRules = [], bomLines = [], bomEdit = null, draft = [], bomLoaded = false;
 // Multi-level editor: DR holds the lines of every BOM in the tree, keyed 'root', a product id, or 'n1'.. for items created in this edit.
 let DR = {root: []}, DR0 = {}, newSeq = 0;
-const drLine = l => ({component_product_id: l.component_product_id, process_id: l.process_id, qty: Number(l.qty), ...(l.process_id ? {wait_hours: Number(l.wait_hours || 0), elapsed: !!l.elapsed} : {})});
+const drLine = l => ({component_product_id: l.component_product_id, process_id: l.process_id, qty: Number(l.qty), feeds_step: l.feeds_step ?? null, ...(l.process_id ? {step_no: l.step_no, wait_hours: Number(l.wait_hours || 0), elapsed: !!l.elapsed} : {})});
 const lineKey = d => d.component_product_id ? String(d.component_product_id) : d.new_product ? d.key : null;
 const keyType = k => k === 'root' ? parentCode() : k[0] === 'n' ? (L.type.find(t => t.id === (findNew(k) || {}).product_type_id) || {}).code : (byId(Number(k)) || {}).type_code;
 const findNew = k => { for (const ls of Object.values(DR)) for (const d of ls) if (d.key === k) return d.new_product; return null; };
@@ -2445,11 +2462,31 @@ const fmtQty = v => Number(v).toLocaleString('en-GB', {maximumFractionDigits: 4}
 const allowedKinds = parentCode => new Set(bomRules.filter(r => r.parent_type_code === parentCode).map(r => r.component_kind));
 function bmsg(t, k) { $('bmsg').textContent = t; $('bmsg').className = k || ''; }
 async function loadBom() {
-  const [rules, lines] = await Promise.all([api('bom_rule?select=parent_type_code,component_kind,max_count'), api('bom_line?select=id,parent_product_id,component_product_id,process_id,qty,sort_order,wait_hours,elapsed&order=sort_order')]);
-  bomRules = rules || []; bomLines = lines || [];
+  const cols = 'id,parent_product_id,component_product_id,process_id,qty,sort_order,wait_hours,elapsed';
+  const [rules, lines] = await Promise.all([api('bom_rule?select=parent_type_code,component_kind,max_count'),
+    api('bom_line?select=' + cols + ',step_no,feeds_step&order=sort_order').catch(() => api('bom_line?select=' + cols + '&order=sort_order'))]);
+  bomRules = rules || []; bomLines = normSteps(lines || []);
   if (!procs.length) await loadProcs();
   bomLoaded = true;
 }
+// Process steps inside one item: each process line has a step_no; every line may feed a step (feeds_step; null = the item itself).
+// Lines saved before steps existed become a chain in line order with materials on step 1 (as the database does).
+function normSteps(lines) {
+  const by = new Map(); for (const l of lines) { if (!by.has(l.parent_product_id)) by.set(l.parent_product_id, []); by.get(l.parent_product_id).push(l); }
+  for (const ls of by.values()) chainIfNeeded(ls);
+  return lines;
+}
+function chainIfNeeded(ls) {
+  const ps = ls.filter(l => l.process_id).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  if (ps.some(p => p.step_no == null)) { ps.forEach((p, i) => { p.step_no = i + 1; p.feeds_step = i < ps.length - 1 ? i + 2 : null; });
+    for (const l of ls) if (!l.process_id) l.feeds_step = ps.length ? 1 : null; }
+  const have = new Set(ps.map(p => p.step_no)); for (const l of ls) { if (l.feeds_step != null && !have.has(l.feeds_step)) l.feeds_step = null; if (l.feeds_step === undefined) l.feeds_step = null; }
+  return ls;
+}
+const nextStep = ls => ls.reduce((m, l) => Math.max(m, l.step_no || 0), 0) + 1;
+// Steps feeding `to` (null = the item) and materials going into it.
+const stepsInto = (ls, to) => ls.filter(l => l.process_id && (l.feeds_step ?? null) === to);
+const matsInto = (ls, to) => ls.filter(l => !l.process_id && (l.feeds_step ?? null) === to);
 function lineLabel(l) {
   if (l.process_id) { const p = procById(l.process_id) || {}; return {name: p.process || 'Process ' + l.process_id, desc: '', type: 'Process', unit: 'Hour'}; }
   const c = byId(l.component_product_id) || {}; return {name: c.sku || '#' + l.component_product_id, desc: c.description || '', type: c.type_code || '', unit: c.uom || ''};
@@ -2505,27 +2542,33 @@ function procSummary(id, mult = 1) {
     + rows.map(r => `<tr><td><b>${esc(r.p.process)}</b></td><td class="q">${esc(fmtQty(Math.round(r.h * 10000) / 10000))}</td><td class="u">Hour</td><td class="c">${esc(gbp(r.p.cost_per_hour))}</td><td class="c">${esc(gbp(r.c))}</td></tr>`).join('')
     + `</tbody><tfoot><tr><td class="c">Process cost</td><td class="q">${esc(fmtQty(Math.round(th * 10000) / 10000))}</td><td class="u">Hour</td><td></td><td class="c"><b>${esc(gbp(tc))}</b></td></tr></tfoot></table>`;
 }
+const flNode = (ins, box) => `<div class="fl-node">${ins.length ? `<div class="fl-in">${ins.join('')}</div><span class="fl-ar">→</span>` : ''}${box}</div>`;
+const matPop = mats => mats.length ? `<span class="fl-mat" tabindex="0"><small>+ ${mats.length} material${mats.length === 1 ? '' : 's'}</small><span class="fl-pop" role="tooltip"><table>${mats.map(b => { const c = byId(b.component_product_id) || {}; return `<tr><td class="q">${esc(fmtQty(b.qty))}</td><td>${esc(c.uom || '')}</td><td><b>${esc(c.sku || '')}</b> ${esc(c.description || '')}</td></tr>`; }).join('')}</table></span></span>` : '';
+// Read-only flow of an item: its steps (each with the made items and materials going into it), ending in the item.
 function flowNode(id, seen, qty) {
-  const p = byId(id) || {}, ls = bomOf(id);
-  const subs = ls.filter(b => b.component_product_id && !seen.has(b.component_product_id) && hasBom(b.component_product_id));
-  const ops = ls.filter(b => b.process_id), mats = ls.filter(b => b.component_product_id && !subs.includes(b));
-  const ins = subs.length ? `<div class="fl-in">${subs.map(b => flowNode(b.component_product_id, new Set([...seen, b.component_product_id]), b.qty)).join('')}</div><span class="fl-ar">→</span>` : '';
-  const chain = ops.map(b => { const pr = procById(b.process_id) || {}; return `<span class="fl-op" title="${esc(fmtQty(b.qty))} hours"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} hour${batchOf(p) > 1 ? ' / batch of ' + esc(batchOf(p)) : ''}</small>${Number(b.wait_hours) > 0 ? `<small class="fl-w" title="Time buffer after this process before the next stage (8 h = one working day)">then buffer ${esc(fmtQty(Number(b.wait_hours)))} h</small>` : ''}${b.elapsed ? '<small class="fl-w">elapsed</small>' : ''}</span><span class="fl-ar">→</span>`; }).join('');
-  const m = mats.length ? `<span class="fl-mat" tabindex="0"><small>+ ${mats.length} material${mats.length === 1 ? '' : 's'}</small><span class="fl-pop" role="tooltip"><table>${mats.map(b => { const c = byId(b.component_product_id) || {}; return `<tr><td class="q">${esc(fmtQty(b.qty))}</td><td>${esc(c.uom || '')}</td><td><b>${esc(c.sku || '')}</b> ${esc(c.description || '')}</td></tr>`; }).join('')}</table></span></span>` : '';
-  return `<div class="fl-node">${ins}${chain}<span class="fl-item"><span class="tag">${esc(p.type_code)}</span> <b>${esc(p.sku)}</b>${qty != null ? ` <small>× ${esc(fmtQty(qty))}</small>` : ''}<br><span class="fl-d">${esc(p.description)}</span>${m ? '<br>' + m : ''}</span></div>`;
+  const p = byId(id) || {}, ls = bomOf(id), bq = batchOf(p);
+  const made = b => b.component_product_id && !seen.has(b.component_product_id) && hasBom(b.component_product_id);
+  const ins = to => [...stepsInto(ls, to).map(stepNode), ...matsInto(ls, to).filter(made).map(b => flowNode(b.component_product_id, new Set([...seen, b.component_product_id]), b.qty))];
+  const mats = to => matPop(matsInto(ls, to).filter(b => !made(b)));
+  function stepNode(b) { const pr = procById(b.process_id) || {}, m = mats(b.step_no);
+    return flNode(ins(b.step_no), `<span class="fl-op" title="${esc(fmtQty(b.qty))} hours"><b>${esc(pr.process || '?')}</b><small>${esc(fmtQty(b.qty))} hour${bq > 1 ? ' / batch of ' + esc(bq) : ''}</small>${Number(b.wait_hours) > 0 ? `<small class="fl-w" title="Time buffer after this process before the next stage (8 h = one working day)">+ ${esc(fmtQty(b.wait_hours))} h buffer</small>` : ''}${b.elapsed ? '<small>elapsed</small>' : ''}${m ? '<br>' + m : ''}</span>`); }
+  const m = mats(null);
+  return flNode(ins(null), `<span class="fl-item"><span class="tag">${esc(p.type_code)}</span> <b>${esc(p.sku)}</b>${qty != null ? ` <small>× ${esc(fmtQty(qty))}</small>` : ''}<br><span class="fl-d">${esc(p.description)}</span>${m ? '<br>' + m : ''}</span>`);
 }
-// End-to-end build time for `mult` units, as the scheduler plans it: sub items first (longest one wins),
-// then this item's processes by step (side-by-side processes: longest wins), each = run hours + buffer after it.
+// End-to-end build time for `mult` units, as the scheduler plans it: made items first (longest one wins),
+// then this item's steps along the longest path (a step starts when every step feeding it is done), each = run hours + buffer after it.
 // Batch items run whole batches, as works orders plan them.
 function buildTime(id, mult = 1, seen = new Set([id])) {
   const ls = bomOf(id), bq = batchOf(byId(id));
   let sub = {h: 0, run: 0, buf: 0};
   for (const b of ls) { if (!b.component_product_id) continue; let cid = b.component_product_id; const c = byId(cid); if (isOpt(c)) cid = defVariant(cid);
     if (!cid || seen.has(cid) || !hasBom(cid)) continue; const t = buildTime(cid, mult * Number(b.qty), new Set([...seen, cid])); if (t.h > sub.h) sub = t; }
-  const steps = new Map();
-  for (const b of ls) { if (!b.process_id) continue; const k = (b.sort_order || 0) * 10, run = Number(b.qty) * (bq > 1 ? Math.ceil(mult / bq - 1e-9) : mult), buf = Number(b.wait_hours || 0);
-    const cur = steps.get(k); if (!cur || run + buf > cur.run + cur.buf) steps.set(k, {run, buf}); }
-  let run = sub.run, buf = sub.buf; for (const x of steps.values()) { run += x.run; buf += x.buf; }
+  const steps = ls.filter(b => b.process_id), memo = new Map(), runOf = b => Number(b.qty) * (bq > 1 ? Math.ceil(mult / bq - 1e-9) : mult);
+  const best = b => { if (memo.has(b.step_no)) return memo.get(b.step_no); memo.set(b.step_no, {run: 0, buf: 0});
+    let pre = {run: 0, buf: 0}; for (const x of stepsInto(steps, b.step_no)) { const t = best(x); if (t.run + t.buf > pre.run + pre.buf) pre = t; }
+    const r = {run: pre.run + runOf(b), buf: pre.buf + Number(b.wait_hours || 0)}; memo.set(b.step_no, r); return r; };
+  let path = {run: 0, buf: 0}; for (const b of stepsInto(steps, null)) { const t = best(b); if (t.run + t.buf > path.run + path.buf) path = t; }
+  const run = sub.run + path.run, buf = sub.buf + path.buf;
   return {h: run + buf, run, buf};
 }
 const hrs = h => (Math.round(h * 100) / 100).toLocaleString('en-GB');
@@ -2608,7 +2651,7 @@ function parentTypeChanged() {
   const tl = (L.type.find(t => t.code === code) || {}).label || code;
   $('bnp').hidden = true;
   $('nptype').innerHTML = opt(L.type.filter(t => kinds.has(t.code)), 'label', 'Choose…');
-  $('bkind').querySelector('[value=process]').hidden = !kinds.has('PROCESS');
+  
   if ($('bkind').value === 'process' && !kinds.has('PROCESS')) $('bkind').value = 'product';
   const withBom = new Set(bomLines.map(l => l.parent_product_id));
   $('bfg').innerHTML = `<option value="">New ${esc(tl.toLowerCase())}</option>` + items.filter(i => i.type_code === code && !withBom.has(i.id)).map(i => `<option value="${esc(i.id)}">${esc(i.sku)} · ${esc(i.description)}</option>`).join('');
@@ -2622,7 +2665,7 @@ function parentTypeChanged() {
   if (draft.length < before) bmsg('Removed lines that a ' + code + ' BOM cannot hold.', 'err');
   kindChanged(); renderDraft();
 }
-const bTo = () => $('bto').value || 'root';
+const bTo = () => feTarget.k || 'root';
 const toCode = () => keyType(bTo());
 function fillPick() {
   const kinds = allowedKinds(toCode()), self = bTo() === 'root' ? (bomEdit && bomEdit.fgId) || idOrNull($('bfg').value) : Number(bTo());
@@ -2638,6 +2681,7 @@ function setFg(p) {
 function openBomEditor(fgId) {
   fillBomSelects();
   bomEdit = {fgId: fgId || null};
+  feTarget = {k: 'root', step: null}; feClosed = new Set(); $('feadd').hidden = true;
   const p = fgId ? byId(fgId) : null;
   draft = fgId ? bomOf(fgId).map(drLine) : []; DR = {root: draft}; newSeq = 0; if (fgId) loadTree(fgId, new Set([fgId])); DR0 = Object.fromEntries(Object.entries(DR).map(([k, v]) => [k, JSON.stringify(v)]));
   $('btype').value = p ? p.product_type_id : (L.type.find(t => t.code === 'FG') || {}).id; $('btype').disabled = !!p;
@@ -2649,31 +2693,123 @@ function openBomEditor(fgId) {
   renderDraft(); show(); (p ? $('bpick') : $('bsku')).focus();
   bomSnap = bomState();
 }
+// ---- Process flow editor ----
+// DR[key] holds the lines of each BOM in the tree. A box is addressed by its item key and, for a step, its step_no.
+let feTarget = {k: 'root', step: null}, feClosed = new Set(), feDrag = null;
+const lineKind = d => d.process_id ? 'PROCESS' : d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code;
+const feLines = k => { if (!(k in DR)) DR[k] = k[0] !== 'n' && k !== 'root' ? chainIfNeeded(bomOf(Number(k)).map(drLine)) : []; return DR[k]; };
+const setLines = (k, arr) => { const ls = feLines(k); ls.splice(0, ls.length, ...arr); };
+const stepName = (k, n) => { const st = feLines(k).find(l => l.process_id && l.step_no === n); return st ? 'step ' + n + ' (' + ((procById(st.process_id) || {}).process || 'process') + ')' : ''; };
+const procOpts = sel => procs.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.process)}</option>`).join('');
+const keyUom = k => k === 'root' ? idOrNull($('buom').value) : k[0] === 'n' ? (findNew(k) || {}).product_uom_id : (byId(Number(k)) || {}).product_uom_id;
+const keyBatch = k => k === 'root' ? (parentCode() === 'MI' && Number($('bbatch').value) > 0 ? Number($('bbatch').value) : 1) : k[0] === 'n' ? (Number((findNew(k) || {}).batch_qty) > 0 ? Number(findNew(k).batch_qty) : 1) : batchOf(byId(Number(k)));
 function renderDraft() {
   const used = new Map(); for (const l of bomLines) if (l.component_product_id) used.set(l.component_product_id, (used.get(l.component_product_id) || new Set()).add(l.parent_product_id));
   const inTree = new Set(Object.keys(DR).filter(k => /^\d+$/.test(k)).map(Number)); if (bomEdit && bomEdit.fgId) inTree.add(bomEdit.fgId);
-  const rows = (key, prefix, depth, path) => (DR[key] || []).map((d, i) => {
-    let name, desc, type, unit;
+  const procOk = k => allowedKinds(keyType(k)).has('PROCESS');
+  const btn = (cls, label, extra = '') => `<button type="button" class="sm ${cls}"${extra}>${esc(label)}</button>`;
+  function inputs(k, to, path) {
+    const ls = feLines(k);
+    return [...stepsInto(ls, to).map(st => stepNode(k, st, path)), ...matsInto(ls, to).map(d => matNode(k, d, path))];
+  }
+  function stepNode(k, st, path) {
+    const i = feLines(k).indexOf(st), bq = keyBatch(k);
+    const box = `<div class="fe-box fe-step" draggable="true" data-k="${esc(k)}" data-i="${i}" data-step="${esc(st.step_no)}">
+      <div class="fe-row"><span class="fe-no">${esc(st.step_no)}</span><select class="fe-proc" aria-label="Process">${procOpts(st.process_id)}</select></div>
+      <div class="fe-row"><label>Hours${bq > 1 ? ' / batch' : ''} <input class="fe-h" type="number" min="0" step="0.05" inputmode="decimal" value="${esc(st.qty)}"></label>
+      <label title="Time buffer after this process before the next step (8 h = one working day)">Buffer h <input class="fe-w" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(st.wait_hours || '')}"></label>
+      <label class="fe-ck" title="Hours that run on their own, e.g. curing: they take time but no capacity"><input class="fe-el" type="checkbox"${st.elapsed ? ' checked' : ''}> Elapsed</label></div>
+      <div class="fe-act">${btn('fe-addin', '+ input')}${btn('fe-addstep', '+ step before')}${btn('fe-code', 'Give output a code')}${btn('fe-rm', 'Remove')}</div></div>`;
+    return flNode(inputs(k, st.step_no, path), box);
+  }
+  function matNode(k, d, path) {
+    const i = feLines(k).indexOf(d); let name, desc, type, unit;
     if (d.new_product) { const t = L.type.find(x => x.id === d.new_product.product_type_id) || {}; const u = L.uom.find(x => x.id === d.new_product.product_uom_id) || {};
       name = 'New'; desc = d.new_product.description + ' (code given on save)'; type = t.code; unit = u.description; }
     else ({name, desc, type, unit} = lineLabel(d));
-    const no = prefix ? prefix + '.' + (i + 1) : String(i + 1), ck = lineKey(d), sub = ck && canBom(type) && !path.includes(ck);
+    const ck = lineKey(d), sub = ck && canBom(type) && !path.includes(ck), open = sub && !feClosed.has(ck);
     const others = d.component_product_id ? [...(used.get(d.component_product_id) || [])].filter(pid => !inTree.has(pid)).length : 0;
-    const ls = DR[key];
-    return `<tr data-n="${esc(key)}" data-i="${i}" class="${depth ? 'sub' : ''}${d.process_id ? ' proc' : ''}"><td class="n seq">${esc(no)}</td><td style="padding-left:${8 + depth * 24}px"><b>${esc(name)}</b> ${esc(desc)}${sub ? ` <button type="button" class="sm dto" data-k="${esc(ck)}">${DR[ck] && DR[ck].length ? 'Add line here' : 'Add BOM lines'}</button>` : ''}${sub && others ? ` <span class="off" title="Changes to this sub BOM apply everywhere it is used">· also in ${others} other BOM${others === 1 ? '' : 's'}</span>` : ''}</td><td><span class="tag">${esc(type)}</span></td>
-      <td class="n"><input class="dq" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(d.qty)}" aria-label="Qty"></td><td>${esc(unit)}</td>
-      ${d.process_id ? `<td class="n"><input class="dwait" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(d.wait_hours || '')}" aria-label="Buffer hours"></td><td><input class="delap" type="checkbox"${d.elapsed ? ' checked' : ''} aria-label="Elapsed"></td>` : '<td></td><td></td>'}
-      <td class="mv"><button type="button" class="dup" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="ddn" aria-label="Move down"${i === ls.length - 1 ? ' disabled' : ''}>↓</button></td>
-      <td><button type="button" class="drm" aria-label="Remove line">Remove</button></td></tr>` + (sub && DR[ck] ? rows(ck, no, depth + 1, [...path, ck]) : '');
-  }).join('');
-  $('blines').innerHTML = draft.length ? rows('root', '', 0, ['root', String((bomEdit && bomEdit.fgId) || '')]) : '<tr><td colspan="9" class="empty">No lines yet. Add items or processes below.</td></tr>';
-  // Add-to choices: this BOM and every sub assembly / made item in it
-  const keys = ['root']; const walk = (k, path) => { for (const d of DR[k] || []) { const ck = lineKey(d); if (!ck || path.includes(ck)) continue; const t = d.new_product ? (L.type.find(x => x.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code;
-    if (canBom(t)) { if (!keys.includes(ck)) keys.push(ck); walk(ck, [...path, ck]); } } }; walk('root', ['root']);
-  const cur = $('bto').value; $('bto').innerHTML = keys.map(k => `<option value="${esc(k)}">${esc(k === 'root' ? 'This BOM' : keyLabel(k))}</option>`).join(''); $('bto').value = keys.includes(cur) ? cur : 'root';
+    const lineRow = `<div class="fe-row"><label>Qty <input class="fe-q" type="number" min="0" step="0.0001" inputmode="decimal" value="${esc(d.qty)}"></label> <span class="fe-u">${esc(unit || '')}</span>
+      ${sub ? btn('fe-tog', open ? 'Hide its flow' : 'Show its flow', ` data-ck="${esc(ck)}"`) + btn('fe-fold', 'Fold in') : ''}${btn('fe-rm', 'Remove')}</div>
+      ${sub && others ? `<div class="fe-note" title="Changes to this made item's flow apply everywhere it is used">Also in ${others} other BOM${others === 1 ? '' : 's'}</div>` : ''}`;
+    if (open) { feLines(ck); return itemNode(ck, [...path, ck], {k, i, row: lineRow}); } // its own flow, ending in its box with this line's qty
+    return flNode([], `<div class="fe-box fe-mat${sub ? ' fe-made' : ''}" draggable="true" data-k="${esc(k)}" data-i="${i}">
+      <div class="fe-row"><span class="tag">${esc(type || '')}</span> <b>${esc(name)}</b> <span class="fe-d">${esc(desc)}</span></div>${lineRow}</div>`);
+  }
+  function itemNode(k, path, line) { // line: the parent BOM line this made item sits on (nested), else the item being edited
+    const ls = feLines(k), label = k === 'root' ? (($('bsku').value || 'New') + ' ' + ($('bdesc').value || '')).trim() : keyLabel(k);
+    const box = `<div class="fe-box fe-item${line ? ' fe-made' : ''}" data-k="${esc(k)}" data-step=""${line ? ` draggable="true" data-pk="${esc(line.k)}" data-pi="${line.i}"` : ''}>
+      <div class="fe-row"><span class="tag">${esc(keyType(k) || '')}</span> <b>${esc(label)}</b></div>
+      ${line ? '<div class="fe-note">Made item: its own code and works order</div>' + line.row : ''}
+      <div class="fe-act">${procOk(k) ? btn('fe-addnext', ls.some(l => l.process_id) ? '+ next process' : '+ process') : ''}${btn('fe-addin', '+ input')}</div></div>`;
+    return flNode(inputs(k, null, path), box);
+  }
+  $('fedit').innerHTML = itemNode('root', ['root', String((bomEdit && bomEdit.fgId) || '')], false)
+    + (draft.length ? '' : '<p class="hint">Nothing yet. Start with + process, or + input for an item made with no process.</p>');
+  feSetTarget(feTarget.k in DR ? feTarget : {k: 'root', step: null}, true);
+}
+// Where "+ input" adds to: an item (step null) or one of its steps.
+function feSetTarget(t, quiet) {
+  feTarget = t; $('bto').innerHTML = `<option value="${esc(t.k)}"></option>`; $('bto').value = t.k;
+  $('feaddto').textContent = 'Add an input to ' + (t.step != null ? stepName(t.k, t.step) + ' of ' : '') + (t.k === 'root' ? 'this item' : keyLabel(t.k));
+  document.querySelectorAll('#fedit .fe-target').forEach(x => x.classList.remove('fe-target'));
+  const box = document.querySelector(`#fedit .fe-box[data-k="${CSS.escape(t.k)}"][data-step="${t.step ?? ''}"]`); if (box) box.classList.add('fe-target');
+  if (!quiet) { fillPick(); kindChanged(); }
+}
+function feAddStep(k, feeds, before) { // new step feeding `feeds`; with before = existing steps that fed `feeds` (+ next process) now feed the new step
+  const ls = feLines(k), n = nextStep(ls), pr = procs[0]; if (!pr) return bmsg('Set up a process first (Setup).', 'err');
+  if (before) for (const l of ls) if (l.process_id && (l.feeds_step ?? null) === feeds) l.feeds_step = n;
+  ls.push({process_id: pr.id, qty: 1, step_no: n, feeds_step: feeds, wait_hours: 0, elapsed: false}); renderDraft();
+  const sel = document.querySelector(`#fedit .fe-step[data-k="${CSS.escape(k)}"][data-step="${n}"] .fe-proc`); if (sel) sel.focus();
+  bmsg('Added step ' + n + '. Pick its process and hours.', 'ok');
+}
+function feRemove(k, i) {
+  const ls = feLines(k), d = ls[i]; if (!d) return;
+  if (d.process_id) for (const l of ls) if (l !== d && (l.feeds_step ?? null) === d.step_no) l.feeds_step = d.feeds_step ?? null; // its inputs move on to the next step
+  ls.splice(i, 1); renderDraft();
+}
+// Give a step's output a code: the step and everything upstream of it become a new made item, which then goes into the next step.
+function feGiveCode(k, i) {
+  const ls = feLines(k), st = ls[i]; if (!st || !st.process_id) return;
+  const mi = L.type.find(t => t.code === 'MI'); if (!mi || !allowedKinds(keyType(k)).has('MI')) return bmsg('This item cannot hold made items.', 'err');
+  const up = new Set([st.step_no]); let grew = true; while (grew) { grew = false; for (const l of ls) if (l.process_id && up.has(l.feeds_step) && !up.has(l.step_no)) { up.add(l.step_no); grew = true; } }
+  const pn = (procById(st.process_id) || {}).process || 'process', base = k === 'root' ? $('bdesc').value.trim() : k[0] === 'n' ? (findNew(k) || {}).description : (byId(Number(k)) || {}).description;
+  const desc = (prompt('Description for the new made item (its code is given when you save):', ((base || 'Part') + ' - ' + pn).slice(0, 200)) || '').trim(); if (!desc) return;
+  const uom = keyUom(k); if (!uom) return bmsg('Choose the unit of measure of this item first.', 'err');
+  const moved = ls.filter(l => l.process_id ? up.has(l.step_no) : up.has(l.feeds_step)), rest = ls.filter(l => !moved.includes(l));
+  const feeds = st.feeds_step ?? null, nk = 'n' + (++newSeq);
+  const np = {product_type_id: mi.id, sku: null, description: desc, product_uom_id: uom, product_group_id: null, tracked: true, product_status_id: (L.status.find(x => x.code === '1') || {}).id};
+  DR[nk] = moved.map(l => l === st ? {...l, feeds_step: null} : {...l});
+  setLines(k, [...rest, {new_product: np, key: nk, qty: 1, feeds_step: feeds}]);
+  renderDraft(); bmsg('Step ' + st.step_no + ' now makes ' + desc + '. It gets its code when you save.', 'ok');
+}
+// Fold a made item into this one: its steps and materials join this flow (qty scaled), and it stops being used here.
+function feFold(k, i) {
+  const ls = feLines(k), d = ls[i], ck = d && lineKey(d); if (!ck) return;
+  const src = feLines(ck); if (!src.length) return bmsg('That item has no flow to fold in.', 'err');
+  const kinds = allowedKinds(keyType(k)), bad = src.find(l => !kinds.has(lineKind(l))); if (bad) return bmsg('This item cannot hold ' + lineKind(bad) + ' lines, so that cannot be folded in.', 'err');
+  const off = nextStep(ls) - 1, mult = Number(d.qty) || 1, bq = keyBatch(ck), feeds = d.feeds_step ?? null, r4 = v => Math.round(v * 10000) / 10000;
+  const out = ls.filter(l => l !== d);
+  for (const l of src) {
+    const c = {...l, qty: r4(l.process_id ? l.qty * mult / bq : l.qty * mult), feeds_step: l.feeds_step != null ? l.feeds_step + off : feeds};
+    if (l.process_id) c.step_no = l.step_no + off;
+    const same = !c.process_id && out.find(x => !x.process_id && lineKey(x) === lineKey(c) && (x.feeds_step ?? null) === c.feeds_step);
+    if (same) same.qty = r4(Number(same.qty) + c.qty); else out.push(c);
+  }
+  setLines(k, out); if (ck[0] === 'n') delete DR[ck];
+  renderDraft(); bmsg('Folded ' + (d.new_product ? d.new_product.description : lineLabel(d).name) + ' into this flow. ' + (ck[0] === 'n' ? '' : 'The item itself is unchanged; it is just not used here any more.'), 'ok');
+}
+// Drag a material or step onto a step (or an item box) to make it feed there. Only within the same item.
+function feMove(fromK, i, toK, toStep) {
+  if (fromK !== toK) return bmsg('Drop it on a step of the same item. To move work into another item use Fold in or Give output a code.', 'err');
+  const ls = feLines(fromK), d = ls[i]; if (!d) return;
+  if (d.process_id) { if (toStep === d.step_no) return;
+    let x = toStep; for (let n = 0; x != null && n < 100; n++) { if (x === d.step_no) return bmsg('That would make the steps go round in a loop.', 'err'); x = (ls.find(l => l.process_id && l.step_no === x) || {}).feeds_step ?? null; } }
+  else if (ls.some(l => l !== d && !l.process_id && lineKey(l) === lineKey(d) && (l.feeds_step ?? null) === toStep)) return bmsg('That item already goes into that step. Change its qty instead.', 'err');
+  d.feeds_step = toStep; renderDraft();
 }
 function kindChanged() {
-  const kinds = allowedKinds(toCode()); $('bkind').querySelector('[value=process]').hidden = !kinds.has('PROCESS'); if ($('bkind').value === 'process' && !kinds.has('PROCESS')) $('bkind').value = 'product';
+  const kinds = allowedKinds(toCode());  if ($('bkind').value === 'process' && !kinds.has('PROCESS')) $('bkind').value = 'product';
   const nt = $('nptype').value; $('nptype').innerHTML = opt(L.type.filter(t => kinds.has(t.code)), 'label', 'Choose…'); $('nptype').value = nt; if ($('nptype').selectedIndex < 0) $('nptype').value = '';
   $('bkindhint').textContent = 'Allowed in ' + (bTo() === 'root' ? 'this ' + toCode() : keyLabel(bTo()) + ' (' + toCode() + ')') + ' BOM: ' + [...kinds].map(k => k === 'PROCESS' ? 'processes' : k).join(', ') + '.';
   const k = $('bkind').value;
@@ -2690,7 +2826,7 @@ function npTypeChanged() {
     return `<label><span class="lt">${esc(r.label || r.field_name)}${r.mode === 'required' ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span>
       <input data-npf="${esc(r.field_name)}" data-req="${r.mode === 'required' ? 1 : ''}" type="${m.type || 'text'}"${m.step ? ` step="${m.step}" min="0" inputmode="decimal"` : ' maxlength="120"'}></label>`; }).join('');
 }
-const hasLine = (d, ls = draft) => ls.some(x => (d.component_product_id && x.component_product_id === d.component_product_id) || (d.process_id && x.process_id === d.process_id) || (d.new_product && x.new_product && x.new_product.description.toUpperCase() === d.new_product.description.toUpperCase()));
+const hasLine = (d, ls = draft) => ls.some(x => (x.feeds_step ?? null) === (d.feeds_step ?? null) && ((d.component_product_id && x.component_product_id === d.component_product_id) || (d.new_product && x.new_product && x.new_product.description.toUpperCase() === d.new_product.description.toUpperCase())));
 function addLine() {
   const k = $('bkind').value, qs = $('bqty').value.trim(), qty = Number(qs);
   if (!qs || !Number.isFinite(qty) || qty <= 0) { bmsg('Qty must be more than zero.', 'err'); $('bqty').focus(); return; }
@@ -2722,19 +2858,18 @@ function addLine() {
     d = {new_product: np, qty};
   }
   const to = bTo(), code = toCode();
-  if (!(to in DR)) DR[to] = to[0] !== 'n' ? bomOf(Number(to)).map(drLine) : [];
-  const ls = DR[to];
-  if (hasLine(d, ls)) { bmsg('That item is already on this BOM. Change its qty instead.', 'err'); return; }
+  const ls = feLines(to); d.feeds_step = d.process_id ? null : feTarget.step ?? null;
+  if (hasLine(d, ls)) { bmsg('That item already goes in there. Change its qty instead.', 'err'); return; }
   const kind = d.process_id ? 'PROCESS' : d.new_product ? (L.type.find(t => t.id === d.new_product.product_type_id) || {}).code : (byId(d.component_product_id) || {}).type_code;
   const rule = bomRules.find(r => r.parent_type_code === code && r.component_kind === kind);
   if (rule && rule.max_count && ls.filter(x => (x.process_id ? 'PROCESS' : x.new_product ? (L.type.find(t => t.id === x.new_product.product_type_id) || {}).code : (byId(x.component_product_id) || {}).type_code) === kind).length >= rule.max_count) {
     bmsg('A ' + code + ' BOM can hold only ' + rule.max_count + ' ' + (kind === 'PROCESS' ? 'process' : kind) + (rule.max_count === 1 ? '' : 'es') + '. For the next process, add a new made item that holds it.', 'err'); return; }
-  if (d.process_id) Object.assign(d, {wait_hours: 0, elapsed: false});
+  if (d.process_id) Object.assign(d, {wait_hours: 0, elapsed: false, step_no: nextStep(ls)});
   if (d.new_product) d.key = 'n' + (++newSeq);
   ls.push(d); renderDraft(); bmsg('');
   $('bpick').value = ''; $('bqty').value = 1;
   if (k === 'new') { $('npdesc').value = ''; $('bkind').value = 'product'; kindChanged(); bmsg('Added ' + d.new_product.description + '. It gets its code when you save the BOM.', 'ok'); $('bpick').focus(); }
-  else (k === 'product' ? $('bpick') : $('bproc')).focus();
+  else { bmsg('Added ' + lineLabel(d).name + '.', 'ok'); $('bpick').focus(); }
 }
 // After save_bom: process line wait/elapsed (save_bom writes lines in draft order, sort_order 1..n), and ids of new items by line position.
 async function afterSave(pid, ls) {
@@ -2770,7 +2905,7 @@ async function saveBom(e) {
   if (miss.length) { bmsg('Please fill in: ' + miss.join(', ') + '.', 'err'); return; }
   if (!draft.length) { bmsg('Add at least one line.', 'err'); return; }
   const extra = {serialised: !$('bserialwrap').hidden && $('bserial').value === 'Y'};
-  for (const el of document.querySelectorAll('#blines .dq')) { const n = Number(el.value); if (!(n > 0)) { bmsg('Every qty must be more than zero.', 'err'); el.focus(); return; } const tr = el.closest('tr'); DR[tr.dataset.n][Number(tr.dataset.i)].qty = n; }
+  for (const [k, ls] of Object.entries(DR)) for (const d of ls) if (!(Number(d.qty) > 0)) { bmsg((d.process_id ? 'Every step needs hours' : 'Every qty must be') + ' more than zero (' + (k === 'root' ? 'this item' : keyLabel(k)) + ').', 'err'); return; }
   $('bsave').disabled = true; bmsg('Saving…');
   try {
     const id = await api('rpc/save_bom', {method: 'POST', body: {p: {fg, lines: draft}}});
@@ -2818,21 +2953,34 @@ $('nptype').addEventListener('change', npTypeChanged);
 $('baddline').addEventListener('click', addLine);
 $('bqty').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addLine(); } });
 $('bpick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('bqty').focus(); $('bqty').select(); } });
-$('blines').addEventListener('click', e => {
+$('fedit').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.classList.contains('dto')) { const k = b.dataset.k; if (!(k in DR)) DR[k] = k[0] !== 'n' ? bomOf(Number(k)).map(drLine) : []; renderDraft(); $('bto').value = k; fillPick(); kindChanged(); $(($('bkind').value === 'process' ? 'bproc' : 'bpick')).focus(); bmsg('Adding to ' + keyLabel(k) + '.', 'ok'); return; }
-  const tr = b.closest('tr'), ls = DR[tr.dataset.n], i = Number(tr.dataset.i); if (!ls) return;
-  if (b.classList.contains('drm')) { ls.splice(i, 1); renderDraft(); return; }
-  const j = b.classList.contains('dup') ? i - 1 : b.classList.contains('ddn') ? i + 1 : -1;
-  if (j < 0 || j >= ls.length) return;
-  [ls[i], ls[j]] = [ls[j], ls[i]]; renderDraft();
-  const row = $('blines').querySelector(`tr[data-n="${tr.dataset.n}"][data-i="${j}"]`), btn = row?.querySelector(b.classList.contains('dup') ? '.dup' : '.ddn'); (btn && !btn.disabled ? btn : row?.querySelector('.drm'))?.focus();
+  const box = b.closest('.fe-box'), k = box.dataset.k, i = Number(box.dataset.i), ls = feLines(k), d = ls[i], r = feRef(box);
+  const step = box.dataset.step === '' ? null : box.dataset.step != null ? Number(box.dataset.step) : null;
+  if (b.classList.contains('fe-rm') && box.dataset.pk != null) return feRemove(r.k, r.i);
+  if (b.classList.contains('fe-fold')) return feFold(r.k, r.i);
+  if (b.classList.contains('fe-addin')) { feSetTarget({k, step}); $('feadd').hidden = false; $('bkind').value = 'product'; kindChanged(); $('bpick').focus(); $('feadd').scrollIntoView({block: 'nearest'}); return; }
+  if (b.classList.contains('fe-addnext')) return feAddStep(k, null, true);
+  if (b.classList.contains('fe-addstep')) return feAddStep(k, d.step_no, false);
+  if (b.classList.contains('fe-rm')) return feRemove(k, i);
+  if (b.classList.contains('fe-code')) return feGiveCode(k, i);
+  if (b.classList.contains('fe-tog')) { const ck = b.dataset.ck; if (feClosed.has(ck)) feClosed.delete(ck); else feClosed.add(ck); renderDraft(); }
 });
-$('blines').addEventListener('change', e => { const tr = e.target.closest('tr'); const d = tr && (DR[tr.dataset.n] || [])[Number(tr.dataset.i)]; if (!d) return;
-  if (e.target.matches('.dq')) d.qty = Number(e.target.value);
-  if (e.target.matches('.dwait')) d.wait_hours = Number(e.target.value || 0);
-  if (e.target.matches('.delap')) d.elapsed = e.target.checked; });
-$('bto').addEventListener('change', () => { fillPick(); kindChanged(); });
+// The BOM line a box stands for: a nested made item's box stands for its line in the parent BOM.
+const feRef = box => box.dataset.pk != null ? {k: box.dataset.pk, i: Number(box.dataset.pi)} : {k: box.dataset.k, i: Number(box.dataset.i)};
+$('fedit').addEventListener('change', e => { const box = e.target.closest('.fe-box'); if (!box) return; const r = feRef(box), d = (DR[r.k] || [])[r.i]; if (!d) return;
+  if (e.target.matches('.fe-q, .fe-h')) d.qty = Number(e.target.value);
+  if (e.target.matches('.fe-w')) d.wait_hours = Number(e.target.value || 0);
+  if (e.target.matches('.fe-el')) d.elapsed = e.target.checked;
+  if (e.target.matches('.fe-proc')) d.process_id = Number(e.target.value); });
+$('fedit').addEventListener('dragstart', e => { const box = e.target.closest && e.target.closest('.fe-box[draggable=true]'); if (!box || /^(INPUT|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+  feDrag = feRef(box); e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'step'); box.classList.add('fe-dragging'); });
+$('fedit').addEventListener('dragend', () => { feDrag = null; document.querySelectorAll('#fedit .fe-dragging, #fedit .fe-over').forEach(x => x.classList.remove('fe-dragging', 'fe-over')); });
+const feDropBox = e => e.target.closest && e.target.closest('.fe-step, .fe-item');
+$('fedit').addEventListener('dragover', e => { const t = feDropBox(e); if (!feDrag || !t) return; e.preventDefault(); document.querySelectorAll('#fedit .fe-over').forEach(x => x !== t && x.classList.remove('fe-over')); t.classList.add('fe-over'); });
+$('fedit').addEventListener('drop', e => { const t = feDropBox(e); if (!feDrag || !t) return; e.preventDefault(); const f = feDrag; feDrag = null;
+  feMove(f.k, f.i, t.dataset.k, t.dataset.step === '' ? null : Number(t.dataset.step)); });
+$('feaddclose').addEventListener('click', () => { $('feadd').hidden = true; $('bkind').value = 'product'; kindChanged(); });
 $('bf').addEventListener('submit', saveBom);
 $('bcancel').addEventListener('click', () => guardLeave(show));
 $('baddnew').addEventListener('click', addLine);
